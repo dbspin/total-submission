@@ -48,6 +48,11 @@ echo "→ Picking the build number"
 LAST="$(gh api "repos/$REPO/releases?per_page=100" --paginate --jq '.[].tag_name' \
   | sed -n 's/^build-\([0-9][0-9]*\)$/\1/p' | sort -n | tail -1)"
 BUILD_NUMBER=$(( ${LAST:-0} + 1 ))
+# Builds 1 to 40 were released from the old repository (now
+# dbspin/total-submission-deprecated). Installed apps look for updates here and
+# only install a higher number, so numbering carries on from 41.
+FIRST_BUILD=41
+[ "$BUILD_NUMBER" -ge "$FIRST_BUILD" ] || BUILD_NUMBER=$FIRST_BUILD
 TAG="build-$BUILD_NUMBER"
 echo "  Last release: build-${LAST:-none}. This one: $TAG"
 
