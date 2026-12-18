@@ -44,8 +44,8 @@ export function ensureDataDirs(): void {
 /**
  * The person's own folder of source material: import lists, the aliases the
  * file importer uses, saved pages. It is theirs, not the app's — readable in
- * Finder, kept out of the code repository, and carried to another Mac by
- * iCloud "Desktop & Documents" if they use it.
+ * Finder, kept out of the code repository. To keep it the same on two Macs,
+ * move it into iCloud Drive and leave a link at this path.
  *
  * macOS: ~/Documents/Total Submission. Elsewhere: <data folder>/documents.
  * TOTAL_SUBMISSION_DOCUMENTS_DIR overrides both.

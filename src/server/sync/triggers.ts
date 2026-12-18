@@ -5,6 +5,10 @@ export const SYNCED_TABLES = [
   "projects",
   "applications",
   "project_submissions",
+  "research_notes",
+  "answer_bank",
+  // Files before checklist rows, so a checklist row's attachment exists when it arrives.
+  "files",
   "application_requirements",
 ] as const;
 export type SyncedTable = (typeof SYNCED_TABLES)[number];

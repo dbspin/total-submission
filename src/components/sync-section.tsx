@@ -31,11 +31,12 @@ export function SyncSection({ params }: { params: { sync_error?: string } }) {
         <div className="max-w-xl">
           <h2 className="font-serif text-sm font-semibold text-ink">Sync between computers</h2>
           <p className="mt-1 text-[11.5px] leading-relaxed text-ink-faint">
-            Keeps projects, writing submissions, applications (with their checklists) and your Focus choices (done, not now, skipped) the same on
-            every Mac that runs this app. Each Mac writes one file into a shared folder, such as
+            Keeps projects, writing submissions, applications (with their checklists), research notes,
+            your answer bank, attached files, starred jobs, your Focus choices and your preferences the
+            same on every Mac that runs this app. Each Mac writes one file into a shared folder, such as
             iCloud Drive or Dropbox, and reads the others&rsquo; every five minutes. Point every Mac at
-            the same folder. When the same thing is edited on two Macs, the later edit wins. Files,
-            notes and job lists stay on each Mac.
+            the same folder. When the same thing is edited on two Macs, the later edit wins. Jobs and
+            events the app finds itself, and API keys, stay on each Mac.
           </p>
         </div>
         {enabled ? (

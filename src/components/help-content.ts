@@ -269,12 +269,13 @@ export const HELP_TOPICS: HelpTopic[] = [
     section: "settings",
     title: "Using two Macs",
     intro:
-      "Sync keeps your projects, submissions, applications and Focus choices the same on more than one Mac, through a folder that iCloud Drive, Dropbox or similar already keeps in step.",
+      "Sync keeps your projects, submissions, applications, notes, answer bank, attached files, starred jobs, Focus choices and preferences the same on more than one Mac, through a folder that iCloud Drive, Dropbox or similar already keeps in step.",
     items: [
       { term: "Turn it on", text: "Settings → Sync between computers. Pick the shared folder, then do the same on the other Mac." },
       { term: "When it syncs", text: "Every five minutes, or straight away with Sync now." },
       { term: "If both changed", text: "The later edit wins." },
-      { term: "What stays put", text: "Files, notes and job lists stay on each Mac." },
+      { term: "Attached files", text: "Their contents are copied into a files folder inside the shared folder, so big files take a moment to appear on the other Mac." },
+      { term: "What stays put", text: "Jobs and events the app finds by itself, API keys and the database file stay on each Mac. Both Macs need the same version of the app." },
     ],
   },
   {

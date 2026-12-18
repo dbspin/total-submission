@@ -8,6 +8,32 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-18 · Sync carries notes, answers, files, starred jobs and preferences
+
+**Why.** Sync covered projects, submissions and applications only, so a second Mac had none of the
+person's notes, answer bank, attached files, starred jobs or preferences. Syncing the whole database
+file through iCloud was ruled out: two Macs writing one SQLite file can corrupt it.
+
+**Added**
+- Sync format version 2: `research_notes`, `answer_bank` and `files` join the synced tables (same merge:
+  newest edit wins, deletions win unless edited later, first-contact matching by natural key: note
+  title + day, answer key + language, file owner + title + hash).
+- Attached file contents go to `<sync folder>/files/<sha256>`; the other Mac copies them in after
+  checking the hash, never overwriting, and a file deleted on one Mac is removed on the other.
+  Checklist attachments now arrive too (before, each Mac kept its own link).
+- Jobs you starred or archived, and the funding calls and adverts that notes point at.
+- Preferences from an allow-list only (jobs, events, profile, focus, look, reminders). API keys, the AI
+  address, the sync folder itself and per-Mac bookkeeping stay put.
+
+**Changed.** Settings text, Help → Using two Macs and the README describe what travels now. Un-starring a
+job does not travel yet. Both Macs must run this version (older ones say "update this one").
+
+**Verified.** `npm run smoke:sync` (two simulated Macs, invented data): notes with their funding call,
+answer slot made on both Macs becomes one, file bytes and checklist attachment arrive in the other Mac's own
+folder, starred job travels and an ordinary scraped one does not, preferences travel and the AI address
+and bookkeeping do not, edits both ways, deletion removes the file and its bytes; `tsc --noEmit`.
+
+---
 ## 2026-12-17 · Residencies through the same importer
 
 ### Changed

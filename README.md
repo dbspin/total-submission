@@ -123,8 +123,13 @@ Open / Open data folder / Restart server / Quit.
 
 Settings → **Sync between computers**: pick a folder that iCloud Drive (the default), Dropbox or
 similar keeps in step, and do the same on the other Mac. Projects, writing submissions and
-applications then stay the same on both, checked every five minutes or with **Sync now**. The later
-edit wins. Files, notes and job lists stay on each Mac.
+applications (with their checklists), research notes, your answer bank, attached files, the jobs you
+starred or archived, your Focus choices and your preferences then stay the same on both, checked
+every five minutes or with **Sync now**. The later edit wins. Jobs and events the app finds by
+itself stay on each Mac (each one finds its own), and so do API keys. The database file itself is
+never put in iCloud; the app carries the rows instead, which is safe with two Macs writing.
+Both Macs need the same version of the app. To keep `~/Documents/Total Submission` (Imports,
+Writing, Tools) identical too, move that folder into iCloud Drive and leave a link at the old path.
 
 ## Your own lists and files
 
