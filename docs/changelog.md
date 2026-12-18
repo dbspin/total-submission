@@ -8,6 +8,20 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-17 · Residencies through the same importer
+
+### Changed
+- `scripts/import-festival-strategy.ts` takes other plans with `--file`: sources and calls may set
+  `kind` (default `festival`), a call may set `closes_time` ("HH:MM" Dublin, default 23:59), `links`
+  and `verdicts` are optional, the manifest's `label` names the plan in each row's text, and the pinned
+  note may set its own `id` and `tags`. A residency plan uses `kind: "residency"`. The manifest stays in
+  `<data dir>/imports/`, never in the repo.
+
+### Verified
+- `npm run typecheck`; a residency manifest imported (dry run, real run, second run adds no sources and
+  updates the same rows); the festival manifest still dry-runs with the same counts; `/research` lists the
+  new calls and the pinned note.
+
 ## 2026-12-18 · Film details from FilmFreeway
 
 **Why.** Films imported from FilmFreeway had only a placeholder synopsis ("FilmFreeway filmography: Short. Year: 2025…").
