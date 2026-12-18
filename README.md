@@ -49,15 +49,13 @@ A first-run setup lets you pick art forms, job types and countries, and the app 
 - **Read the original** inside the app, and keep notes on any listing.
 - **Calm or loud:** a high-contrast look and a quieter one, switched in the header.
 
-| Research notes on a scheme | Reading a job advert in the app |
-| --- | --- |
-| ![Scheme page with deadline, eligibility and notes](docs/screenshots/research-note.png) | ![Job with score, reasons and the original advert](docs/screenshots/job-preview.png) |
+![Research: deadline radar and tracked sources](docs/screenshots/research.png)
 
-| Events | Calm look |
+| Jobs, scored with reasons | Events in Dublin and Berlin |
 | --- | --- |
-| ![Dublin and Berlin events](docs/screenshots/events.png) | ![Calm look of the Research tab](docs/screenshots/calm-look.png) |
+| ![Jobs list with scores and place filters](docs/screenshots/jobs.png) | ![Events list with city and date filters](docs/screenshots/events.png) |
 
-Screenshots use demo data, not real listings or applications.
+Screenshots are from a real install and show only public listings.
 
 ## Install
 
