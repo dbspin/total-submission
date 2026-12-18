@@ -6,7 +6,9 @@ import { OriginalPreview } from "@/components/original-preview";
 
 import { addNoteAction, deleteNoteAction, startApplicationFromOpportunityAction } from "@/server/actions";
 import { applicationForOpportunity, getOpportunity, notesForOpportunity } from "@/server/queries";
-import { formatDate, relativeDays } from "@/lib/utils";
+import { relativeDays } from "@/lib/utils";
+import { formatDate, getFormatPrefs } from "@/server/format";
+import { fmtDate } from "@/lib/locale";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +18,7 @@ export default async function OpportunityPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  const fmt = getFormatPrefs();
   const opportunity = getOpportunity(id);
   if (!opportunity) notFound();
 
@@ -24,7 +27,7 @@ export default async function OpportunityPage({
 
   const deadline = opportunity.closesAt;
   const deadlineLabel = deadline
-    ? new Intl.DateTimeFormat("en-IE", {
+    ? fmtDate(deadline, fmt, {
         weekday: "long",
         day: "numeric",
         month: "long",
@@ -32,7 +35,7 @@ export default async function OpportunityPage({
         hour: "2-digit",
         minute: "2-digit",
         timeZone: "Europe/Dublin",
-      }).format(deadline)
+      })
     : null;
 
   return (

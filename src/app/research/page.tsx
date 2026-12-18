@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { fmtDate, fmtMoney, type FormatPrefs } from "@/lib/locale";
 import { AlertTriangle, ArrowUpRight } from "lucide-react";
 
 import { CalendarButton, RefreshButton } from "@/components/research-actions";
 import { binOpportunityAction, captureUrlAction, unbinOpportunityAction } from "@/server/actions";
-import { cn, formatDate, relativeDays } from "@/lib/utils";
+import { cn, relativeDays } from "@/lib/utils";
+import { formatDate, getFormatPrefs } from "@/server/format";
 import {
   countBinnedOpportunities,
   listOpportunities,
@@ -61,6 +63,7 @@ export default async function ResearchPage({
     place?: string;
   }>;
 }) {
+  const fmt = getFormatPrefs();
   const params = await searchParams;
   const q = params.q?.trim() ?? "";
   const kind = isSourceKind(params.kind) ? params.kind : "all";
@@ -203,7 +206,7 @@ export default async function ResearchPage({
           <ul className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
             {radar.map((item) => (
               <li key={item.id}>
-                <DeadlineCard opportunity={item} />
+                <DeadlineCard opportunity={item} fmt={fmt} />
               </li>
             ))}
           </ul>
@@ -304,7 +307,7 @@ export default async function ResearchPage({
                 className="flex items-center gap-2 pr-3 transition-colors hover:bg-surface-muted"
               >
                 <div className="min-w-0 flex-1">
-                  <OpportunityRow opportunity={opportunity} />
+                  <OpportunityRow opportunity={opportunity} fmt={fmt} />
                 </div>
                 <form action={binnedView ? unbinOpportunityAction : binOpportunityAction}>
                   <input type="hidden" name="id" value={opportunity.id} />
@@ -445,16 +448,16 @@ export default async function ResearchPage({
 /* Pieces                                                              */
 /* ------------------------------------------------------------------ */
 
-function formatDeadlineTime(value: Date | null): string {
+function formatDeadlineTime(value: Date | null, fmt: FormatPrefs): string {
   if (!value) return "No date published";
-  return new Intl.DateTimeFormat("en-IE", {
+  return fmtDate(value, fmt, {
     weekday: "short",
     day: "numeric",
     month: "short",
     hour: "2-digit",
     minute: "2-digit",
     timeZone: "Europe/Dublin",
-  }).format(value);
+  });
 }
 
 function daysUntil(value: Date | null): number | null {
@@ -497,7 +500,7 @@ function DaysPill({ closesAt, status }: { closesAt: Date | null; status: string 
   );
 }
 
-function DeadlineCard({ opportunity }: { opportunity: OpportunityWithSource }) {
+function DeadlineCard({ opportunity, fmt }: { opportunity: OpportunityWithSource; fmt: FormatPrefs }) {
   return (
     <Link
       href={`/research/opportunities/${opportunity.id}`}
@@ -513,17 +516,17 @@ function DeadlineCard({ opportunity }: { opportunity: OpportunityWithSource }) {
         {opportunity.title}
       </p>
       <p className="mt-auto text-[11.5px] text-ink-soft">
-        {formatDeadlineTime(opportunity.closesAt)}
+        {formatDeadlineTime(opportunity.closesAt, fmt)}
       </p>
     </Link>
   );
 }
 
-function OpportunityRow({ opportunity }: { opportunity: OpportunityWithSource }) {
+function OpportunityRow({ opportunity, fmt }: { opportunity: OpportunityWithSource; fmt: FormatPrefs }) {
   const closes = opportunity.closesAt;
   const day = closes ? closes.getDate() : null;
   const month = closes
-    ? new Intl.DateTimeFormat("en-IE", { month: "short", timeZone: "Europe/Dublin" }).format(closes)
+    ? fmtDate(closes, fmt, { month: "short", timeZone: "Europe/Dublin" })
     : null;
 
   return (

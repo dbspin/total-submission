@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { fmtDate, fmtMoney, type FormatPrefs } from "@/lib/locale";
+import { getFormatPrefs } from "@/server/format";
 import { RefreshCw, Star } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -39,13 +41,9 @@ function scoreTone(score: number): string {
   return "border-line bg-surface-muted text-ink-soft";
 }
 
-function shortDate(value: Date | null): string {
+function shortDate(value: Date | null, fmt: FormatPrefs): string {
   if (!value) return "";
-  return new Intl.DateTimeFormat("en-IE", {
-    day: "numeric",
-    month: "short",
-    timeZone: "Europe/Dublin",
-  }).format(value);
+  return fmtDate(value, fmt, { day: "numeric", month: "short", timeZone: "Europe/Dublin" });
 }
 
 export default async function JobsPage({
@@ -60,6 +58,7 @@ export default async function JobsPage({
     starred?: string;
   }>;
 }) {
+  const fmt = getFormatPrefs();
   const params = await searchParams;
   const q = params.q?.trim() ?? "";
   const country = params.country ?? "all";
@@ -279,9 +278,9 @@ export default async function JobsPage({
                   ) : null}
                   <span className="block">
                     {job.expiresAt
-                      ? `closes ${shortDate(job.expiresAt)}`
+                      ? `closes ${shortDate(job.expiresAt, fmt)}`
                       : job.postedAt
-                        ? `posted ${shortDate(job.postedAt)}`
+                        ? `posted ${shortDate(job.postedAt, fmt)}`
                         : ""}
                   </span>
                 </span>

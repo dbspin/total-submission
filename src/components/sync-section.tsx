@@ -1,5 +1,7 @@
 import { RefreshCw } from "lucide-react";
 
+import { fmtDate } from "@/lib/locale";
+import { getFormatPrefs } from "@/server/format";
 import { cn } from "@/lib/utils";
 import { saveSyncSettingsAction, syncNowAction } from "@/server/actions";
 import { getSetting } from "@/server/settings";
@@ -10,12 +12,12 @@ const inputClass =
 const labelClass = "text-[11px] font-medium uppercase tracking-[0.14em] text-ink-faint";
 
 function when(iso: string): string {
-  return new Intl.DateTimeFormat("en-IE", {
+  return fmtDate(new Date(iso), getFormatPrefs(), {
     day: "numeric",
     month: "short",
     hour: "2-digit",
     minute: "2-digit",
-  }).format(new Date(iso));
+  });
 }
 
 /** Settings → share projects and applications with the app on other computers. */

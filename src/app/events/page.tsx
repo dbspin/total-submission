@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { fmtDate, type FormatPrefs } from "@/lib/locale";
+import { getFormatPrefs } from "@/server/format";
 import { ArrowUpRight, RefreshCw, Star } from "lucide-react";
 
 import { EventPreviewRow } from "@/components/event-preview-row";
@@ -88,8 +90,8 @@ function clock(date: Date, timeZone: string): string {
   );
 }
 
-function shortDay(date: Date, timeZone: string): string {
-  return new Intl.DateTimeFormat("en-GB", { timeZone, day: "numeric", month: "short" }).format(date);
+function shortDay(date: Date, timeZone: string, fmt: FormatPrefs): string {
+  return fmtDate(date, fmt, { timeZone, day: "numeric", month: "short" });
 }
 
 type Group = { key: string; label: { weekday: string; day: string; month: string } | null; title: string; rows: EventListRow[] };
@@ -98,7 +100,7 @@ type Group = { key: string; label: { weekday: string; day: string; month: string
  * Lays events out by day. A run that began before today (an exhibition, a
  * Christmas market) would otherwise fill every day, so it goes in "on now".
  */
-function groupEvents(rows: EventListRow[], timeZone: string, now: Date): Group[] {
+function groupEvents(rows: EventListRow[], timeZone: string, now: Date, fmt: FormatPrefs): Group[] {
   const today = dayKey(now, timeZone);
   const onNow: EventListRow[] = [];
   const undated: EventListRow[] = [];
@@ -128,15 +130,13 @@ function groupEvents(rows: EventListRow[], timeZone: string, now: Date): Group[]
   for (const [key, list] of [...byDay.entries()].sort(([a], [b]) => a.localeCompare(b))) {
     const date = list[0].startsAt!;
     const zone = CITY_ZONES[list[0].city] ?? timeZone;
-    const weekday = new Intl.DateTimeFormat("en-GB", { timeZone: zone, weekday: "short" }).format(date);
-    const day = new Intl.DateTimeFormat("en-GB", { timeZone: zone, day: "numeric" }).format(date);
-    const month = new Intl.DateTimeFormat("en-GB", { timeZone: zone, month: "short" }).format(date);
+    const weekday = fmtDate(date, fmt, { timeZone: zone, weekday: "short" });
+    const day = fmtDate(date, fmt, { timeZone: zone, day: "numeric" });
+    const month = fmtDate(date, fmt, { timeZone: zone, month: "short" });
     const title =
       key === today
         ? "Today"
-        : new Intl.DateTimeFormat("en-GB", { timeZone: zone, weekday: "long", day: "numeric", month: "long" }).format(
-            date,
-          );
+        : fmtDate(date, fmt, { timeZone: zone, weekday: "long", day: "numeric", month: "long" });
     groups.push({ key, label: { weekday, day, month }, title, rows: list });
   }
   if (undated.length > 0) {
@@ -200,7 +200,8 @@ export default async function EventsPage({
   const counts = eventCityCounts(now, { hiddenKinds, minScore });
   const listings = eventListingHealth();
   const timeZone = city === "all" ? CITY_ZONES.dublin : (CITY_ZONES[city] ?? CITY_ZONES.dublin);
-  const groups = groupEvents(rows, timeZone, now);
+  const fmt = getFormatPrefs();
+  const groups = groupEvents(rows, timeZone, now, fmt);
   const neverChecked = listings.every((listing) => !listing.lastCheckedAt);
 
   const href = (next: {
@@ -303,7 +304,7 @@ export default async function EventsPage({
               Free
             </Chip>
             <Chip href={href({ cheap: !cheapOnly })} active={cheapOnly} subtle>
-              Free or under €{prefs.maxPrice}
+              Free or under {fmt.symbol}{prefs.maxPrice}
             </Chip>
             <Chip href={href({ starred: !starredOnly })} active={starredOnly} subtle>
               Starred
@@ -371,6 +372,7 @@ export default async function EventsPage({
                       event={event}
                       showCity={city === "all"}
                       onNow={group.key === "on-now"}
+                      fmt={fmt}
                     />
                   ))}
                 </ul>
@@ -436,18 +438,28 @@ export default async function EventsPage({
   );
 }
 
-function EventRowItem({ event, showCity, onNow }: { event: EventListRow; showCity: boolean; onNow: boolean }) {
+function EventRowItem({
+  event,
+  showCity,
+  onNow,
+  fmt,
+}: {
+  event: EventListRow;
+  showCity: boolean;
+  onNow: boolean;
+  fmt: FormatPrefs;
+}) {
   const zone = CITY_ZONES[event.city];
   const time = !event.startsAt
     ? "—"
     : onNow
-      ? `to ${event.endsAt ? shortDay(event.endsAt, zone) : ""}`
+      ? `to ${event.endsAt ? shortDay(event.endsAt, zone, fmt) : ""}`
       : event.allDay
         ? "all day"
         : clock(event.startsAt, zone);
   const runsUntil =
     !onNow && event.startsAt && event.endsAt && dayKey(event.endsAt, zone) !== dayKey(event.startsAt, zone)
-      ? `until ${shortDay(event.endsAt, zone)}`
+      ? `until ${shortDay(event.endsAt, zone, fmt)}`
       : null;
 
   return (
@@ -493,7 +505,7 @@ function EventRowItem({ event, showCity, onNow }: { event: EventListRow; showCit
             </span>
           ) : event.priceMin !== null ? (
             <span className="rounded-sm border border-ink px-1.5 font-mono text-[10px] font-bold text-ink">
-              €{event.priceMin}
+              {fmt.symbol}{event.priceMin}
             </span>
           ) : null}
           {event.kind !== "other" ? (

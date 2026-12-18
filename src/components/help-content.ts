@@ -34,6 +34,10 @@ export const HELP_TOPICS: HelpTopic[] = [
       { term: "05 Apply", text: "Every application you've started, with its checklist, from first step to result." },
       { term: "06 Events", text: "Cheap, art and underground things to do in Dublin and Berlin." },
       {
+        term: "Money and dates",
+        text: "Settings → Money and dates sets the symbol on amounts (euro, pound, dollar or your own) and whether dates are written day first or month first. Both start from this computer's language. Amounts are only labelled, never converted, and what you already saved doesn't change.",
+      },
+      {
         term: "Your profile",
         text: "What you make, whether you want jobs and where you apply. The first time the app opens it asks; change it any time in Settings → Your profile. It decides which calls show in Research and Focus, and hides Jobs or Events if they don't fit. The remaining sections are renumbered from 1, so ⌘1, ⌘2… still match the keys.",
       },
@@ -309,7 +313,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     items: [
       {
         term: "You",
-        text: "Your profile, AI, Job search and Events.",
+        text: "Your profile, money and dates, AI, Job search and Events.",
       },
       {
         term: "Data",

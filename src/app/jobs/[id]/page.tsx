@@ -5,7 +5,8 @@ import { ArrowLeft, Star, Trash2 } from "lucide-react";
 import { OriginalPreview } from "@/components/original-preview";
 
 import { addJobNoteAction, deleteJobNoteAction, startApplicationFromJobAction, toggleJobStarAction } from "@/server/actions";
-import { cn, formatDate } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { formatDate } from "@/server/format";
 import { applicationForJob, getJob, notesForJob } from "@/server/queries";
 
 export const dynamic = "force-dynamic";

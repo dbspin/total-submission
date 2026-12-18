@@ -1,4 +1,6 @@
 import { readdirSync, statSync } from "node:fs";
+import { fmtDate } from "@/lib/locale";
+import { getFormatPrefs } from "@/server/format";
 import path from "node:path";
 
 import { backupNowAction } from "@/server/actions";
@@ -57,12 +59,12 @@ export function BackupSection() {
               <span className="font-mono text-ink-soft">{entry.name}</span>
               <span className="text-ink-faint">
                 {humanSize(entry.size)} ·{" "}
-                {new Intl.DateTimeFormat("en-IE", {
+                {fmtDate(entry.modified, getFormatPrefs(), {
                   day: "numeric",
                   month: "short",
                   hour: "2-digit",
                   minute: "2-digit",
-                }).format(entry.modified)}
+                })}
               </span>
             </li>
           ))}

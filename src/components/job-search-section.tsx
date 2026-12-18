@@ -1,5 +1,7 @@
 import { RefreshCw } from "lucide-react";
 
+import { fmtDate } from "@/lib/locale";
+import { getFormatPrefs } from "@/server/format";
 import { cn } from "@/lib/utils";
 import { refreshJobsAction, saveJobSettingsAction } from "@/server/actions";
 import { resolveCategories } from "@/server/jobs/categories";
@@ -231,13 +233,13 @@ export function JobSearchSection() {
                 <span>{board.postings} live</span>
                 <span>
                   {board.lastCheckedAt
-                    ? new Intl.DateTimeFormat("en-IE", {
+                    ? fmtDate(board.lastCheckedAt, getFormatPrefs(settings), {
                         day: "numeric",
                         month: "short",
                         hour: "2-digit",
                         minute: "2-digit",
                         timeZone: "Europe/Dublin",
-                      }).format(board.lastCheckedAt)
+                      })
                     : "never checked"}
                 </span>
                 {board.lastError ? (
