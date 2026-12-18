@@ -10,6 +10,7 @@ import { JobSearchSection } from "@/components/job-search-section";
 import { ProfileSection } from "@/components/profile-section";
 import { DISCLAIMER_POINTS, DISCLAIMER_TITLE } from "@/lib/disclaimer";
 import { PlacesSection } from "@/components/places-section";
+import { SampleDataSection } from "@/components/sample-data-section";
 import { ShareSection } from "@/components/share-section";
 import { SyncSection } from "@/components/sync-section";
 import { UpdatesSection } from "@/components/updates-section";
@@ -32,6 +33,7 @@ export default async function SettingsPage({
     share?: string;
     places?: string;
     profile?: string;
+    sample?: string;
   }>;
 }) {
   const params = await searchParams;
@@ -157,6 +159,7 @@ export default async function SettingsPage({
         <DocumentsSection params={params} />
         <PlacesSection params={params} />
         <ShareSection params={params} />
+        <SampleDataSection params={params} />
         <section className="card p-5" id="disclaimer">
           <h2 className="font-serif text-sm font-semibold text-ink">{DISCLAIMER_TITLE}</h2>
           <dl className="mt-3 space-y-2.5 text-[13px]">

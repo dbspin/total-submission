@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
+import { notSample } from "@/server/sample/sample-data";
 import path from "node:path";
 
 import { getDb } from "../db";
@@ -70,6 +71,7 @@ export function importProjects(entries: ProjectEntry[], options: { dry?: boolean
   const existing = getDb()
     .select({ title: projects.title })
     .from(projects)
+    .where(notSample(projects.id))
     .all()
     .map((row) => ({ raw: row.title, norm: normalize(row.title) }));
 
@@ -141,7 +143,7 @@ export function importSubmissions(
   options: { dry?: boolean } = {},
 ): ImportReport {
   const report: ImportReport = { created: [], skipped: [], errors: [] };
-  const rows = getDb().select({ id: projects.id, title: projects.title }).from(projects).all();
+  const rows = getDb().select({ id: projects.id, title: projects.title }).from(projects).where(notSample(projects.id)).all();
   const byTitle = new Map(rows.map((row) => [normalize(row.title), row]));
 
   const resolveProject = (title: string) => {

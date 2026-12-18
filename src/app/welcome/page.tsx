@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { WelcomeWizard } from "@/components/welcome-wizard";
-import { importChosenFilesAction } from "@/server/actions";
+import { importChosenFilesAction, loadSampleDataAction } from "@/server/actions";
 import {
   DEFAULT_JOB_CATEGORIES,
   resolveCategories,
@@ -136,6 +136,20 @@ function ImportStep({ message }: { message: string | null }) {
           data-tip="Reads the files you picked. Anything already in the app is skipped"
         >
           Import
+        </button>
+      </form>
+
+      <form action={loadSampleDataAction} className="card flex flex-wrap items-center gap-3 p-5">
+        <input type="hidden" name="return_to" value="welcome" />
+        <div className="min-w-0 flex-1">
+          <h2 className="text-[15px] font-semibold text-ink">Just looking around?</h2>
+          <p className="text-[12.5px] leading-relaxed text-ink-soft">
+            Load made-up sample data (Example Films and friends) to see the app populated. It stays
+            on this Mac and one click removes it.
+          </p>
+        </div>
+        <button type="submit" className={SECONDARY} data-tip="Adds sample items you can clear again">
+          Load sample data
         </button>
       </form>
 

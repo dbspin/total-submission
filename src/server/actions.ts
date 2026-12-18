@@ -24,6 +24,7 @@ import { parseImdbCredits } from "./imports/credits";
 import { addCredits, setCredits } from "./projects/cast-crew";
 import { importFromDocuments, importTexts, type FileReport } from "./imports/manifests";
 import { describeShareImport, importShareFile } from "./share/share";
+import { clearSampleData, loadSampleData } from "./sample/sample-data";
 import { FILMFREEWAY_SHEET_HEADER, documentsDir, ensureDocumentsDir, importsDir } from "./db/paths";
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
@@ -1239,4 +1240,20 @@ export async function skipSetupAction(): Promise<void> {
   skipProfileSetup();
   revalidatePath("/", "layout");
   redirect("/focus");
+}
+
+/** Adds the fictional sample data, so a new person can look around. */
+export async function loadSampleDataAction(formData: FormData): Promise<void> {
+  loadSampleData();
+  revalidatePath("/", "layout");
+  const back = String(formData.get("return_to") ?? "");
+  redirect(back === "welcome" ? "/focus" : "/settings?sample=Sample+data+added.+Clear+it+any+time+from+the+banner+or+here.#sample");
+}
+
+/** Removes exactly the sample data and nothing the person made. */
+export async function clearSampleDataAction(formData: FormData): Promise<void> {
+  clearSampleData();
+  revalidatePath("/", "layout");
+  const back = String(formData.get("return_to") ?? "");
+  redirect(back === "settings" ? "/settings?sample=Sample+data+cleared.#sample" : "/focus");
 }

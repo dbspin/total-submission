@@ -49,6 +49,10 @@ A first-run setup lets you pick art forms, job types and countries, and the app 
   under Settings, with links to job boards, funders, training and event listings. An RSS, Atom or
   `.ics` feed is read by the app (robots.txt respected, failures flagged); a link with no feed stays a
   link. Share places as small packs; see [`packs/`](packs/README.md).
+- **Sample data:** one click (first-run setup or Settings) fills the app with clearly fictional
+  projects, applications, calls, jobs and events so you can look around. A banner shows while they
+  are there; "Clear sample data" removes exactly them. Sample rows carry a `sample-` id, so they
+  never sync, export or take part in imports.
 - **Imports:** past submissions from Submittable and FilmFreeway exports.
 - **Read the original** inside the app, and keep notes on any listing.
 - **Calm or loud:** a high-contrast look and a quieter one, switched in the header.

@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 
+import { notSample } from "@/server/sample/sample-data";
 import { getDb } from "../db";
 import { projectSubmissions, projects, type SubmissionKind, type SubmissionStatus } from "../db/schema";
 import type { ProjectFormatValue } from "../projects/constants";
@@ -284,7 +285,7 @@ export function importFilmFreewayTable(text: string, options: { dry?: boolean } 
 
   // 2. Submissions, matched by film, festival, date and (when both have one) category.
   const db = getDb();
-  const all = db.select({ id: projects.id, title: projects.title }).from(projects).all();
+  const all = db.select({ id: projects.id, title: projects.title }).from(projects).where(notSample(projects.id)).all();
   const byTitle = new Map(all.map((row) => [loose(row.title), row]));
   const resolve = (title: string) => {
     const key = loose(title);
