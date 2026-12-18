@@ -5,6 +5,7 @@ import { EventPreviewRow } from "@/components/event-preview-row";
 import { cn } from "@/lib/utils";
 import { refreshEventsAction, toggleEventStarAction } from "@/server/actions";
 import { EVENT_LINKS_OUT } from "@/server/db/seed-data";
+import { placesWithEventFeeds, placesWithEvents } from "@/server/places/store";
 import { EVENT_KINDS, type EventCity, type EventKind } from "@/server/db/schema";
 import { loadEventPrefs } from "@/server/events/score";
 import {
@@ -17,9 +18,20 @@ import {
 
 export const dynamic = "force-dynamic";
 
-const CITY_LABELS: Record<EventCity, string> = { dublin: "Dublin", berlin: "Berlin" };
-const CITY_SHORT: Record<EventCity, string> = { dublin: "DUB", berlin: "BER" };
-const CITY_ZONES: Record<EventCity, string> = { dublin: "Europe/Dublin", berlin: "Europe/Berlin" };
+const CITY_LABELS: Record<string, string> = { dublin: "Dublin", berlin: "Berlin" };
+const CITY_SHORT: Record<string, string> = { dublin: "DUB", berlin: "BER" };
+const CITY_ZONES: Record<string, string> = { dublin: "Europe/Dublin", berlin: "Europe/Berlin" };
+
+/** Adds the cities from My places (rebuilt on every request, so edits show at once). */
+function registerPlaceCities(): Array<{ id: string; name: string }> {
+  const added = placesWithEventFeeds().map((place) => {
+    CITY_LABELS[place.id] = place.name;
+    CITY_SHORT[place.id] = place.name.replace(/[^\p{L}]/gu, "").slice(0, 3).toUpperCase() || "—";
+    CITY_ZONES[place.id] = place.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return { id: place.id, name: place.name };
+  });
+  return added;
+}
 
 const WHEN_LABELS: Array<[EventWhen, string]> = [
   ["today", "Today"],
@@ -53,7 +65,7 @@ const KIND_TONES: Record<EventKind, string> = {
 };
 
 function isCity(value: string | undefined): value is EventCity {
-  return value === "dublin" || value === "berlin";
+  return !!value && value in CITY_LABELS;
 }
 
 function isWhen(value: string | undefined): value is EventWhen {
@@ -148,6 +160,8 @@ export default async function EventsPage({
   }>;
 }) {
   const params = await searchParams;
+  const placeCities = registerPlaceCities();
+  const cityIds = ["dublin", "berlin", ...placeCities.map((entry) => entry.id)];
   const city: EventCity | "all" = isCity(params.city) ? params.city : "all";
   const when: EventWhen = isWhen(params.when) ? params.when : "month";
   const kind: EventKind | "all" = isKind(params.kind) ? params.kind : "all";
@@ -185,7 +199,7 @@ export default async function EventsPage({
     : found;
   const counts = eventCityCounts(now, { hiddenKinds, minScore });
   const listings = eventListingHealth();
-  const timeZone = city === "berlin" ? CITY_ZONES.berlin : CITY_ZONES.dublin;
+  const timeZone = city === "all" ? CITY_ZONES.dublin : (CITY_ZONES[city] ?? CITY_ZONES.dublin);
   const groups = groupEvents(rows, timeZone, now);
   const neverChecked = listings.every((listing) => !listing.lastCheckedAt);
 
@@ -224,8 +238,9 @@ export default async function EventsPage({
           <h1 className="font-serif text-3xl leading-tight text-ink">Events</h1>
           <p className="tagline mt-1 font-serif text-lg leading-snug text-ink">Out and about</p>
           <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-            Fine art, underground and cheap nights out in Dublin and Berlin ·{" "}
-            {showAll ? "everything" : "picks"}: {counts.dublin} in Dublin · {counts.berlin} in Berlin · from{" "}
+            Fine art, underground and cheap nights out in {cityIds.map((id) => CITY_LABELS[id]).join(", ")} ·{" "}
+            {showAll ? "everything" : "picks"}:{" "}
+            {cityIds.map((id) => `${counts[id] ?? 0} in ${CITY_LABELS[id]}`).join(" · ")} · from{" "}
             {listings.filter((listing) => listing.enabled).length} listings, checked twice a day.
           </p>
         </div>
@@ -250,11 +265,12 @@ export default async function EventsPage({
           </Chip>
           <span className="mx-1 h-4 w-px bg-line" />
           <Chip href={href({ city: "all" })} active={city === "all"}>
-            Both cities <span className="text-ink-faint">{counts.dublin + counts.berlin}</span>
+            {cityIds.length > 2 ? "Every city" : "Both cities"}{" "}
+            <span className="text-ink-faint">{cityIds.reduce((sum, id) => sum + (counts[id] ?? 0), 0)}</span>
           </Chip>
-          {(["dublin", "berlin"] as const).map((entry) => (
+          {cityIds.map((entry) => (
             <Chip key={entry} href={href({ city: entry })} active={city === entry}>
-              {CITY_LABELS[entry]} <span className="text-ink-faint">{counts[entry]}</span>
+              {CITY_LABELS[entry]} <span className="text-ink-faint">{counts[entry] ?? 0}</span>
             </Chip>
           ))}
           <span className="mx-1 h-4 w-px bg-line" />
@@ -398,7 +414,15 @@ export default async function EventsPage({
         </ul>
         <p className="text-[12.5px] text-ink-soft">
           Browse by hand (their terms don&apos;t allow automated reading):{" "}
-          {EVENT_LINKS_OUT.map((link, index) => (
+          {[
+            ...EVENT_LINKS_OUT,
+            // Links added under My places that have no feed to read.
+            ...placesWithEvents().flatMap((place) =>
+              place.links
+                .filter((link) => link.kind === "events" && !link.feedUrl)
+                .map((link) => ({ city: place.id, label: `${link.label} (${place.name})`, url: link.url })),
+            ),
+          ].map((link, index) => (
             <span key={link.url}>
               {index > 0 ? " · " : ""}
               <a href={link.url} target="_blank" rel="noreferrer" className="underline hover:text-ink">

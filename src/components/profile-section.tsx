@@ -3,7 +3,7 @@ import Link from "next/link";
 import { saveProfileAction } from "@/server/actions";
 import {
   FOCUS_AREAS,
-  PROFILE_COUNTRIES,
+  countryChoices,
   hiddenSections,
   loadProfile,
 } from "@/server/profile";
@@ -114,7 +114,7 @@ export function ProfileSection({ params }: { params: { profile?: string } }) {
           <fieldset>
             <legend className={labelClass}>Where you apply</legend>
             <div className="mt-2 space-y-1.5">
-              {PROFILE_COUNTRIES.map((country) => (
+              {countryChoices().map((country) => (
                 <label
                   key={country.code}
                   className="flex items-center gap-2 text-[13px] text-ink"
@@ -129,6 +129,13 @@ export function ProfileSection({ params }: { params: { profile?: string } }) {
                   {country.label}
                 </label>
               ))}
+              <p className="pt-1 text-[11.5px] text-ink-faint">
+                Somewhere else? Add it under{" "}
+                <Link href="/settings#places" className="underline">
+                  My places
+                </Link>
+                .
+              </p>
             </div>
           </fieldset>
         </div>

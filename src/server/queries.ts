@@ -118,9 +118,17 @@ export function sourceCounts(scope: Scope = profileScope()): Array<{ kind: Sourc
 }
 
 /** Each source's art forms and country, to test calls against the profile. */
-function sourceScopeLookup(): Map<string, { disciplines: string[]; country: string }> {
+function sourceScopeLookup(): Map<
+  string,
+  { disciplines: string[]; country: string; configJson: Record<string, string> }
+> {
   const rows = getDb()
-    .select({ id: sources.id, disciplines: sources.disciplines, country: sources.country })
+    .select({
+      id: sources.id,
+      disciplines: sources.disciplines,
+      country: sources.country,
+      configJson: sources.configJson,
+    })
     .from(sources)
     .all();
   return new Map(rows.map((row) => [row.id, row]));
@@ -239,6 +247,28 @@ export function listOpportunities(options: {
     .all();
 
   return scopeOpportunities(shape(rows), options.scope).slice(0, options.limit ?? 200);
+}
+
+/**
+ * Calls the feeds in My places found, newest first. Feeds carry no closing
+ * dates, so these never reach the dated views; this is where they show.
+ */
+export function listPlaceOpportunities(placeId: string | null, limit = 12): OpportunityWithSource[] {
+  const clauses = [
+    eq(opportunities.archived, false),
+    ne(opportunities.status, "closed"),
+    like(opportunities.sourceId, "place:%"),
+  ];
+  if (placeId) clauses.push(like(opportunities.sourceId, `place:${placeId}:%`));
+  const rows = getDb()
+    .select(opportunitySelection)
+    .from(opportunities)
+    .leftJoin(sources, eq(opportunities.sourceId, sources.id))
+    .where(and(...clauses))
+    .orderBy(desc(opportunities.firstSeenAt))
+    .limit(limit)
+    .all();
+  return shape(rows);
 }
 
 /** Rising deadlines for the radar — soonest first. */
@@ -949,7 +979,7 @@ export function listEvents(filters: EventFilters = {}, now = new Date()): EventL
 export function eventCityCounts(
   now = new Date(),
   filters: { hiddenKinds?: string[]; minScore?: number } = {},
-): Record<EventCity, number> {
+): Record<string, number> {
   const rows = getDb()
     .select({ city: events.city, total: count() })
     .from(events)
@@ -967,10 +997,7 @@ export function eventCityCounts(
     )
     .groupBy(events.city)
     .all();
-  return {
-    dublin: rows.find((row) => row.city === "dublin")?.total ?? 0,
-    berlin: rows.find((row) => row.city === "berlin")?.total ?? 0,
-  };
+  return Object.fromEntries(rows.map((row) => [row.city, row.total]));
 }
 
 export type EventListingHealth = {
@@ -993,11 +1020,13 @@ export function eventListingHealth(): EventListingHealth[] {
     .where(eq(sources.kind, "event_listing"))
     .orderBy(sources.country, sources.name)
     .all()
+    // A link with no feed is a link to open, not a listing the app reads.
+    .filter((source) => !!source.adapterKey)
     .map((source) => ({
       id: source.id,
       name: source.name,
       url: source.url,
-      city: (source.configJson?.city === "berlin" ? "berlin" : "dublin") as EventCity,
+      city: (source.configJson?.city || (source.country === "DE" ? "berlin" : "dublin")) as EventCity,
       enabled: source.enabled,
       lastCheckedAt: source.lastCheckedAt,
       lastStatus: source.lastStatus,

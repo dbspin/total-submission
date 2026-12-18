@@ -3,6 +3,7 @@ import { count, eq } from "drizzle-orm";
 import type { DB } from "./index";
 import { seedTemplates } from "../applications/templates";
 import { opportunities, settings, sources } from "./schema";
+import { syncPlaceSources } from "../places/store";
 import { DEFAULT_SETTINGS, SEED_OPPORTUNITIES, buildSeedRows } from "./seed-data";
 
 /** Bumped when the job-settings shape changes; see the migration below. */
@@ -56,6 +57,9 @@ export function ensureSeedData(db: DB): void {
   for (const row of SEED_OPPORTUNITIES) {
     db.insert(opportunities).values(row).onConflictDoNothing().run();
   }
+
+  // Links from My places (a setting) are kept in step with the sources table.
+  syncPlaceSources(db);
 
   const after = db.select({ value: count() }).from(sources).get()?.value ?? 0;
   if (after > before) {

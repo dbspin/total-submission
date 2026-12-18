@@ -1,0 +1,52 @@
+{
+  "format": "total-submission-places",
+  "version": 1,
+  "title": "Example pack (not real listings)",
+  "description": "A template to copy. The addresses use example.org, which exists to be an example, so nothing here is checked or has results. Replace them with real pages before sharing your own pack.",
+  "example": true,
+  "places": [
+    {
+      "name": "Example City",
+      "country": "PT",
+      "timeZone": "Europe/Lisbon",
+      "searchWords": "film, art, artist",
+      "links": [
+        {
+          "kind": "jobs",
+          "label": "Example arts jobs board",
+          "url": "https://www.example.org/jobs",
+          "feedUrl": "https://www.example.org/jobs.rss"
+        },
+        {
+          "kind": "funding",
+          "label": "Example city arts grants (page only, no feed)",
+          "url": "https://www.example.org/grants"
+        },
+        {
+          "kind": "events",
+          "label": "Example venue calendar",
+          "url": "https://www.example.org/whats-on",
+          "feedUrl": "https://www.example.org/whats-on.ics"
+        }
+      ]
+    },
+    {
+      "name": "Sample Town",
+      "country": "US",
+      "timeZone": "America/Chicago",
+      "links": [
+        {
+          "kind": "training",
+          "label": "Example workshops",
+          "url": "https://www.example.org/workshops"
+        },
+        {
+          "kind": "funding",
+          "label": "Example arts council calls",
+          "url": "https://www.example.org/calls",
+          "feedUrl": "https://www.example.org/calls.xml"
+        }
+      ]
+    }
+  ]
+}

@@ -9,7 +9,7 @@ import {
 import {
   FOCUS_AREAS,
   JOB_BOARD_COUNTRIES,
-  PROFILE_COUNTRIES,
+  countryChoices,
   hiddenSections,
   loadProfile,
 } from "@/server/profile";
@@ -56,6 +56,7 @@ export default async function WelcomePage({
         <ImportStep message={params.import ?? null} />
       ) : (
         <WelcomeWizard
+          countryOptions={countryChoices()}
           initial={{
             focus: profile.focus,
             countries: profile.countries,
@@ -154,7 +155,7 @@ function ImportStep({ message }: { message: string | null }) {
                   .join(", ")}`}
             {profile.countries.length === 0
               ? ", from every country."
-              : `, from ${PROFILE_COUNTRIES.filter((country) =>
+              : `, from ${countryChoices().filter((country) =>
                   profile.countries.includes(country.code),
                 )
                   .map((country) => country.label)
@@ -171,7 +172,7 @@ function ImportStep({ message }: { message: string | null }) {
                     .filter((code) => JOB_BOARD_COUNTRIES.includes(code))
                     .map(
                       (code) =>
-                        PROFILE_COUNTRIES.find(
+                        countryChoices().find(
                           (country) => country.code === code,
                         )?.label ?? code,
                     )
@@ -181,7 +182,7 @@ function ImportStep({ message }: { message: string | null }) {
           <li>
             <span className="text-ink">Events:</span>{" "}
             {hidden.includes("events")
-              ? "hidden (it only covers Dublin and Berlin)."
+              ? "hidden (it covers Dublin, Berlin and any city you add under My places)."
               : "Dublin and Berlin listings."}
           </li>
         </ul>

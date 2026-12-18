@@ -1,6 +1,7 @@
 import { and, eq, isNotNull, lt, or, sql } from "drizzle-orm";
 
 import { getDb } from "../db";
+import { notifyPlaceFeedBroke } from "../places/health";
 import { events, scrapeRuns, sources, type EventCity, type Source } from "../db/schema";
 import { fetchDocument } from "../scrapers/http";
 import { robotsAllows } from "../scrapers/robots";
@@ -35,7 +36,7 @@ const DAY = 86_400_000;
 
 export function cityOf(source: Pick<Source, "configJson" | "country">): EventCity {
   const configured = source.configJson?.city?.toLowerCase();
-  if (configured === "berlin" || configured === "dublin") return configured;
+  if (configured) return configured;
   return source.country === "DE" ? "berlin" : "dublin";
 }
 
@@ -82,7 +83,8 @@ export async function runEventSource(
 
   const config = { ...(adapter.defaultConfig ?? {}), ...(source.configJson ?? {}) };
   const city = cityOf(source);
-  const timeZone = CITY_TIME_ZONES[city];
+  const timeZone =
+    config.timeZone || CITY_TIME_ZONES[city] || Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
   const listUrl = source.listUrl ?? source.url;
   const now = new Date();
 
@@ -169,7 +171,7 @@ export async function runEventSource(
 
     db.transaction((tx) => {
       for (const event of unique) {
-        const fingerprint = fingerprintEvent(event.title, city, event.startsAt);
+        const fingerprint = fingerprintEvent(event.title, city, event.startsAt, timeZone);
         const kind = classifyEvent(event);
         const fit = scoreEvent({ ...event, kind, sourceFocus: config.focus }, prefs);
         const values = {
@@ -295,6 +297,9 @@ export async function runEventSource(
       .set({ lastCheckedAt: startedAt, lastStatus: "error", lastError: message })
       .where(eq(sources.id, source.id))
       .run();
+
+    // A feed the person added that was working and now isn't: say so once.
+    notifyPlaceFeedBroke(source, message);
     db.insert(scrapeRuns)
       .values({
         id: crypto.randomUUID(),

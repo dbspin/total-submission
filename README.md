@@ -172,6 +172,19 @@ never put in iCloud; the app carries the rows instead, which is safe with two Ma
 Both Macs need the same version of the app. To keep `~/Documents/Total Submission` (Imports,
 Writing, Tools) identical too, move that folder into iCloud Drive and leave a link at the old path.
 
+## Add your own city (My places)
+
+The app ships with sources for Ireland, the UK, Germany and Georgia. For anywhere else, open
+Settings → **My places**, add a city or region and give it links: job boards, funders, training, event
+listings. If a site offers a feed (RSS, Atom, or an `.ics` calendar for events) paste it too and the
+app reads it by itself, politely: it obeys `robots.txt`, makes one request a second per site and
+flags a feed that stops working. A link with no feed stays a link you open yourself. Each place
+becomes a key in Research, Jobs and Events.
+
+Places can be shared as small **packs**: export yours, or import someone else's. The
+[`packs/`](packs/README.md) folder has the format, an example, and how to contribute a pack. Packs
+hold only web addresses, never code or personal data. Check a site's terms before adding it.
+
 ## Your own lists and files
 
 Your projects, submissions and applications live in the app's database. Lists you bring in yourself
@@ -214,7 +227,10 @@ src/components/       shell, tabs, header search, research actions
 src/server/db/        schema, connection, FTS index, seed data
 src/server/scrapers/  HTTP, date parsing, Arts Council + Screen Ireland adapters
 src/server/jobs/      scheduler, deadline sweep, backups
+src/server/places/    My places: storage, sources, packs, actions
+src/server/feeds/     the one generic RSS/Atom/iCal reader and its adapters
 src/server/           queries, secrets (Keychain), search, notifications
+packs/                shareable places packs (see packs/README.md)
 ```
 
 In the installed app the data folder moves to

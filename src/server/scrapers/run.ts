@@ -66,7 +66,10 @@ export async function runSource(
   }
 
   try {
-    const response = await adapter.fetch({ etag: source.etag, lastModified: source.lastModified });
+    const response = await adapter.fetch(
+      { etag: source.etag, lastModified: source.lastModified },
+      source.configJson ?? {},
+    );
 
     if (response.notModified && !options.force) {
       db.update(sources)
@@ -95,7 +98,7 @@ export async function runSource(
       };
     }
 
-    const items = adapter.parse(response.html, source.listUrl ?? source.url);
+    const items = adapter.parse(response.html, source.listUrl ?? source.url, source.configJson ?? {});
     const now = new Date();
     const createdTitles: string[] = [];
     let updated = 0;
