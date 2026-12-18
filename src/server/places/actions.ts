@@ -19,6 +19,7 @@ import { sources } from "../db/schema";
 import { runEventSource } from "../events/run";
 import { runJobBoard } from "../jobs/run";
 import { runSource } from "../scrapers/run";
+import { findStarterPack } from "./starter-packs";
 import { findPlace, loadPlaces, mergePlaces, removePlace, upsertPlace } from "./store";
 
 function done(message: string): never {
@@ -135,6 +136,18 @@ export async function checkPlaceLinkAction(formData: FormData): Promise<void> {
     message = result.status === "error" ? `Check failed: ${result.error}` : `Read ${result.found} items.`;
   }
   done(`${source.name}: ${message}`.slice(0, 300));
+}
+
+/** Adds one of the starter packs that come with the app (Settings → My places). */
+export async function addStarterPackAction(formData: FormData): Promise<void> {
+  const pack = findStarterPack(field(formData, "pack"));
+  if (!pack) done("Choose a starter pack first.");
+  const result = mergePlaces(pack.places);
+  done(
+    result.addedPlaces + result.addedLinks === 0
+      ? `“${pack.title}”: you already have everything in this pack.`
+      : `“${pack.title}”: added ${result.addedPlaces} place(s) and ${result.addedLinks} link(s). Use Check on a feed to test it.`,
+  );
 }
 
 /** Imports a places pack someone shared. Existing places only gain what they lack. */

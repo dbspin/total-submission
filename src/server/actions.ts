@@ -1,5 +1,7 @@
 "use server";
 
+import { findStarterPack } from "./places/starter-packs";
+import { mergePlaces } from "./places/store";
 import { eq, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -1236,6 +1238,12 @@ export async function saveProfileAction(formData: FormData): Promise<void> {
   if (focus.length === 0 || focus.includes("writing")) kinds.push("writing");
   if (wantsJobs !== false) kinds.push("jobs");
   setFocusKinds(kinds);
+
+  // Starter packs ticked in first-run setup add their places (never remove any).
+  for (const id of formData.getAll("starter_packs").map(String)) {
+    const pack = findStarterPack(id);
+    if (pack) mergePlaces(pack.places);
+  }
 
   // Events list Dublin and Berlin only: no point checking them for anyone else.
   const eventsHidden = hiddenSections({ focus, countries, wantsJobs, completedAt: null }).includes("events");

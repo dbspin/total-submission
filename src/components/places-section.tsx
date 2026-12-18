@@ -12,12 +12,14 @@ import { sources } from "@/server/db/schema";
 import {
   addPlaceAction,
   addPlaceLinkAction,
+  addStarterPackAction,
   checkPlaceLinkAction,
   importPlacesPackAction,
   removePlaceAction,
   removePlaceLinkAction,
   updatePlaceAction,
 } from "@/server/places/actions";
+import { listStarterPacks } from "@/server/places/starter-packs";
 import { loadPlaces, placeSourceId } from "@/server/places/store";
 
 const buttonClass =
@@ -113,6 +115,7 @@ export function PlacesSection({ params }: { params: { places?: string } }) {
       ]),
   );
   const zones = timeZones();
+  const starterPacks = listStarterPacks();
 
   return (
     <section id="places" className="card p-5 lg:col-span-2" data-section="research">
@@ -269,6 +272,28 @@ export function PlacesSection({ params }: { params: { places?: string } }) {
         </form>
 
         <div className="grid content-start gap-5">
+          <form action={addStarterPackAction} className="grid gap-1.5">
+            <h3 className="text-[12px] font-semibold uppercase tracking-wide text-ink-faint">Add a starter pack</h3>
+            <p className="text-[12px] leading-relaxed text-ink-soft">
+              Ready-made places and links for the US or parts of Europe. Adding one only adds what you
+              don’t have; remove anything you don’t want afterwards. Links with a feed are read by the
+              app, the rest are links to open.
+            </p>
+            <select name="pack" className={inputClass} aria-label="Starter pack" defaultValue="" required>
+              <option value="" disabled>
+                Choose a pack…
+              </option>
+              {starterPacks.map((pack) => (
+                <option key={pack.id} value={pack.id}>
+                  {pack.title}: {pack.blurb}
+                </option>
+              ))}
+            </select>
+            <button type="submit" className={buttonClass}>
+              <Plus className="size-3.5" /> Add starter pack
+            </button>
+          </form>
+
           <form action={importPlacesPackAction} className="grid gap-1.5">
             <h3 className="text-[12px] font-semibold uppercase tracking-wide text-ink-faint">Import a pack</h3>
             <p className="text-[12px] leading-relaxed text-ink-soft">

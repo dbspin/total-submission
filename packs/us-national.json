@@ -1,0 +1,63 @@
+{
+  "format": "total-submission-places",
+  "version": 1,
+  "title": "United States starter pack",
+  "description": "Federal funding and jobs, plus some well-known arts, film and documentary funders. Links only except where a feed is listed. Every address was opened in a browser on 18 Dec 2026; see packs/README.md for what was and wasn't checked.",
+  "places": [
+    {
+      "name": "United States (national)",
+      "country": "US",
+      "searchWords": "grant, fund, fellowship, award, call, apply, deadline, opportunity, artist, film",
+      "links": [
+        {
+          "kind": "funding",
+          "label": "Grants.gov: search federal grants (filter by Arts)",
+          "url": "https://www.grants.gov/search-grants"
+        },
+        {
+          "kind": "funding",
+          "label": "National Endowment for the Arts: grants",
+          "url": "https://www.arts.gov/grants",
+          "feedUrl": "https://www.arts.gov/rss.xml"
+        },
+        {
+          "kind": "funding",
+          "label": "National Endowment for the Humanities: grants",
+          "url": "https://www.neh.gov/grants",
+          "feedUrl": "https://www.neh.gov/rss.xml"
+        },
+        {
+          "kind": "funding",
+          "label": "Creative Capital: awards and artist support",
+          "url": "https://creative-capital.org/",
+          "feedUrl": "https://creative-capital.org/feed/"
+        },
+        {
+          "kind": "funding",
+          "label": "United States Artists",
+          "url": "https://www.unitedstatesartists.org/"
+        },
+        {
+          "kind": "funding",
+          "label": "Film Independent programs",
+          "url": "https://www.filmindependent.org/programs/"
+        },
+        {
+          "kind": "funding",
+          "label": "Sundance Institute",
+          "url": "https://www.sundance.org/"
+        },
+        {
+          "kind": "funding",
+          "label": "ITVS: get funded (documentary)",
+          "url": "https://itvs.org/get-funded/"
+        },
+        {
+          "kind": "jobs",
+          "label": "USAJOBS: search federal jobs (try arts, museum, media)",
+          "url": "https://www.usajobs.gov/Search/Results/?k=arts"
+        }
+      ]
+    }
+  ]
+}

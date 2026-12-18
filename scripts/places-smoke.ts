@@ -172,6 +172,28 @@ store.removePlace("chicago-us");
 check("removing a place removes its sources and finds", db.select().from(sources).all().every((s) => !s.id.startsWith("place:chicago-us")) && db.select().from(events).all().length === 0);
 check("pack round trip", parsePack(JSON.stringify(buildPack(store.loadPlaces()))).ok);
 
+/* ---- starter packs that ship with the app ---- */
+{
+  const { listStarterPacks } = await import("../src/server/places/starter-packs");
+  const { readdirSync } = await import("node:fs");
+  const packs = listStarterPacks();
+  const before = store.loadPlaces().length;
+  const files = readdirSync("packs").filter((f) => f.endsWith(".json") && f !== "example-pack.json");
+  check("every real pack file is offered in the app", packs.length === files.length, `${packs.length} of ${files.length}`);
+  for (const pack of packs) {
+    const raw = JSON.parse(readFileSync(`packs/${pack.id}.json`, "utf8"));
+    const total = raw.places.reduce((n: number, p: { links: unknown[] }) => n + p.links.length, 0);
+    const kept = pack.places.reduce((n, p) => n + p.links.length, 0);
+    check(`${pack.id}: nothing dropped by the gate`, kept === total && pack.places.length === raw.places.length, `${kept}/${total}`);
+    check(`${pack.id}: not marked example`, raw.example !== true);
+    const first = store.mergePlaces(pack.places);
+    const second = store.mergePlaces(pack.places);
+    check(`${pack.id}: adds places, second import adds nothing`, first.addedPlaces > 0 && second.addedPlaces + second.addedLinks === 0);
+  }
+  for (const pack of packs) for (const place of pack.places) store.removePlace(place.id);
+  check("starter packs can be removed again", store.loadPlaces().length === before);
+}
+
 closeDb();
 console.log(failures === 0 ? "\nAll checks passed." : `\n${failures} check(s) FAILED.`);
 process.exit(failures === 0 ? 0 : 1);

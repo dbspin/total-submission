@@ -13,6 +13,33 @@ Montreal.
 | File | What it is |
 | --- | --- |
 | `example-pack.json` | A **template, not real listings**. Its addresses use `example.org` on purpose. Copy it and replace them. |
+| `us-national.json` | **Starter pack:** US federal funding and jobs, plus a few well-known arts, film and documentary funders. |
+| `europe-nordics.json` | **Starter pack:** film institutes and arts funders in Denmark, Sweden, Norway and Finland, plus EU-wide programmes. |
+| `europe-benelux-france.json` | **Starter pack:** funders and film bodies in the Netherlands, Flanders, Luxembourg and France, plus EU-wide programmes. |
+
+The three starter packs also ship inside the app: Settings → **My places** → **Add a starter pack**, and
+an optional tick-box at the end of first-run setup. Adding one never changes places you already have, and
+you can delete any place or link afterwards. If you add a pack file here, also list it in
+`src/server/places/starter-packs.ts` to offer it in the app.
+
+### What was checked in the starter packs (18 Dec 2026)
+
+Each address was opened in a real browser and returned a page with the expected title; each feed returned
+RSS. `robots.txt` was read for the sites that carry a feed (the app itself also checks it before every
+read). What that does **not** tell you:
+
+- **Terms of use were not read in full.** Feeds are all public, advertised RSS. If a site's owner objects,
+  remove its `feedUrl` and it stays a plain link.
+- **Feeds are news feeds, not call lists.** The NEA, NEH, Creative Capital and On the Move feeds are the
+  sites' general news/blog feeds. The `searchWords` on those places keep items that mention grants, calls
+  and similar words. They carry no deadlines, so open each item to check.
+- **Grants.gov has no feed here.** Its old RSS addresses now return "page not found", so it is a plain
+  link (its bulk XML extract is not something this app should pull daily).
+- **USAJOBS has no feed.** Its official job search needs a registered API key, so it is a plain link
+  to a search; change the search words in the address to suit.
+- **Most European sites are plain links.** Their home pages exist; the specific funding pages move often, so
+  the pack links the home page rather than guess. Taike (Finland) sat behind a bot check and is left out.
+- Not checked: whether feeds still work in the app. Use **Check** on each feed after adding.
 
 Real packs from contributors go here as `<place>-<country>.json`, for example `lisbon-pt.json`.
 
