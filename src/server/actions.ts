@@ -78,7 +78,7 @@ import { refreshAllSources } from "./scrapers/run";
 import { DISCLAIMER_SETTING } from "@/lib/disclaimer";
 import { getSetting, setSetting } from "./settings";
 import {
-  COUNTRY_CODES,
+  allowedCountryCodes,
   FOCUS_IDS,
   JOB_BOARD_COUNTRIES,
   hiddenSections,
@@ -1178,7 +1178,7 @@ export async function saveFocusSettingsAction(formData: FormData): Promise<void>
  */
 export async function saveProfileAction(formData: FormData): Promise<void> {
   const focus = FOCUS_IDS.filter((id) => formData.getAll("focus").includes(id));
-  const countries = COUNTRY_CODES.filter((code) => formData.getAll("countries").includes(code));
+  const countries = allowedCountryCodes().filter((code) => formData.getAll("countries").includes(code));
   const jobsAnswer = String(formData.get("jobs") ?? "");
   const wantsJobs = jobsAnswer === "yes" ? true : jobsAnswer === "no" ? false : null;
   const before = loadProfile();

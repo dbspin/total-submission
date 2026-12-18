@@ -143,7 +143,8 @@ export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
 export const JOB_COUNTRIES = ["IE", "GB", "DE", "GE", "REMOTE", "OTHER"] as const;
 /** GE is Georgia (the country, Tbilisi/Batumi), never the US state. */
-export type JobCountry = (typeof JOB_COUNTRIES)[number];
+/** Built-in codes are in JOB_COUNTRIES; any two-letter code from My places is also valid. */
+export type JobCountry = string;
 
 export const JOB_CONTRACT_TYPES = [
   "permanent",
@@ -357,7 +358,8 @@ export const jobs = sqliteTable(
 /* ------------------------------------------------------------------ */
 
 export const EVENT_CITIES = ["dublin", "berlin"] as const;
-export type EventCity = (typeof EVENT_CITIES)[number];
+/** `dublin` and `berlin` are built in; a place from My places uses its own id. */
+export type EventCity = string;
 
 export const EVENT_KINDS = [
   "film",

@@ -7,6 +7,7 @@ import { dublinIeAdapter } from "./adapters/dublin-ie";
 import { icalAdapter } from "./adapters/ical";
 import { indexBerlinAdapter } from "./adapters/index-berlin";
 import { ticketsolveAdapter } from "./adapters/ticketsolve";
+import { placeFeedEventsAdapter } from "../feeds/adapters";
 import type { EventSourceAdapter } from "./types";
 
 /** Event listing adapters, addressable by `sources.adapter_key`. */
@@ -20,6 +21,7 @@ export const EVENT_ADAPTERS: Record<string, EventSourceAdapter> = {
   cards: cardsAdapter,
   index_berlin: indexBerlinAdapter,
   artatberlin_rss: artAtBerlinAdapter,
+  place_feed_events: placeFeedEventsAdapter,
 };
 
 export function getEventAdapter(key: string | null | undefined): EventSourceAdapter | null {

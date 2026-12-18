@@ -5,7 +5,9 @@ import { cn } from "@/lib/utils";
 import { refreshJobsAction, toggleJobStarAction } from "@/server/actions";
 import { resolveCategories } from "@/server/jobs/categories";
 import { jobCityCounts, jobCountryFacets, jobStats, listJobs, searchJobs } from "@/server/queries";
+import { loadPlaces } from "@/server/places/store";
 import { getSettings } from "@/server/settings";
+import { countryLabel } from "@/lib/places";
 
 export const dynamic = "force-dynamic";
 
@@ -18,13 +20,13 @@ const COUNTRY_LABELS: Record<string, string> = {
   OTHER: "Elsewhere",
 };
 
-const COUNTRY_ORDER = ["IE", "GB", "DE", "GE", "REMOTE"];
+const BUILT_IN_COUNTRIES = ["IE", "GB", "DE", "GE"];
 
 /**
  * Place chips. Each carries the country it belongs to, so clicking Berlin also
  * narrows Germany — the two filters can never contradict each other.
  */
-const PLACES: Array<{ city: string; label: string; country: string }> = [
+const BUILT_IN_PLACES: Array<{ city: string; label: string; country: string }> = [
   { city: "Dublin", label: "Dublin", country: "IE" },
   { city: "Berlin", label: "Berlin", country: "DE" },
   { city: "London", label: "London", country: "GB" },
@@ -65,6 +67,18 @@ export default async function JobsPage({
   const category = params.category ?? "all";
   const showAll = params.all === "1";
   const starredOnly = params.starred === "1";
+
+  // Built-in countries and cities, then whatever the person added under My places.
+  const myPlaces = loadPlaces().filter((place) => place.links.some((link) => link.kind === "jobs"));
+  const PLACES = [
+    ...BUILT_IN_PLACES,
+    ...myPlaces.map((place) => ({ city: place.name, label: place.name, country: place.country })),
+  ];
+  const COUNTRY_ORDER = [
+    ...BUILT_IN_COUNTRIES,
+    ...new Set(myPlaces.map((place) => place.country).filter((code) => !BUILT_IN_COUNTRIES.includes(code))),
+    "REMOTE",
+  ];
 
   const settings = getSettings();
   const minScore = Number(settings["jobs.min_score"] ?? 40);
@@ -148,7 +162,7 @@ export default async function JobsPage({
                 href={href({ country: code, city: null })}
                 active={country === code && !city}
               >
-                {COUNTRY_LABELS[code]} <span className="text-ink-faint">{total}</span>
+                {COUNTRY_LABELS[code] ?? countryLabel(code)} <span className="text-ink-faint">{total}</span>
               </Chip>
             );
           })}
@@ -250,7 +264,7 @@ export default async function JobsPage({
                     {job.title}
                   </span>
                   <span className="mt-0.5 block truncate text-[12px] text-ink-soft">
-                    {[job.employer, job.city ?? job.region, COUNTRY_LABELS[job.country]]
+                    {[job.employer, job.city ?? job.region, COUNTRY_LABELS[job.country] ?? countryLabel(job.country)]
                       .filter(Boolean)
                       .join(" · ")}
                     {job.remote ? " · remote" : ""}

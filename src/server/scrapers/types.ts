@@ -45,8 +45,9 @@ export type SourceAdapter = {
   label: string;
   /** Human-facing explanation shown when parsing looks broken. */
   notes?: string;
-  fetch(ctx: FetchContext): Promise<FetchResult>;
-  parse(html: string, pageUrl: string): ScrapedOpportunity[];
+  /** `config` is the source's own settings; built-in adapters ignore it. */
+  fetch(ctx: FetchContext, config?: Record<string, string>): Promise<FetchResult>;
+  parse(html: string, pageUrl: string, config?: Record<string, string>): ScrapedOpportunity[];
 };
 
 /* ------------------------------------------------------------------ */

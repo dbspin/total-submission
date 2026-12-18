@@ -9,6 +9,7 @@ import { EventsSection } from "@/components/events-section";
 import { JobSearchSection } from "@/components/job-search-section";
 import { ProfileSection } from "@/components/profile-section";
 import { DISCLAIMER_POINTS, DISCLAIMER_TITLE } from "@/lib/disclaimer";
+import { PlacesSection } from "@/components/places-section";
 import { ShareSection } from "@/components/share-section";
 import { SyncSection } from "@/components/sync-section";
 import { getDb } from "@/server/db";
@@ -28,6 +29,7 @@ export default async function SettingsPage({
     sync_error?: string;
     import?: string;
     share?: string;
+    places?: string;
     profile?: string;
   }>;
 }) {
@@ -152,6 +154,7 @@ export default async function SettingsPage({
         <SyncSection params={params} />
         <BackupSection />
         <DocumentsSection params={params} />
+        <PlacesSection params={params} />
         <ShareSection params={params} />
         <section className="card p-5" id="disclaimer">
           <h2 className="font-serif text-sm font-semibold text-ink">{DISCLAIMER_TITLE}</h2>

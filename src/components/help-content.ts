@@ -110,6 +110,10 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: "Subscribes your calendar app to every deadline, so they appear next to the rest of your week.",
       },
       {
+        term: "My places",
+        text: "Cities and regions you add in Settings → My places show here as keys. Click one to see only its funders and training. A place's feed items are listed under the keys (feeds carry no closing dates, so open each call to check); links without a feed are under Sources.",
+      },
+      {
         term: "Manually add a funding source",
         text: "Paste the link of a page the app doesn't know, such as a council scheme or a new prize. It reads the page once with a small AI call.",
       },
@@ -156,7 +160,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     section: "jobs",
     title: "Jobs: paid work",
     intro:
-      "Postings from six arts and general job boards in Ireland, the UK, Germany and Georgia, each scored against your job search settings.",
+      "Postings from six arts and general job boards in Ireland, the UK, Germany and Georgia, plus any job feed you add under My places, each scored against your job search settings.",
     items: [
       { term: "Score", text: "How well a role matches your keywords and places. Rest the pointer on it to see why." },
       { term: "Country and city keys", text: "Narrow the list to one place. Everywhere shows them all." },
@@ -200,10 +204,10 @@ export const HELP_TOPICS: HelpTopic[] = [
     label: "Events",
     section: "events",
     title: "Events: out and about",
-    intro: "Fine art, underground and cheap nights out in Dublin and Berlin, from public listings checked twice a day.",
+    intro: "Fine art, underground and cheap nights out in Dublin, Berlin and any city you add under My places, from public listings checked twice a day.",
     items: [
       { term: "Picks or Every event", text: "Picks are the ones that score well for your tastes. Every event shows the lot." },
-      { term: "City keys", text: "Show Dublin, Berlin or both." },
+      { term: "City keys", text: "Show one city or all. Cities you add in Settings → My places appear here when they have an event feed. An iCalendar (.ics) feed gives real dates; an RSS feed does not, so its items sit under Everything. Event links without a feed are listed at the bottom." },
       { term: "Score", text: "Rest the pointer on an event's score to see what raised or lowered it." },
       { term: "Eye button (preview)", text: "Reads the event's own page inside the app, so you needn't click out. The Live page tab shows it as it looks on its site, when the site allows. Events from link-only sites (Eventbrite and the like) aren't read by the app, so those only open as links." },
       { term: "Filters", text: "A button under the city and day keys opens the second row: kind of event, free, cheap, starred only. It opens by itself when one of them is on." },
@@ -326,6 +330,10 @@ export const HELP_TOPICS: HelpTopic[] = [
       { term: "Data folder", text: "Where the database and your documents are kept on this Mac." },
       { term: "Backups", text: "Made every night and kept for 14 days. Back up now makes one straight away." },
       { term: "Job search and Events", text: "What the Jobs and Events sections look for." },
+      {
+        term: "My places",
+        text: "Add your own city or region with links to job boards, funders, training and event listings. A link with an RSS, Atom or .ics feed is read by the app. It follows robots.txt, and a feed that stops working is marked failing and you get one notification. A link without a feed stays a link. Each place becomes a key in Research, Jobs and Events. Packs share places between people: export yours, or import one (the repository's packs folder has a README). Places sync between your computers like your other preferences. Check a site's terms before adding it.",
+      },
       { term: "Import and Share", text: "Bring in Submittable, FilmFreeway and other lists, or share projects with another user. See the Import & share topic." },
       { term: "Background checks", text: "Each automatic check, how often it runs and when it last ran." },
     ],

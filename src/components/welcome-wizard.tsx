@@ -5,7 +5,6 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 import {
   FOCUS_AREAS,
-  PROFILE_COUNTRIES,
   jobCategoriesFor,
 } from "@/lib/profile-options";
 import { saveProfileAction, skipSetupAction } from "@/server/actions";
@@ -27,7 +26,9 @@ const SECONDARY =
 export function WelcomeWizard({
   initial,
   jobCategories,
+  countryOptions,
 }: {
+  countryOptions: Array<{ code: string; label: string; note: string }>;
   initial: {
     focus: string[];
     countries: string[];
@@ -231,7 +232,7 @@ export function WelcomeWizard({
           </p>
         </div>
         <div className="grid gap-2 sm:grid-cols-2">
-          {PROFILE_COUNTRIES.map((country) => {
+          {countryOptions.map((country) => {
             const on = countries.includes(country.code);
             return (
               <label
@@ -267,8 +268,9 @@ export function WelcomeWizard({
           })}
         </div>
         <p className="text-[12px] leading-relaxed text-ink-faint">
-          The Events tab lists things on in Dublin and Berlin, so it shows when
-          you pick Ireland or Germany.
+          The Events tab lists things on in Dublin and Berlin, and in any city
+          you add. Your country isn't here? Finish setup, then add it under
+          Settings → My places or import a pack someone shared.
         </p>
       </section>
 

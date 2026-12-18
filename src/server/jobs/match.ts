@@ -3,6 +3,8 @@ import { eq } from "drizzle-orm";
 import { getDb } from "../db";
 import { jobs } from "../db/schema";
 import { getSetting } from "../settings";
+import { placeJobCountries } from "../places/store";
+import { countryLabel } from "@/lib/places";
 import { buildTermIndex, parseCategories, type JobCategory } from "./categories";
 
 /**
@@ -54,12 +56,13 @@ export function loadMatchConfig(): MatchConfig {
   return {
     categories,
     entries: buildTermIndex(categories),
-    locations: new Set(
-      getSetting("jobs.locations", "IE,GB,DE,GE")
+    locations: new Set([
+      ...getSetting("jobs.locations", "IE,GB,DE,GE")
         .split(",")
         .map((value) => value.trim().toUpperCase())
         .filter(Boolean),
-    ),
+      ...placeJobCountries(),
+    ]),
     includeRemote: getSetting("jobs.include_remote", "true") !== "false",
     excludeTerms: getSetting("jobs.exclude_terms", "")
       .split(/[,\n]/)
@@ -151,7 +154,7 @@ export function scoreJob(input: MatchInput, config: MatchConfig, now = new Date(
   const country = (input.country ?? "OTHER").toUpperCase();
   if (config.locations.has(country)) {
     score += 20;
-    reasons.push(`Location: ${COUNTRY_LABELS[country] ?? country}`);
+    reasons.push(`Location: ${COUNTRY_LABELS[country] ?? countryLabel(country)}`);
   } else if (input.remote && config.includeRemote) {
     score += 15;
     reasons.push("Remote role");

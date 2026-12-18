@@ -82,7 +82,7 @@ export type SyncResult = {
 /* Which settings travel                                               */
 /* ------------------------------------------------------------------ */
 
-const SETTING_PREFIXES = ["jobs.", "events.", "profile.", "focus."];
+const SETTING_PREFIXES = ["jobs.", "events.", "profile.", "focus.", "places."];
 const SETTING_KEYS = new Set([
   "ui.look",
   "deadline.reminder_days",

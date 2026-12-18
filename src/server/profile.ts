@@ -3,6 +3,8 @@ import { count } from "drizzle-orm";
 import { getDb } from "./db";
 import { applications, projects, type Discipline } from "./db/schema";
 import { getSetting, setSetting } from "./settings";
+import { loadPlaces, placeCountries, placesWithEvents } from "./places/store";
+import { countryLabel } from "@/lib/places";
 import {
   COUNTRY_CODES,
   EVENT_COUNTRIES,
@@ -44,11 +46,38 @@ const KEYS = {
   completed: "profile.completed_at",
 } as const;
 
+/** Built-in countries plus the countries of the person's places. */
+export function allowedCountryCodes(): string[] {
+  return [...COUNTRY_CODES, ...placeCountries().filter((code) => !COUNTRY_CODES.includes(code as ProfileCountry))];
+}
+
+/** The choices for "where do you apply": built in, then the person's own. */
+export function countryChoices(): Array<{ code: string; label: string; note: string }> {
+  const builtIn = PROFILE_COUNTRIES.map((country) => ({
+    code: country.code as string,
+    label: country.label as string,
+    note: country.note as string,
+  }));
+  const extra = new Map<string, string[]>();
+  for (const place of loadPlaces()) {
+    if (builtIn.some((country) => country.code === place.country)) continue;
+    extra.set(place.country, [...(extra.get(place.country) ?? []), place.name]);
+  }
+  return [
+    ...builtIn,
+    ...[...extra].map(([code, names]) => ({
+      code,
+      label: countryLabel(code),
+      note: `Your places: ${names.join(", ")}`,
+    })),
+  ];
+}
+
 export type Profile = {
   /** Empty means every art form. */
   focus: FocusAreaId[];
-  /** Empty means every country. */
-  countries: ProfileCountry[];
+  /** Empty means every country. Built-in codes plus the countries of My places. */
+  countries: string[];
   /** null: never answered, so nothing is hidden. */
   wantsJobs: boolean | null;
   completedAt: string | null;
@@ -64,7 +93,7 @@ export function loadProfile(): Profile {
     const jobs = getSetting(KEYS.jobs, "");
     return {
       focus: list(getSetting(KEYS.focus, ""), FOCUS_IDS),
-      countries: list(getSetting(KEYS.countries, ""), COUNTRY_CODES),
+      countries: list(getSetting(KEYS.countries, ""), allowedCountryCodes()),
       wantsJobs: jobs === "yes" ? true : jobs === "no" ? false : null,
       completedAt: getSetting(KEYS.completed, "") || null,
     };
@@ -118,6 +147,8 @@ export function profileUnset(): boolean {
 export type Scope = {
   disciplines: Set<Discipline> | null;
   countries: Set<string> | null;
+  /** Only sources from this place (an id from My places). */
+  place?: string | null;
 };
 
 export const EVERYTHING: Scope = { disciplines: null, countries: null };
@@ -142,7 +173,7 @@ export function profileScope(profile: Profile = loadProfile()): Scope {
 }
 
 export function scopeIsNarrowed(scope: Scope): boolean {
-  return scope.disciplines !== null || scope.countries !== null;
+  return scope.disciplines !== null || scope.countries !== null || !!scope.place;
 }
 
 function overlaps(
@@ -154,16 +185,29 @@ function overlaps(
   return list.some((value) => wanted.has(value));
 }
 
+type SourceLike = {
+  disciplines?: readonly string[] | null;
+  country?: string | null;
+  configJson?: Record<string, string> | null;
+};
+
 /** A source (funder, festival, publisher...) against the profile. */
 export function sourceInScope(
   scope: Scope,
   source:
-    | { disciplines?: readonly string[] | null; country?: string | null }
+    | SourceLike
     | null
     | undefined,
 ): boolean {
+  if (scope.place && source?.configJson?.place !== scope.place) return false;
   if (!source) return true;
-  if (scope.countries && source.country && !scope.countries.has(source.country))
+  // A place the person added is wanted whatever their country ticks say.
+  if (
+    scope.countries &&
+    source.country &&
+    !source.configJson?.place &&
+    !scope.countries.has(source.country)
+  )
     return false;
   if (
     scope.disciplines &&
@@ -180,14 +224,13 @@ export function sourceInScope(
 export function opportunityInScope(
   scope: Scope,
   opportunity: { disciplines?: readonly string[] | null },
-  source:
-    | { disciplines?: readonly string[] | null; country?: string | null }
-    | null
-    | undefined,
+  source: SourceLike | null | undefined,
 ): boolean {
+  if (scope.place && source?.configJson?.place !== scope.place) return false;
   if (
     scope.countries &&
     source?.country &&
+    !source.configJson?.place &&
     !scope.countries.has(source.country)
   )
     return false;
@@ -213,9 +256,12 @@ export type SectionId =
 export function hiddenSections(profile: Profile = loadProfile()): SectionId[] {
   const hidden: SectionId[] = [];
   if (profile.wantsJobs === false) hidden.push("jobs");
+  const eventPlaceCountries = placesWithEvents().map((place) => place.country);
   if (
     profile.countries.length > 0 &&
-    !profile.countries.some((code) => EVENT_COUNTRIES.includes(code))
+    !profile.countries.some(
+      (code) => EVENT_COUNTRIES.includes(code) || eventPlaceCountries.includes(code),
+    )
   ) {
     hidden.push("events");
   }
@@ -232,7 +278,7 @@ export function describeScope(profile: Profile = loadProfile()): string {
   const countries =
     profile.countries.length === 0
       ? "every country"
-      : PROFILE_COUNTRIES.filter((country) =>
+      : countryChoices().filter((country) =>
           profile.countries.includes(country.code),
         )
           .map((country) => country.label)

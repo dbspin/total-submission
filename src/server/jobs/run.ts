@@ -1,8 +1,10 @@
 import { and, eq, lt } from "drizzle-orm";
 
 import { getDb } from "../db";
+import { notifyPlaceFeedBroke } from "../places/health";
 import { jobs, scrapeRuns, sources, type JobCountry, type Source } from "../db/schema";
 import { getSetting } from "../settings";
+import { placeJobCountries } from "../places/store";
 import { getJobBoardAdapter } from "./registry";
 import { loadMatchConfig, scoreJob } from "./match";
 import {
@@ -35,6 +37,8 @@ export function wantedCountries(): Set<string> {
     .map((value) => value.trim().toUpperCase())
     .filter(Boolean);
   const wanted = new Set<string>(locations);
+  // A place with a jobs link is a place the person wants jobs from.
+  for (const code of placeJobCountries()) wanted.add(code);
   if (getSetting("jobs.include_remote", "true") !== "false") wanted.add("REMOTE");
   return wanted;
 }
@@ -328,6 +332,9 @@ export async function runJobBoard(
       .set({ lastCheckedAt: startedAt, lastStatus: "error", lastError: message })
       .where(eq(sources.id, source.id))
       .run();
+
+    // A feed the person added that was working and now isn't: say so once.
+    notifyPlaceFeedBroke(source, message);
 
     db.insert(scrapeRuns)
       .values({

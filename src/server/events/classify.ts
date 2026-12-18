@@ -1,7 +1,7 @@
 import type { EventCity, EventKind } from "../db/schema";
 import { dayKey } from "./dates";
 
-export const CITY_TIME_ZONES: Record<EventCity, string> = {
+export const CITY_TIME_ZONES: Record<string, string> = {
   dublin: "Europe/Dublin",
   berlin: "Europe/Berlin",
 };
@@ -43,13 +43,18 @@ export function looksFree(text: string | null | undefined): boolean {
 }
 
 /** Same event on two listings: same normalised title, same city, same day. */
-export function fingerprintEvent(title: string, city: EventCity, startsAt: Date | null | undefined): string {
+export function fingerprintEvent(
+  title: string,
+  city: EventCity,
+  startsAt: Date | null | undefined,
+  timeZone: string = CITY_TIME_ZONES[city] ?? "UTC",
+): string {
   const normalised = title
     .toLowerCase()
     .normalize("NFKD")
     .replace(/[̀-ͯ]/g, "")
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
-  const day = startsAt ? dayKey(CITY_TIME_ZONES[city], startsAt) : "undated";
+  const day = startsAt ? dayKey(timeZone, startsAt) : "undated";
   return `${city}|${day}|${normalised}`;
 }

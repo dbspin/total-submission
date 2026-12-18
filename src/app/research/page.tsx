@@ -7,6 +7,7 @@ import { cn, formatDate, relativeDays } from "@/lib/utils";
 import {
   countBinnedOpportunities,
   listOpportunities,
+  listPlaceOpportunities,
   listSources,
   recentNotes,
   searchOpportunities,
@@ -15,6 +16,8 @@ import {
   type OpportunityWithSource,
 } from "@/server/queries";
 import { SOURCE_KINDS, type Source, type SourceKind } from "@/server/db/schema";
+import { countryLabel } from "@/lib/places";
+import { loadPlaces } from "@/server/places/store";
 import { EVERYTHING, describeScope, loadProfile, profileScope, scopeIsNarrowed } from "@/server/profile";
 
 export const dynamic = "force-dynamic";
@@ -55,6 +58,7 @@ export default async function ResearchPage({
     binned?: string;
     capture_error?: string;
     all?: string;
+    place?: string;
   }>;
 }) {
   const params = await searchParams;
@@ -69,7 +73,14 @@ export default async function ResearchPage({
   const profile = loadProfile();
   const narrowed = scopeIsNarrowed(profileScope(profile));
   const showAll = params.all === "1";
-  const scope = showAll ? EVERYTHING : profileScope(profile);
+  // Places the person added that carry funding or training links.
+  const myPlaces = loadPlaces().filter((place) =>
+    place.links.some((link) => link.kind === "funding" || link.kind === "training"),
+  );
+  const placeId = myPlaces.find((place) => place.id === params.place)?.id ?? null;
+  const baseScope = showAll ? EVERYTHING : profileScope(profile);
+  const scope = placeId ? { ...baseScope, place: placeId } : baseScope;
+  const placeItems = myPlaces.length > 0 ? listPlaceOpportunities(placeId) : [];
 
   const radar = upcomingDeadlines(6, new Date(), scope);
   const counts = sourceCounts(scope);
@@ -95,9 +106,17 @@ export default async function ResearchPage({
   const sourceRows = view === "sources" ? listSources({ q, kind }, scope) : [];
   const notes = recentNotes(4);
 
-  const href = (next: { view?: string; kind?: string; binned?: string | null; all?: boolean }) => {
+  const href = (next: {
+    view?: string;
+    kind?: string;
+    binned?: string | null;
+    all?: boolean;
+    place?: string | null;
+  }) => {
     const search = new URLSearchParams();
     if (q) search.set("q", q);
+    const nextPlace = next.place === undefined ? placeId : next.place;
+    if (nextPlace) search.set("place", nextPlace);
     if (next.all ?? showAll) search.set("all", "1");
     if ((next.view ?? view) === "sources") search.set("view", "sources");
     if ((next.view ?? view) === "training") search.set("view", "training");
@@ -188,6 +207,50 @@ export default async function ResearchPage({
               </li>
             ))}
           </ul>
+        </section>
+      ) : null}
+
+      {myPlaces.length > 0 ? (
+        <section aria-labelledby="places-heading" className="space-y-2.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <h2
+              id="places-heading"
+              className="mr-1 text-xs font-medium uppercase tracking-[0.14em] text-ink-faint"
+            >
+              My places
+            </h2>
+            <PlaceChip href={href({ place: null })} active={!placeId}>
+              All
+            </PlaceChip>
+            {myPlaces.map((place) => (
+              <PlaceChip key={place.id} href={href({ place: place.id })} active={placeId === place.id}>
+                {place.name} <span className="text-ink-faint">{countryLabel(place.country)}</span>
+              </PlaceChip>
+            ))}
+            <Link href="/settings#places" className="ml-auto text-[12px] text-ink-faint hover:text-ink">
+              Edit places
+            </Link>
+          </div>
+          {placeItems.length > 0 ? (
+            <ul className="divide-y divide-line rounded-md border border-line bg-surface">
+              {placeItems.map((item) => (
+                <li key={item.id}>
+                  <Link
+                    href={`/research/opportunities/${item.id}`}
+                    className="flex items-baseline justify-between gap-3 px-3 py-2 text-[13px] hover:bg-surface-muted"
+                  >
+                    <span className="min-w-0 truncate text-ink">{item.title}</span>
+                    <span className="shrink-0 text-[11.5px] text-ink-faint">{item.sourceName}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-[12.5px] text-ink-faint">
+              Nothing from your places yet. Links without a feed appear under Sources; a feed’s items
+              show here after its first check (Settings → My places → Check).
+            </p>
+          )}
         </section>
       ) : null}
 
@@ -600,6 +663,30 @@ function FilterChip({
       />
       {label}
       <span className={cn("text-[11px]", active ? "text-accent" : "text-ink-faint")}>{count}</span>
+    </Link>
+  );
+}
+
+function PlaceChip({
+  href,
+  active,
+  children,
+}: {
+  href: string;
+  active: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <Link
+      href={href}
+      className={cn(
+        "rounded-md border px-2.5 py-1 text-[12.5px] transition-colors",
+        active
+          ? "border-ink bg-accent text-ink"
+          : "border-line bg-surface text-ink-soft hover:border-line-strong hover:text-ink",
+      )}
+    >
+      {children}
     </Link>
   );
 }

@@ -8,6 +8,46 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-18 · My places: your own cities and regions
+
+**Why.** The app covered Ireland, the UK, Germany and Georgia, and nothing else. The aim is that someone in
+the US or elsewhere in Europe can use it too, without the app growing a scraper per city.
+
+**Added.**
+- Settings → **My places**: a name, country, optional time zone and search words, plus links of four kinds
+  (jobs, funding, training, events), each with an optional RSS/Atom/iCal feed. Stored as one setting,
+  `places.list` (JSON); settings starting `places.` sync between Macs. Never in the repository.
+- Each link becomes a row in `sources` (`place:<place>:<link>`), kept in step by `syncPlaceSources`
+  (`src/server/places/store.ts`, run on boot, save and import). No feed: a manual link (`adapter_key` null).
+  With a feed: adapters `place_feed` (funding/training), `place_feed_jobs`, `place_feed_events`
+  (`src/server/feeds/`). One reader for RSS/Atom (`feeds/feed.ts`); iCal reuses the events parser. All three
+  check robots.txt, use conditional GET and the 1 s per-host pacing; a body that isn't a feed is an error.
+- Failure flagging: the link shows **failing** in Settings with the error, and the first failure after a good
+  run raises one notification (`places/health.ts`), for jobs, funding and events.
+- Filters: **My places** keys in Research (with the feed's latest items, since feeds have no closing dates),
+  place and country keys in Jobs, city keys in Events. Place sources are always shown whatever the profile's
+  country ticks say. Profile and first-run country lists are built-in plus the countries of your places.
+- Packs: export (`/api/places/export`) and import of a small JSON file; `packs/` folder with a README for
+  contributors and a clearly labelled example pack. Import is merge-only and idempotent.
+
+**Changed.** `JobCountry` and `EventCity` are now plain strings (built-ins stay `IE/GB/DE/GE`,
+`dublin/berlin`; places use their ISO code and slug). Funding adapters receive the source's config as a second
+argument. Event time zones come from the source's config before the built-in city table.
+
+**Safety.** Every address from a form or a pack passes `cleanPlace`: http(s) only, no credentials, and
+`localhost`/LAN/private addresses are refused, so a pack from a stranger can't point the app at the
+person's own machine. Lengths are capped and unknown fields are dropped. A pack is data, never code.
+
+**Not covered.** Sites with no feed (custom parsing), deadlines from feeds, per-site scrapers. Those stay
+links. RSS event items have no event date, so they appear under Everything.
+
+**Verified.** `npm run smoke:places` (cleaning, packs, sources, RSS/Atom/iCal through all three pipelines,
+robots refusal, failure and recovery, one notification, removal); `npm run typecheck`; `npm run smoke`,
+`smoke:sync`, `smoke:share`; pages checked in a browser. Not tested against live sites (the build sandbox
+can't reach them): use **Check** on a link.
+
+---
+
 ## 2026-12-18 · Status and disclaimer (as is, hobby project, back up your data)
 
 **Why.** Before sharing the app more widely, say plainly that it is a hobby project, provided as is and

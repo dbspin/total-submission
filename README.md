@@ -45,6 +45,10 @@ A first-run setup lets you pick art forms, job types and countries, and the app 
   v2 and keep v1). Schemes are suggested per project by plain rules.
 - **Apply:** a five-column board, checklist templates, word limits, an answer bank with English and
   Irish variants, and a zip pack export. Marking something submitted takes a snapshot with a hash.
+- **My places:** add your own city or region (anywhere, not just Ireland, the UK, Germany and Georgia)
+  under Settings, with links to job boards, funders, training and event listings. An RSS, Atom or
+  `.ics` feed is read by the app (robots.txt respected, failures flagged); a link with no feed stays a
+  link. Share places as small packs; see [`packs/`](packs/README.md).
 - **Imports:** past submissions from Submittable and FilmFreeway exports.
 - **Read the original** inside the app, and keep notes on any listing.
 - **Calm or loud:** a high-contrast look and a quieter one, switched in the header.
