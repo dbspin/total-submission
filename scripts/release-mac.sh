@@ -70,7 +70,8 @@ fi
 
 echo "→ Publishing $TAG"
 NOTES="$(mktemp)"
-{ git log -1 --format='%s%n%n%b' "$SHA"; printf '\nCommit %s · built locally on Apple Silicon\n' "${SHA:0:7}"; } > "$NOTES"
+{ git log -1 --format='%s%n%n%b' "$SHA"; printf '\nCommit %s · built locally on Apple Silicon\n' "${SHA:0:7}"
+  printf '\n---\n\n'; cat DISCLAIMER.txt; } > "$NOTES"
 gh release create "$TAG" "$ZIP" "$DMG" \
   --repo "$REPO" \
   --target "$SHA" \

@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 
 import { AppShell } from "@/components/app-shell";
+import { DisclaimerNotice } from "@/components/disclaimer-notice";
+import { DISCLAIMER_SETTING } from "@/lib/disclaimer";
 import { getSetting } from "@/server/settings";
 import "./globals.css";
 
@@ -24,11 +26,13 @@ export function generateViewport(): Viewport {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const look = currentLook();
+  const showDisclaimer = !getSetting(DISCLAIMER_SETTING, "");
 
   return (
     <html lang="en" data-look={look}>
       <body>
         <AppShell look={look}>{children}</AppShell>
+        <DisclaimerNotice show={showDisclaimer} />
       </body>
     </html>
   );

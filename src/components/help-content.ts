@@ -5,6 +5,8 @@
  *
  * When a feature changes, change its topic here in the same commit.
  */
+import { DISCLAIMER_POINTS } from "@/lib/disclaimer";
+
 export type HelpTopic = {
   id: string;
   /** Short name on the topic keys. */
@@ -42,6 +44,10 @@ export const HELP_TOPICS: HelpTopic[] = [
       {
         term: "Your data stays here",
         text: "Everything is stored on this Mac. Nothing leaves it except an AI request you ask for, and the sync folder if you turn sync on.",
+      },
+      {
+        term: "Status and disclaimer",
+        text: "This is a hobby project, provided as is and at your own risk. Back up your data, and check the original source for any deadline. The About key has the full words.",
       },
       {
         term: "Tooltips",
@@ -341,6 +347,15 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: "Open at login, Check for updates and Quit live in the menu bar icon. Updates install themselves and keep your data.",
       },
     ],
+  },
+  {
+    id: "about",
+    label: "About",
+    section: "settings",
+    title: "About this app: status and disclaimer",
+    intro:
+      "Please read this once. It is also shown the first time the app opens, and lives in Settings \u2192 Status and disclaimer.",
+    items: DISCLAIMER_POINTS,
   },
 ];
 

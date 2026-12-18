@@ -8,6 +8,26 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-18 · Status and disclaimer (as is, hobby project, back up your data)
+
+**Why.** Before sharing the app more widely, say plainly that it is a hobby project, provided as is and
+at the user's own risk, that data should be backed up, that listings can be wrong, and that the maker is
+not affiliated with the sites it reads from or imports.
+
+**Added**
+- `DISCLAIMER.txt` (repo root): the plain-words text. Copied into the disk image as "Read me first -
+  status and disclaimer.txt" and appended to every release's notes by `scripts/release-mac.sh`.
+- README "Status and disclaimer" box at the top.
+- In the app (`src/lib/disclaimer.ts`): a first-run notice shown once until "I understand" is pressed
+  (stored as setting `disclaimer.acknowledged`, per Mac, not synced), Settings → Status and disclaimer,
+  and Help → About.
+
+**Not done.** The repository has no LICENSE file, so the text does not name a licence.
+
+**Verified.** Type check; first-run notice shows once, then not again; Settings and Help → About render.
+
+---
+
 ## 2026-12-18 · Sync carries notes, answers, files, starred jobs and preferences
 
 **Why.** Sync covered projects, submissions and applications only, so a second Mac had none of the
