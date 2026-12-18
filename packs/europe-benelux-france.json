@@ -1,0 +1,95 @@
+{
+  "format": "total-submission-places",
+  "version": 1,
+  "title": "Benelux and France starter pack",
+  "description": "Funders, film bodies and a job board in the Netherlands, Belgium (Flanders), Luxembourg and France, plus EU-wide programmes. Mostly plain links.",
+  "places": [
+    {
+      "name": "Netherlands",
+      "country": "NL",
+      "links": [
+        {
+          "kind": "funding",
+          "label": "Netherlands Film Fund",
+          "url": "https://www.filmfonds.nl/en"
+        },
+        {
+          "kind": "funding",
+          "label": "Mondriaan Fund (visual art and heritage)",
+          "url": "https://www.mondriaanfonds.nl/en/"
+        },
+        {
+          "kind": "funding",
+          "label": "Creative Industries Fund NL",
+          "url": "https://www.stimuleringsfonds.nl/en/"
+        }
+      ]
+    },
+    {
+      "name": "Flanders",
+      "country": "BE",
+      "links": [
+        {
+          "kind": "funding",
+          "label": "Flanders Audiovisual Fund (VAF)",
+          "url": "https://www.vaf.be/en"
+        }
+      ]
+    },
+    {
+      "name": "Luxembourg",
+      "country": "LU",
+      "links": [
+        {
+          "kind": "funding",
+          "label": "Film Fund Luxembourg",
+          "url": "https://filmfund.lu/en/"
+        }
+      ]
+    },
+    {
+      "name": "France",
+      "country": "FR",
+      "links": [
+        {
+          "kind": "funding",
+          "label": "CNC: support for cinema, series and games (French)",
+          "url": "https://www.cnc.fr/"
+        },
+        {
+          "kind": "jobs",
+          "label": "ProfilCulture: culture and media jobs (French)",
+          "url": "https://www.profilculture.com/"
+        }
+      ]
+    },
+    {
+      "name": "European Union",
+      "country": "EU",
+      "searchWords": "call, funding, grant, open call, fellowship, residency, mobility, opportunity",
+      "links": [
+        {
+          "kind": "funding",
+          "label": "Creative Europe (EU culture and media funding)",
+          "url": "https://culture.ec.europa.eu/creative-europe"
+        },
+        {
+          "kind": "funding",
+          "label": "On the Move: news and calls for mobility funding",
+          "url": "https://on-the-move.org/news",
+          "feedUrl": "https://on-the-move.org/feed"
+        },
+        {
+          "kind": "funding",
+          "label": "On the Move: funding guides by country",
+          "url": "https://on-the-move.org/resources/funding"
+        },
+        {
+          "kind": "training",
+          "label": "Res Artis: open calls for residencies",
+          "url": "https://resartis.org/open-calls/"
+        }
+      ]
+    }
+  ]
+}

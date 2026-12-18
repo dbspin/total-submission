@@ -13,6 +13,7 @@ import {
   hiddenSections,
   loadProfile,
 } from "@/server/profile";
+import { listStarterPacks } from "@/server/places/starter-packs";
 import { getSetting } from "@/server/settings";
 
 export const dynamic = "force-dynamic";
@@ -57,6 +58,7 @@ export default async function WelcomePage({
       ) : (
         <WelcomeWizard
           countryOptions={countryChoices()}
+          starterPacks={listStarterPacks().map(({ id, title, blurb }) => ({ id, title, blurb }))}
           initial={{
             focus: profile.focus,
             countries: profile.countries,

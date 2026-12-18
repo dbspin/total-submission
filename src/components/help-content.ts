@@ -332,7 +332,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       { term: "Job search and Events", text: "What the Jobs and Events sections look for." },
       {
         term: "My places",
-        text: "Add your own city or region with links to job boards, funders, training and event listings. A link with an RSS, Atom or .ics feed is read by the app. It follows robots.txt, and a feed that stops working is marked failing and you get one notification. A link without a feed stays a link. Each place becomes a key in Research, Jobs and Events. Packs share places between people: export yours, or import one (the repository's packs folder has a README). Places sync between your computers like your other preferences. Check a site's terms before adding it.",
+        text: "Add your own city or region with links to job boards, funders, training and event listings. A link with an RSS, Atom or .ics feed is read by the app. It follows robots.txt, and a feed that stops working is marked failing and you get one notification. A link without a feed stays a link. Each place becomes a key in Research, Jobs and Events. Packs share places between people: add a ready-made starter pack (US, Nordics, Benelux and France), export yours, or import one (the repository's packs folder has a README). Places sync between your computers like your other preferences. Check a site's terms before adding it.",
       },
       { term: "Import and Share", text: "Bring in Submittable, FilmFreeway and other lists, or share projects with another user. See the Import & share topic." },
       { term: "Background checks", text: "Each automatic check, how often it runs and when it last ran." },

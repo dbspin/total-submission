@@ -27,7 +27,9 @@ export function WelcomeWizard({
   initial,
   jobCategories,
   countryOptions,
+  starterPacks,
 }: {
+  starterPacks: Array<{ id: string; title: string; blurb: string }>;
   countryOptions: Array<{ code: string; label: string; note: string }>;
   initial: {
     focus: string[];
@@ -50,6 +52,7 @@ export function WelcomeWizard({
     initial.jobCategories !== null,
   );
   const [countries, setCountries] = useState<string[]>(initial.countries);
+  const [packs, setPacks] = useState<string[]>([]);
 
   const toggle = (list: string[], value: string) =>
     list.includes(value)
@@ -267,6 +270,34 @@ export function WelcomeWizard({
             );
           })}
         </div>
+        {starterPacks.length > 0 ? (
+          <fieldset className="space-y-2 border-t border-line pt-4">
+            <legend className="text-sm font-semibold text-ink">
+              Add a starter pack? (optional)
+            </legend>
+            <p className="text-[12.5px] text-ink-soft">
+              Ready-made funders, film bodies and job links for places the app
+              doesn't cover out of the box. You can add or remove them later in
+              Settings → My places.
+            </p>
+            {starterPacks.map((pack) => (
+              <label key={pack.id} className="flex cursor-pointer items-start gap-3 text-[13px] text-ink-soft">
+                <input
+                  type="checkbox"
+                  name="starter_packs"
+                  value={pack.id}
+                  checked={packs.includes(pack.id)}
+                  onChange={() => setPacks(toggle(packs, pack.id))}
+                  className="mt-1"
+                />
+                <span>
+                  <span className="font-semibold text-ink">{pack.title}</span>
+                  <span className="block">{pack.blurb}</span>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+        ) : null}
         <p className="text-[12px] leading-relaxed text-ink-faint">
           The Events tab lists things on in Dublin and Berlin, and in any city
           you add. Your country isn't here? Finish setup, then add it under

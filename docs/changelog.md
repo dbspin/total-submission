@@ -8,6 +8,24 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-18 · Starter packs: United States, Nordics, Benelux and France
+
+**Why.** My places lets anyone add their own city, but starting from nothing is slow. Ready-made packs give
+someone in the US or elsewhere in Europe a useful first set of funders and job links in one click.
+
+**Added.**
+- `packs/us-national.json`, `packs/europe-nordics.json`, `packs/europe-benelux-france.json`: real listings
+  (links, and four public RSS feeds), no personal data. What was and wasn't checked is in `packs/README.md`.
+- Settings → My places → **Add a starter pack**, and an optional tick-box at the end of first-run setup
+  (the Where step). Both use `mergePlaces`, so they only add what is missing and never change existing places.
+- `src/server/places/starter-packs.ts` bundles the JSON files into the app and reads them through `parsePack`.
+
+**Verified.** `npx tsx scripts/places-smoke.ts`: each pack passes the gate with nothing dropped, importing twice
+adds nothing, and removing the places restores the list. Addresses were opened in a browser on 18 Dec 2026.
+The feeds have not been run through the app itself.
+
+---
+
 ## 2026-12-18 · My places: your own cities and regions
 
 **Why.** The app covered Ireland, the UK, Germany and Georgia, and nothing else. The aim is that someone in

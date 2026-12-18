@@ -1,0 +1,95 @@
+{
+  "format": "total-submission-places",
+  "version": 1,
+  "title": "Nordics starter pack",
+  "description": "Film institutes and arts funders in Denmark, Sweden, Norway and Finland, plus EU-wide programmes. Mostly plain links.",
+  "places": [
+    {
+      "name": "Denmark",
+      "country": "DK",
+      "links": [
+        {
+          "kind": "funding",
+          "label": "Danish Film Institute (English)",
+          "url": "https://www.dfi.dk/en"
+        },
+        {
+          "kind": "funding",
+          "label": "Nordic Culture Fund (all Nordic countries)",
+          "url": "https://nordiskkulturfond.org/en"
+        }
+      ]
+    },
+    {
+      "name": "Sweden",
+      "country": "SE",
+      "links": [
+        {
+          "kind": "funding",
+          "label": "Swedish Film Institute (English)",
+          "url": "https://www.filminstitutet.se/en/"
+        },
+        {
+          "kind": "funding",
+          "label": "Swedish Arts Grants Committee (English)",
+          "url": "https://www.konstnarsnamnden.se/en/"
+        }
+      ]
+    },
+    {
+      "name": "Norway",
+      "country": "NO",
+      "links": [
+        {
+          "kind": "funding",
+          "label": "Norwegian Film Institute (English)",
+          "url": "https://www.nfi.no/en"
+        },
+        {
+          "kind": "funding",
+          "label": "Arts Council Norway / Kulturdirektoratet",
+          "url": "https://www.kulturdirektoratet.no"
+        }
+      ]
+    },
+    {
+      "name": "Finland",
+      "country": "FI",
+      "links": [
+        {
+          "kind": "funding",
+          "label": "Finnish Film Foundation (English)",
+          "url": "https://www.ses.fi/en/home-english/"
+        }
+      ]
+    },
+    {
+      "name": "European Union",
+      "country": "EU",
+      "searchWords": "call, funding, grant, open call, fellowship, residency, mobility, opportunity",
+      "links": [
+        {
+          "kind": "funding",
+          "label": "Creative Europe (EU culture and media funding)",
+          "url": "https://culture.ec.europa.eu/creative-europe"
+        },
+        {
+          "kind": "funding",
+          "label": "On the Move: news and calls for mobility funding",
+          "url": "https://on-the-move.org/news",
+          "feedUrl": "https://on-the-move.org/feed"
+        },
+        {
+          "kind": "funding",
+          "label": "On the Move: funding guides by country",
+          "url": "https://on-the-move.org/resources/funding"
+        },
+        {
+          "kind": "training",
+          "label": "Res Artis: open calls for residencies",
+          "url": "https://resartis.org/open-calls/"
+        }
+      ]
+    }
+  ]
+}
