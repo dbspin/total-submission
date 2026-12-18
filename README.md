@@ -10,7 +10,8 @@ trigger.
 >
 > - **A hobby project.** Made by one person in their spare time. It may change, break or stop being
 >   maintained at any time, without notice.
-> - **Provided "as is"**, without warranty of any kind. Use it at your own risk.
+> - **Provided "as is"**, without warranty of any kind. Use it at your own risk. The code is licensed
+>   under the PolyForm Noncommercial License 1.0.0; see [LICENSE](LICENSE).
 > - **Your data stays on your computer.** The app is local-first: everything you enter is stored on your
 >   own Mac, and the maker holds none of it and cannot see or recover it. Only what you choose to send
 >   leaves the Mac: an AI request you ask for, a sync folder if you turn sync on, and the public web

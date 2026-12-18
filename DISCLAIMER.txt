@@ -10,7 +10,8 @@ A hobby project
 
 Provided "as is"
   The app is provided "as is", without warranty of any kind, and you use it
-  at your own risk.
+  at your own risk. The code is licensed under the PolyForm Noncommercial
+  License 1.0.0; see LICENSE.
 
 Your data stays on your computer
   The app is local-first. Everything you enter is stored on your own Mac,

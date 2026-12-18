@@ -13,7 +13,7 @@ export const DISCLAIMER_POINTS: { term: string; text: string }[] = [
   },
   {
     term: "As is, at your risk",
-    text: "It is provided \u201cas is\u201d, without warranty of any kind, and you use it at your own risk.",
+    text: "It is provided \u201cas is\u201d, without warranty of any kind, and you use it at your own risk. The code is licensed under the PolyForm Noncommercial License 1.0.0; see LICENSE.",
   },
   {
     term: "Your data stays here",
