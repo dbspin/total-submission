@@ -75,6 +75,7 @@ import { refreshAllJobBoards } from "./jobs/run";
 import { archivePastEvents, refreshAllEventSources, rescoreAllEvents } from "./events/run";
 import { EVENT_KINDS as ALL_EVENT_KINDS } from "./db/schema";
 import { refreshAllSources } from "./scrapers/run";
+import { DISCLAIMER_SETTING } from "@/lib/disclaimer";
 import { getSetting, setSetting } from "./settings";
 import {
   COUNTRY_CODES,
@@ -722,6 +723,12 @@ export async function captureUrlAction(formData: FormData): Promise<void> {
 
   revalidatePath("/research");
   redirect(`/research/opportunities/${result.id}`);
+}
+
+/** Remembers that the first-run disclaimer was accepted on this Mac. */
+export async function acknowledgeDisclaimerAction(): Promise<void> {
+  setSetting(DISCLAIMER_SETTING, new Date().toISOString());
+  revalidatePath("/", "layout");
 }
 
 export async function backupNowAction(): Promise<void> {

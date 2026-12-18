@@ -1,0 +1,64 @@
+TOTAL SUBMISSION: STATUS AND DISCLAIMER
+=======================================
+
+Please read this before you use the app.
+
+A hobby project
+  Total Submission is a hobby project made by one person in their spare
+  time. It may change, break or stop being maintained at any time, without
+  notice.
+
+Provided "as is"
+  The app is provided "as is", without warranty of any kind, and you use it
+  at your own risk. The code is licensed under the PolyForm Noncommercial
+  License 1.0.0; see LICENSE.
+
+Your data stays on your computer
+  The app is local-first. Everything you enter is stored on your own Mac,
+  and the maker holds none of it and cannot see it or recover it. The only
+  things that leave your Mac are what you choose to send: an AI request you
+  ask for, a sync folder if you turn sync on, and the public web pages the
+  app reads (see below).
+
+Software can fail, so back up your data
+  Bugs, crashes, bad updates and failed disks happen. Keep your own copies of
+  everything you enter. The app can export your projects (Settings -> Share)
+  and keeps nightly snapshots (Settings -> Backups). Those snapshots live in
+  the same data folder as the app's database, so they do not protect you if
+  that disk fails. Copy the data folder somewhere else now and then. The
+  folder's location is shown in Settings -> Data folder. Installed copies
+  keep it in ~/Library/Application Support/Total Submission.
+
+Public listings, and other sites' rules
+  The app reads public listings (funding calls, job boards, events,
+  training) from the websites that publish them. This happens on your own
+  Mac, as you, not through any server of the maker's. You are responsible for
+  making sure your use respects each site's terms and rules. If a site asks
+  not to be read this way, do not use that source.
+
+Not advice, and check the original
+  Nothing in the app is professional, legal or financial advice. Deadlines,
+  funding calls, jobs, events and listings are gathered automatically and can
+  be wrong, out of date or missing. There is no guarantee that any of them is
+  correct or current. Always check the original source before you rely on it
+  or apply. A deadline shown in the app is a pointer, never a promise.
+
+Not affiliated
+  The maker is not affiliated with, endorsed by or connected to FilmFreeway,
+  Submittable, IMDb, or any funder, festival, publisher, employer or other
+  organisation the app lists. Their names belong to them and are used only to
+  say where information comes from or can be imported from.
+
+Installing, and "Open Anyway"
+  The app is not signed with an Apple Developer ID, so macOS will probably
+  refuse to open it the first time. To allow it: drag it to Applications and
+  open it once (macOS will say it can't be verified), then open System
+  Settings -> Privacy & Security, scroll to the message about "Total
+  Submission" and click "Open Anyway", then confirm. On older macOS you can
+  instead right-click the app and choose Open. Only do this for a copy you
+  got from the project's own GitHub releases page.
+
+Updates
+  The app checks for updates by looking at the project's GitHub releases
+  and downloads them from there. Updates keep your data, but back up first
+  (see above). You can always stay on the version you have.

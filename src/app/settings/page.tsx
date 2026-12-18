@@ -8,6 +8,7 @@ import { DocumentsSection } from "@/components/documents-section";
 import { EventsSection } from "@/components/events-section";
 import { JobSearchSection } from "@/components/job-search-section";
 import { ProfileSection } from "@/components/profile-section";
+import { DISCLAIMER_POINTS, DISCLAIMER_TITLE } from "@/lib/disclaimer";
 import { ShareSection } from "@/components/share-section";
 import { SyncSection } from "@/components/sync-section";
 import { getDb } from "@/server/db";
@@ -152,6 +153,17 @@ export default async function SettingsPage({
         <BackupSection />
         <DocumentsSection params={params} />
         <ShareSection params={params} />
+        <section className="card p-5" id="disclaimer">
+          <h2 className="font-serif text-sm font-semibold text-ink">{DISCLAIMER_TITLE}</h2>
+          <dl className="mt-3 space-y-2.5 text-[13px]">
+            {DISCLAIMER_POINTS.map((point) => (
+              <div key={point.term}>
+                <dt className="font-semibold text-ink">{point.term}</dt>
+                <dd className="mt-0.5 leading-relaxed text-ink-soft">{point.text}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
       </SettingsGroup>
 
       <SettingsGroup title="Automation" blurb="What the app does by itself, and what that costs.">

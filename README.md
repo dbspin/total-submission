@@ -6,6 +6,39 @@ for a writer/director working between film and literature in Ireland.
 Everything runs on this machine. The only data that leaves it is an AI request you explicitly
 trigger.
 
+> ### Status and disclaimer
+>
+> - **A hobby project.** Made by one person in their spare time. It may change, break or stop being
+>   maintained at any time, without notice.
+> - **Provided "as is"**, without warranty of any kind. Use it at your own risk. The code is licensed
+>   under the PolyForm Noncommercial License 1.0.0; see [LICENSE](LICENSE).
+> - **Your data stays on your computer.** The app is local-first: everything you enter is stored on your
+>   own Mac, and the maker holds none of it and cannot see or recover it. Only what you choose to send
+>   leaves the Mac: an AI request you ask for, a sync folder if you turn sync on, and the public web
+>   pages the app reads.
+> - **Back up your data.** Software can fail. Keep your own copies of everything you enter: the app can
+>   export your projects (Settings → Share) and keeps nightly snapshots (Settings → Backups), but those
+>   sit in the same data folder as the database, so copy that folder somewhere else now and then.
+>   Installed copies keep it in `~/Library/Application Support/Total Submission`.
+> - **Other sites' rules.** The app reads public listings (funding calls, job boards, events, training)
+>   from the sites that publish them, on your own Mac, as you. You are responsible for respecting each
+>   site's terms and rules; if a site asks not to be read this way, don't use that source.
+> - **Not advice, and check the original.** Nothing here is professional, legal or financial advice.
+>   Deadlines, funding calls, jobs, events and listings are gathered automatically and can be wrong, out
+>   of date or missing. Always check the original source before you rely on it or apply. A deadline
+>   shown in the app is a pointer, never a promise.
+> - **Not affiliated** with FilmFreeway, Submittable, IMDb or any funder, festival, publisher, employer
+>   or other organisation the app lists.
+> - **Unsigned app, "Open Anyway".** The app isn't signed with an Apple Developer ID, so macOS will
+>   probably refuse to open it the first time. Drag it to Applications and open it once, then open System
+>   Settings → Privacy & Security, find the message about "Total Submission", click **Open Anyway** and
+>   confirm. (Older macOS: right-click the app and choose Open.) Only do this for a copy from this
+>   project's own releases page.
+> - **Updates** are downloaded from this project's GitHub releases. They keep your data, but back up first.
+>
+> The same words are in [DISCLAIMER.txt](DISCLAIMER.txt), in the disk image, in every release's notes and
+> in the app (shown on first launch; Settings → Status and disclaimer; Help → About).
+
 ## Status
 
 **All milestones through M5 are implemented and installed.** Funding deadlines are harvested
