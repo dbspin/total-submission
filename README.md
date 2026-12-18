@@ -68,7 +68,8 @@ Apple Silicon Macs, macOS 13 or later. Download the `.dmg` from the
 Applications and open it. The app is not signed with an Apple Developer ID, so macOS will refuse it the
 first time: open System Settings, Privacy & Security, and click **Open Anyway** (or run
 `xattr -dr com.apple.quarantine "/Applications/Total Submission.app"`). Only do this for a copy from
-this repository's releases page. Installed copies check for updates from those releases.
+this repository's releases page. Installed copies look for a new release about once a week and tell
+you quietly (turn it off in Settings → Updates); nothing installs until you choose it.
 
 To build it yourself you need Node 20+ and the Xcode Command Line Tools:
 

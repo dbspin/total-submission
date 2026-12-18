@@ -12,6 +12,7 @@ import { DISCLAIMER_POINTS, DISCLAIMER_TITLE } from "@/lib/disclaimer";
 import { PlacesSection } from "@/components/places-section";
 import { ShareSection } from "@/components/share-section";
 import { SyncSection } from "@/components/sync-section";
+import { UpdatesSection } from "@/components/updates-section";
 import { getDb } from "@/server/db";
 import { dbPath, dataRoot, documentsDir } from "@/server/db/paths";
 import { settings } from "@/server/db/schema";
@@ -211,6 +212,8 @@ export default async function SettingsPage({
             ))}
           </ul>
         </section>
+
+        <UpdatesSection />
       </SettingsGroup>
     </div>
   );

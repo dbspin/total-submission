@@ -3,6 +3,7 @@ import { and, eq, gte, isNotNull, isNull, sql } from "drizzle-orm";
 import { getDb } from "@/server/db";
 import { dbPath } from "@/server/db/paths";
 import { notifications, opportunities, sources } from "@/server/db/schema";
+import { getSetting } from "@/server/settings";
 import { hasSecret, secretSource } from "@/server/secrets";
 
 export const dynamic = "force-dynamic";
@@ -60,6 +61,9 @@ export async function GET() {
       },
       notifications: {
         unread: unreadRow?.value ?? 0,
+      },
+      updates: {
+        autoCheck: getSetting("updates.auto_check", "true") !== "false",
       },
       ai: {
         configured: hasSecret("opencode"),

@@ -43,6 +43,8 @@ struct Health {
     var unread: Int
     var opportunities: Int
     var error: String?
+    /// Settings → Updates. Defaults to on when the server doesn't say (older builds).
+    var autoUpdateCheck = true
 }
 
 /// The Node runtime and server that ship inside the .app, if this is one.
@@ -227,15 +229,22 @@ final class Controller: NSObject, NSApplicationDelegate {
                 self.openWhenReady()
             }
 
-            // Look for a newer build shortly after launch, then every 6 hours.
+            // Forget any GitHub token an older build stored: the repository is
+            // public now, so updates never need one and none is ever sent.
+            Updater.removeLegacyToken()
+
+            // Look for a newer build about once a week (Settings → Updates can
+            // turn this off). The first look is shortly after launch; after that
+            // an hourly tick checks whether a week has passed, so a Mac that is
+            // left running or only opened now and then both get a check.
             let updater = Updater()
             updater.onChange = { [weak self] in self?.rebuild() }
             self.updater = updater
-            DispatchQueue.main.asyncAfter(deadline: .now() + 30) {
-                updater.check { _ in }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 30) { [weak self] in
+                self?.checkForUpdatesIfDue()
             }
-            updateTimer = Timer.scheduledTimer(withTimeInterval: 6 * 3600, repeats: true) { _ in
-                updater.check { _ in }
+            updateTimer = Timer.scheduledTimer(withTimeInterval: 3600, repeats: true) { [weak self] _ in
+                self?.checkForUpdatesIfDue()
             }
         } else {
             refresh()
@@ -307,6 +316,9 @@ final class Controller: NSObject, NSApplicationDelegate {
                 }
                 if let db = object["database"] as? [String: Any] {
                     health.opportunities = db["opportunities"] as? Int ?? 0
+                }
+                if let updates = object["updates"] as? [String: Any] {
+                    health.autoUpdateCheck = updates["autoCheck"] as? Bool ?? true
                 }
             } else if response == nil {
                 health.error = "Server not running"
@@ -388,7 +400,6 @@ final class Controller: NSObject, NSApplicationDelegate {
             login.state = SMAppService.mainApp.status == .enabled ? .on : .off
             menu.addItem(login)
             addItem("Check for updates…", action: #selector(checkForUpdates))
-            addItem("Set GitHub token…", action: #selector(setToken))
             addItem("Quit Total Submission", action: #selector(quit), key: "q")
         } else {
             addItem("Quit menu bar", action: #selector(quit), key: "q")
@@ -454,6 +465,29 @@ final class Controller: NSObject, NSApplicationDelegate {
         rebuild()
     }
 
+    /// The quiet weekly check: no window, no sound. A newer build shows up as
+    /// "Install update…" in the menu and as one notification per build.
+    private func checkForUpdatesIfDue() {
+        guard let updater, !updater.busy else { return }
+        // The setting lives in the app's database; if the server isn't up yet,
+        // wait for the next tick rather than guess.
+        guard let health = latest, health.healthy, health.autoUpdateCheck else { return }
+        guard updater.checkIsDue() else { return }
+        updater.check { [weak self] result in
+            guard case let .success(update?) = result else { return }
+            self?.announceQuietly(update)
+        }
+    }
+
+    private func announceQuietly(_ update: AvailableUpdate) {
+        let defaults = UserDefaults.standard
+        guard defaults.integer(forKey: "updateAnnouncedBuild") < update.build else { return }
+        defaults.set(update.build, forKey: "updateAnnouncedBuild")
+        let script = "display notification \"Open the menu bar icon and choose Install update.\" "
+            + "with title \"Total Submission\" subtitle \"Build \(update.build) is ready\""
+        Updater.run("/usr/bin/osascript", ["-e", script])
+    }
+
     @objc func checkForUpdates() {
         guard let updater else { return }
         updater.check { [weak self] result in
@@ -490,32 +524,6 @@ final class Controller: NSObject, NSApplicationDelegate {
         }, failed: { [weak self] error in
             self?.showAlert("The update did not install", error.localizedDescription)
         })
-    }
-
-    @objc private func setToken() {
-        let alert = NSAlert()
-        alert.messageText = "GitHub token for updates"
-        alert.informativeText = """
-            The app's code is in a private GitHub repository, so updates need a token that can read it. \
-            On github.com: Settings → Developer settings → Fine-grained tokens → Generate. \
-            Pick only the \(updater?.repository ?? "app's") repository and give it "Contents: Read-only". \
-            The token is kept in your Keychain. Leave the field empty to remove it.
-            """
-        let field = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 320, height: 24))
-        field.placeholderString = Updater.token() == nil ? "github_pat_…" : "A token is saved; paste a new one to replace it"
-        alert.accessoryView = field
-        alert.addButton(withTitle: "Save")
-        alert.addButton(withTitle: "Cancel")
-        NSApp.activate(ignoringOtherApps: true)
-        alert.window.initialFirstResponder = field
-        guard alert.runModal() == .alertFirstButtonReturn else { return }
-
-        let token = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !Updater.saveToken(token) {
-            showAlert("Could not save the token", "The Keychain refused it.")
-            return
-        }
-        if !token.isEmpty { checkForUpdates() }
     }
 
     private func showAlert(_ title: String, _ message: String) {
@@ -910,18 +918,15 @@ struct AvailableUpdate {
 }
 
 enum UpdateError: LocalizedError {
-    case noToken
     case http(Int, String)
     case noAsset(String)
     case install(String)
 
     var errorDescription: String? {
         switch self {
-        case .noToken:
-            return "Add a GitHub token first (menu bar → Set GitHub token…)."
         case let .http(code, message):
-            if code == 401 { return "GitHub refused the token. It may have expired: set a new one." }
-            if code == 404 { return "No release found. The repository may be private and the token missing or without access." }
+            if code == 403 || code == 429 { return "GitHub is limiting requests from this network right now. Try again later." }
+            if code == 404 { return "No release found yet." }
             return "GitHub answered \(code): \(message)"
         case let .noAsset(name):
             return "The latest release has no \(name)."
@@ -934,13 +939,14 @@ enum UpdateError: LocalizedError {
 /// Checks GitHub releases for a newer build and installs it in place.
 ///
 /// Releases are tagged `build-<number>` and carry `Total-Submission-<arch>.zip`
-/// (see .github/workflows/mac-app.yml). The repository is private, so the
-/// request carries a read-only token kept in the login Keychain. The token is
-/// read and written through /usr/bin/security, like the server's own secrets,
-/// so a newly installed build can still read it without a Keychain prompt.
-final class Updater: NSObject, URLSessionTaskDelegate {
-    static let keychainService = "ie.totalsubmission.github"
-    static let keychainAccount = "totalsubmission"
+/// (see scripts/release-mac.sh). The repository is public, so no credentials
+/// are sent. An older build asked for a GitHub token and kept it in the login
+/// Keychain; `removeLegacyToken` deletes that entry and nothing reads it.
+final class Updater: NSObject {
+    private static let legacyKeychainService = "ie.totalsubmission.github"
+    private static let legacyKeychainAccount = "totalsubmission"
+    private static let lastCheckKey = "updateLastCheck"
+    static let checkInterval: TimeInterval = 7 * 24 * 3600
 
     let repository: String
     let currentBuild: Int
@@ -961,28 +967,17 @@ final class Updater: NSObject, URLSessionTaskDelegate {
         super.init()
     }
 
-    // MARK: Token
-
-    static func token() -> String? {
-        let out = run("/usr/bin/security", [
-            "find-generic-password", "-a", keychainAccount, "-s", keychainService, "-w",
+    /// Deletes the token an older build saved. Harmless when there is none.
+    static func removeLegacyToken() {
+        _ = run("/usr/bin/security", [
+            "delete-generic-password", "-a", legacyKeychainAccount, "-s", legacyKeychainService,
         ])
-        guard out.status == 0 else { return nil }
-        let token = out.output.trimmingCharacters(in: .whitespacesAndNewlines)
-        return token.isEmpty ? nil : token
     }
 
-    static func saveToken(_ token: String) -> Bool {
-        if token.isEmpty {
-            _ = run("/usr/bin/security", [
-                "delete-generic-password", "-a", keychainAccount, "-s", keychainService,
-            ])
-            return true
-        }
-        return run("/usr/bin/security", [
-            "add-generic-password", "-U", "-a", keychainAccount, "-s", keychainService,
-            "-l", "Total Submission updates", "-w", token,
-        ]).status == 0
+    /// True when a week has passed since the last successful check.
+    func checkIsDue(now: Date = Date()) -> Bool {
+        guard let last = UserDefaults.standard.object(forKey: Self.lastCheckKey) as? Date else { return true }
+        return now.timeIntervalSince(last) >= Self.checkInterval || last > now
     }
 
     @discardableResult
@@ -1001,33 +996,15 @@ final class Updater: NSObject, URLSessionTaskDelegate {
 
     // MARK: Check
 
-    private lazy var session = URLSession(configuration: .ephemeral, delegate: self, delegateQueue: nil)
+    private lazy var session = URLSession(configuration: .ephemeral)
 
     private func request(_ url: URL, accept: String) -> URLRequest {
         var request = URLRequest(url: url)
         request.setValue(accept, forHTTPHeaderField: "Accept")
         request.setValue("2022-11-28", forHTTPHeaderField: "X-GitHub-Api-Version")
         request.setValue("TotalSubmission/\(currentBuild)", forHTTPHeaderField: "User-Agent")
-        if let token = Self.token() {
-            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        }
         request.timeoutInterval = 30
         return request
-    }
-
-    // Asset downloads redirect to a signed storage URL that rejects a second
-    // credential, so the token stays with github.com.
-    func urlSession(
-        _ session: URLSession, task: URLSessionTask,
-        willPerformHTTPRedirection response: HTTPURLResponse,
-        newRequest request: URLRequest,
-        completionHandler: @escaping (URLRequest?) -> Void
-    ) {
-        var next = request
-        if let host = request.url?.host, host != "api.github.com" {
-            next.setValue(nil, forHTTPHeaderField: "Authorization")
-        }
-        completionHandler(next)
     }
 
     /// Looks for a newer release. Calls back on the main queue.
@@ -1039,17 +1016,14 @@ final class Updater: NSObject, URLSessionTaskDelegate {
             if let error {
                 result = .failure(error)
             } else if let http = response as? HTTPURLResponse, http.statusCode != 200 {
-                if http.statusCode == 404 && Self.token() == nil {
-                    result = .failure(UpdateError.noToken)
-                } else {
-                    let message = (try? JSONSerialization.jsonObject(with: data ?? Data()) as? [String: Any])?["message"] as? String
-                    result = .failure(UpdateError.http(http.statusCode, message ?? ""))
-                }
+                let message = (try? JSONSerialization.jsonObject(with: data ?? Data()) as? [String: Any])?["message"] as? String
+                result = .failure(UpdateError.http(http.statusCode, message ?? ""))
             } else {
                 result = Result { try self.parse(data ?? Data()) }
             }
             DispatchQueue.main.async {
                 if case let .success(update) = result {
+                    UserDefaults.standard.set(Date(), forKey: Self.lastCheckKey)
                     self.available = update
                     self.onChange?()
                 }

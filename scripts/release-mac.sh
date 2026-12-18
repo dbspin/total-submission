@@ -80,4 +80,4 @@ gh release create "$TAG" "$ZIP" "$DMG" \
   --latest
 rm -f "$NOTES"
 
-echo "✓ Published $TAG. Apps will offer it within six hours, or straight away with 'Check for updates…'."
+echo "✓ Published $TAG. Apps notice it within a week (or straight away with 'Check for updates…')."
