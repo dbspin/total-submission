@@ -7,12 +7,14 @@ import {
   readdirSync,
   renameSync,
   statSync,
+  unlinkSync,
   writeFileSync,
 } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
 import { getSqlite } from "../db";
+import { filesDir } from "../db/paths";
 import { getSetting, setSetting } from "../settings";
 import { SYNCED_TABLES, type SyncedTable } from "./triggers";
 
@@ -34,12 +36,22 @@ import { SYNCED_TABLES, type SyncedTable } from "./triggers";
  * checklists — plus a copy of the funding call or job advert each application
  * points at, so the application has a subject on a computer that never scraped
  * it, and the Focus log (what you ticked off, pushed back or skipped), so a
- * "not now" on one Mac holds on the other. Files, research notes, jobs lists
- * and settings stay on each computer.
+ * "not now" on one Mac holds on the other. Version 2 adds research notes, the
+ * answer bank, attached files (the details in the snapshot, the bytes in a
+ * `files/` folder next to it, named by their hash), the jobs you starred or
+ * archived, and your preferences (a fixed list of settings).
+ *
+ * What never travels: the scraped jobs and events lists (each Mac finds its
+ * own), API keys, the sync folder's own address, and the database file itself.
+ * A live SQLite file must not sit in iCloud — it can be corrupted by two
+ * writers — which is why the app carries rows, not the file.
  */
 
 export const SYNC_FORMAT = "total-submission-sync";
-export const SYNC_VERSION = 1;
+export const SYNC_VERSION = 2;
+
+/** Largest attached file the sync folder will carry (bigger ones stay on their own Mac). */
+const MAX_BLOB_BYTES = 200 * 1024 * 1024;
 
 type Row = Record<string, unknown>;
 
@@ -52,6 +64,8 @@ export type SyncSnapshot = {
   subjects: { opportunities: Row[]; jobs: Row[] };
   /** Focus mode history. Append-only, so merging is "add what is missing". Absent in older files. */
   focusLog?: Row[];
+  /** Preferences from the allowed list below. Absent in version 1 files. */
+  settings?: Row[];
   tombstones: Array<{ table: SyncedTable; id: string; deletedAt: number }>;
 };
 
@@ -63,6 +77,26 @@ export type SyncResult = {
   message: string;
   devices: Array<{ id: string; name: string; writtenAt: string; counts?: MergeCounts; error?: string }>;
 };
+
+/* ------------------------------------------------------------------ */
+/* Which settings travel                                               */
+/* ------------------------------------------------------------------ */
+
+const SETTING_PREFIXES = ["jobs.", "events.", "profile.", "focus."];
+const SETTING_KEYS = new Set([
+  "ui.look",
+  "deadline.reminder_days",
+  "notifications.desktop",
+  "filmfreeway.profile",
+]);
+/** Bookkeeping that belongs to one Mac, and anything that could be a secret. */
+const SETTING_NEVER = /(last_|_last|schema_version|token|secret|password|api_key)/;
+
+/** True for a preference worth sharing. Everything else (sync.*, llm.*, keys) stays put. */
+export function isSyncedSetting(key: string): boolean {
+  if (SETTING_NEVER.test(key)) return false;
+  return SETTING_KEYS.has(key) || SETTING_PREFIXES.some((prefix) => key.startsWith(prefix));
+}
 
 /* ------------------------------------------------------------------ */
 /* Identity and folder                                                 */
@@ -118,18 +152,29 @@ export function buildSnapshot(): SyncSnapshot {
     tables[table] = sqlite.prepare(`SELECT * FROM ${table} ORDER BY id`).all() as Row[];
   }
 
+  // The funding calls and adverts that something here points at: an application,
+  // a research note, or an attached file. Jobs also include the ones you starred or archived.
   const opportunities = sqlite
     .prepare(
-      `SELECT * FROM opportunities WHERE id IN
-         (SELECT opportunity_id FROM applications WHERE opportunity_id IS NOT NULL) ORDER BY id`,
+      `SELECT * FROM opportunities WHERE id IN (
+         SELECT opportunity_id FROM applications WHERE opportunity_id IS NOT NULL
+         UNION SELECT opportunity_id FROM research_notes WHERE opportunity_id IS NOT NULL
+         UNION SELECT owner_id FROM files WHERE owner_type = 'opportunity'
+       ) ORDER BY id`,
     )
     .all() as Row[];
   const jobs = sqlite
     .prepare(
-      `SELECT * FROM jobs WHERE id IN
-         (SELECT job_id FROM applications WHERE job_id IS NOT NULL) ORDER BY id`,
+      `SELECT * FROM jobs WHERE starred = 1 OR archived = 1 OR id IN (
+         SELECT job_id FROM applications WHERE job_id IS NOT NULL
+         UNION SELECT job_id FROM research_notes WHERE job_id IS NOT NULL
+       ) ORDER BY id`,
     )
     .all() as Row[];
+
+  const settings = (
+    sqlite.prepare(`SELECT key, value, updated_at FROM settings ORDER BY key`).all() as Row[]
+  ).filter((row) => isSyncedSetting(String(row.key)));
 
   const focusLog = sqlite.prepare(`SELECT * FROM focus_log ORDER BY id`).all() as Row[];
 
@@ -155,15 +200,16 @@ export function buildSnapshot(): SyncSnapshot {
     tables,
     subjects: { opportunities, jobs },
     focusLog,
+    settings,
     tombstones,
   };
 }
 
 /** Hash of the content only, so an unchanged database does not rewrite the file. */
 function contentHash(snapshot: SyncSnapshot): string {
-  const { tables, subjects, tombstones, device, focusLog } = snapshot;
+  const { tables, subjects, tombstones, device, focusLog, settings } = snapshot;
   return createHash("sha256")
-    .update(JSON.stringify({ tables, subjects, focusLog, tombstones, name: device.name }))
+    .update(JSON.stringify({ tables, subjects, focusLog, settings, tombstones, name: device.name }))
     .digest("hex");
 }
 
@@ -192,6 +238,10 @@ const NATURAL_KEY: Record<SyncedTable, (row: Row) => string> = {
   project_submissions: (row) =>
     [row.project_id, norm(row.outlet), day(row.submitted_at)].join("|"),
   application_requirements: (row) => [row.application_id, norm(row.label)].join("|"),
+  research_notes: (row) => [norm(row.title), day(row.created_at)].join("|"),
+  // The same answer slot (key + language) can only exist once, so it is the identity.
+  answer_bank: (row) => [norm(row.key), norm(row.language)].join("|"),
+  files: (row) => [row.owner_type, row.owner_id, norm(row.title), row.sha256 ?? ""].join("|"),
 };
 
 function columnsOf(table: string): Set<string> {
@@ -226,6 +276,19 @@ function updateRow(table: string, id: string, row: Row): void {
       `UPDATE ${table} SET ${keys.map((k) => `"${k}" = @${k}`).join(", ")} WHERE id = @__id`,
     )
     .run({ ...row, __id: id });
+}
+
+/** Where a synced file's bytes live on this Mac, whatever path the other Mac stored. */
+function localStoragePath(remotePath: unknown): string | null {
+  if (typeof remotePath !== "string" || !remotePath) return null;
+  const name = path.basename(remotePath.replace(/\\/g, "/"));
+  if (!name || name === "." || name === "..") return null;
+  return path.join(filesDir(), name);
+}
+
+function insideFilesDir(file: string): boolean {
+  const root = path.resolve(filesDir()) + path.sep;
+  return path.resolve(file).startsWith(root);
 }
 
 /**
@@ -281,6 +344,24 @@ export function mergeSnapshot(snapshot: SyncSnapshot): MergeCounts {
           if (row.source_id && !exists("sources", row.source_id)) row.source_id = null;
           insertRow(kind, row);
           localId = remoteId;
+          if (kind === "jobs") counts.added += 1;
+        } else if (kind === "jobs") {
+          // A job both Macs scraped: carry over a star or archive done on the other one.
+          const local = sqlite.prepare(`SELECT starred, archived, updated_at FROM jobs WHERE id = ?`).get(localId) as
+            | { starred: number; archived: number; updated_at: number }
+            | undefined;
+          const remoteStarred = remote.starred ? 1 : 0;
+          const remoteArchived = remote.archived ? 1 : 0;
+          if (
+            local &&
+            Number(remote.updated_at ?? 0) > Number(local.updated_at ?? 0) &&
+            (local.starred !== remoteStarred || local.archived !== remoteArchived)
+          ) {
+            sqlite
+              .prepare(`UPDATE jobs SET starred = ?, archived = ?, updated_at = ? WHERE id = ?`)
+              .run(remoteStarred, remoteArchived, Number(remote.updated_at), localId);
+            counts.updated += 1;
+          }
         }
         subjectMap[kind].set(remoteId, localId);
       }
@@ -325,6 +406,29 @@ export function mergeSnapshot(snapshot: SyncSnapshot): MergeCounts {
         if (table === "application_requirements") {
           row.application_id = localIdFor("applications", row.application_id);
           if (!row.application_id) continue;
+          row.file_id = row.file_id ? localIdFor("files", row.file_id) : null;
+        }
+        if (table === "research_notes") {
+          row.opportunity_id = row.opportunity_id ? subjectMap.opportunities.get(String(row.opportunity_id)) ?? null : null;
+          row.job_id = row.job_id ? subjectMap.jobs.get(String(row.job_id)) ?? null : null;
+          row.project_id = row.project_id ? localIdFor("projects", row.project_id) : null;
+        }
+        if (table === "files") {
+          const ownerId = String(row.owner_id);
+          const owner =
+            row.owner_type === "project"
+              ? localIdFor("projects", ownerId)
+              : row.owner_type === "application"
+                ? localIdFor("applications", ownerId)
+                : row.owner_type === "note"
+                  ? localIdFor("research_notes", ownerId)
+                  : row.owner_type === "opportunity"
+                    ? subjectMap.opportunities.get(ownerId) ?? null
+                    : null;
+          if (!owner) continue;
+          row.owner_id = owner;
+          // Paths are per computer: a new file lands in this Mac's own files folder.
+          row.storage_path = localStoragePath(remote.storage_path);
         }
 
         let localId = localIdFor(table, remoteId);
@@ -342,10 +446,12 @@ export function mergeSnapshot(snapshot: SyncSnapshot): MergeCounts {
           const local = sqlite.prepare(`SELECT * FROM ${table} WHERE id = ?`).get(localId) as Row;
           if (Number(row.updated_at ?? 0) <= Number(local.updated_at ?? 0)) continue;
 
-          // Files are per computer: keep this computer's attachment link.
-          if (table === "application_requirements" && "file_id" in row) {
-            row.file_id = row.file_id && exists("files", row.file_id) ? row.file_id : local.file_id ?? null;
+          // An attachment that has not arrived yet must not unlink the one already here.
+          if (table === "application_requirements" && !row.file_id && remote.file_id) {
+            row.file_id = local.file_id ?? null;
           }
+          // Where a file sits on disk is this Mac's own business.
+          if (table === "files") delete row.storage_path;
           delete row.id;
           delete row.created_at;
           updateRow(table, localId, row);
@@ -357,9 +463,6 @@ export function mergeSnapshot(snapshot: SyncSnapshot): MergeCounts {
         const tomb = tombGet.get(table, remoteId) as { deleted_at: number } | undefined;
         if (tomb && tomb.deleted_at >= Number(row.updated_at ?? 0)) continue;
 
-        if (table === "application_requirements" && row.file_id && !exists("files", row.file_id)) {
-          row.file_id = null;
-        }
         insertRow(table, row);
         tombClear.run(table, remoteId);
         claimed.add(remoteId);
@@ -386,6 +489,22 @@ export function mergeSnapshot(snapshot: SyncSnapshot): MergeCounts {
       counts.added += 1;
     }
 
+    /* Preferences: newest wins, key by key, from the allowed list only. */
+    const settingGet = sqlite.prepare(`SELECT updated_at FROM settings WHERE key = ?`);
+    const settingPut = sqlite.prepare(
+      `INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+    );
+    for (const remote of snapshot.settings ?? []) {
+      const key = String(remote.key ?? "");
+      if (!isSyncedSetting(key) || typeof remote.value !== "string") continue;
+      const local = settingGet.get(key) as { updated_at: number } | undefined;
+      const remoteAt = Number(remote.updated_at ?? 0);
+      if (local && remoteAt <= Number(local.updated_at ?? 0)) continue;
+      settingPut.run(key, remote.value, remoteAt);
+      counts[local ? "updated" : "added"] += 1;
+    }
+
     // Deletions, children first so a cascade does not count twice.
     for (const table of [...SYNCED_TABLES].reverse()) {
       for (const tomb of snapshot.tombstones ?? []) {
@@ -397,8 +516,22 @@ export function mergeSnapshot(snapshot: SyncSnapshot): MergeCounts {
           | undefined;
         // An edit here after the deletion wins over the deletion.
         if (!local || Number(local.updated_at) > tomb.deletedAt) continue;
+        const doomed =
+          table === "files"
+            ? (sqlite.prepare(`SELECT storage_path FROM files WHERE id = ?`).get(localId) as
+                | { storage_path: string | null }
+                | undefined)
+            : undefined;
         sqlite.prepare(`DELETE FROM ${table} WHERE id = ?`).run(localId);
         counts.deleted += 1;
+        // The attached file's bytes go with it, but only from this app's own files folder.
+        if (doomed?.storage_path && insideFilesDir(doomed.storage_path)) {
+          try {
+            unlinkSync(doomed.storage_path);
+          } catch {
+            // already gone
+          }
+        }
       }
     }
   });
@@ -423,10 +556,88 @@ function requestICloudDownload(file: string): void {
   }
 }
 
-function writeAtomically(file: string, content: string): void {
+function writeAtomically(file: string, content: string | Buffer): void {
   const tmp = path.join(path.dirname(file), `.${path.basename(file)}.${process.pid}.tmp`);
   writeFileSync(tmp, content);
   renameSync(tmp, file);
+}
+
+/* ------------------------------------------------------------------ */
+/* Attached files: the bytes                                           */
+/* ------------------------------------------------------------------ */
+
+const SHA = /^[0-9a-f]{64}$/;
+
+const sha256Of = (bytes: Buffer): string => createHash("sha256").update(bytes).digest("hex");
+
+/**
+ * Puts a copy of every attached file into `<sync folder>/files/<sha256>`.
+ * Named by content, so the same bytes are never written twice and two Macs
+ * can never disagree about a name. Existing copies are left alone.
+ */
+export function exportFileBytes(folder: string): { copied: number; skipped: number } {
+  const dir = path.join(folder, "files");
+  let copied = 0;
+  let skipped = 0;
+  const rows = getSqlite()
+    .prepare(`SELECT sha256, storage_path FROM files WHERE sha256 IS NOT NULL AND storage_path IS NOT NULL`)
+    .all() as Array<{ sha256: string; storage_path: string }>;
+  for (const row of rows) {
+    if (!SHA.test(row.sha256)) continue;
+    const target = path.join(dir, row.sha256);
+    if (existsSync(target) || existsSync(path.join(dir, `.${row.sha256}.icloud`))) continue;
+    try {
+      if (!existsSync(row.storage_path)) continue;
+      if (statSync(row.storage_path).size > MAX_BLOB_BYTES) {
+        skipped += 1;
+        continue;
+      }
+      const bytes = readFileSync(row.storage_path);
+      if (sha256Of(bytes) !== row.sha256) continue; // changed on disk since it was recorded: don't spread it
+      mkdirSync(dir, { recursive: true });
+      writeAtomically(target, bytes);
+      copied += 1;
+    } catch {
+      // One unreadable file must not stop the sync.
+    }
+  }
+  return { copied, skipped };
+}
+
+/**
+ * Brings in the bytes of attached files this Mac has a record for but no copy
+ * of. Never overwrites a file that is already there, and checks the hash.
+ */
+export function importFileBytes(folder: string): { copied: number; waiting: number } {
+  const dir = path.join(folder, "files");
+  let copied = 0;
+  let waiting = 0;
+  const rows = getSqlite()
+    .prepare(`SELECT sha256, storage_path FROM files WHERE sha256 IS NOT NULL AND storage_path IS NOT NULL`)
+    .all() as Array<{ sha256: string; storage_path: string }>;
+  for (const row of rows) {
+    if (!SHA.test(row.sha256) || existsSync(row.storage_path)) continue;
+    // Only ever write inside this app's own files folder.
+    if (!insideFilesDir(row.storage_path)) continue;
+    const source = path.join(dir, row.sha256);
+    if (!existsSync(source)) {
+      if (existsSync(path.join(dir, `.${row.sha256}.icloud`))) {
+        requestICloudDownload(source);
+        waiting += 1;
+      }
+      continue;
+    }
+    try {
+      const bytes = readFileSync(source);
+      if (sha256Of(bytes) !== row.sha256) continue;
+      mkdirSync(path.dirname(row.storage_path), { recursive: true });
+      writeFileSync(row.storage_path, bytes, { flag: "wx" });
+      copied += 1;
+    } catch {
+      // Appears next pass if it was a passing problem.
+    }
+  }
+  return { copied, waiting };
 }
 
 export function runSync(): SyncResult {
@@ -476,6 +687,22 @@ export function runSync(): SyncResult {
     }
   }
 
+  // Attached files: take in what the others left, and leave ours for them.
+  let fileNote = "";
+  try {
+    const incoming = importFileBytes(folder);
+    const outgoing = exportFileBytes(folder);
+    fileNote = [
+      incoming.copied ? `${incoming.copied} file${incoming.copied === 1 ? "" : "s"} copied in` : "",
+      incoming.waiting ? `${incoming.waiting} file${incoming.waiting === 1 ? "" : "s"} waiting for iCloud` : "",
+      outgoing.skipped ? `${outgoing.skipped} too big to share` : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  } catch {
+    fileNote = "";
+  }
+
   // Write our own file last, so it carries whatever we just merged in.
   const snapshot = buildSnapshot();
   const hash = contentHash(snapshot);
@@ -505,6 +732,7 @@ export function runSync(): SyncResult {
     others,
     changes,
     waiting ? `${waiting} waiting for iCloud to download` : "",
+    fileNote,
     failed.length ? `${failed.length} unreadable` : "",
   ]
     .filter(Boolean)

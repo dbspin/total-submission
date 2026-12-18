@@ -7,11 +7,14 @@
  * each step running in its own process (the database handle is per process).
  * Checks: first contact (including the same project created on both), edits
  * in both directions, deletions, the later edit winning, and that an
- * application arrives with its funding call and checklist. Touches nothing in
+ * application arrives with its funding call and checklist, and (version 2) that
+ * research notes, the answer bank, attached files with their bytes, starred
+ * jobs and preferences travel — while keys, machine addresses and the
+ * database file itself do not. Uses invented data only; touches nothing in
  * ./data.
  */
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -28,12 +31,12 @@ async function steps() {
   const { getDb, getSqlite, closeDb } = await import("../src/server/db");
   const schema = await import("../src/server/db/schema");
   const { eq } = await import("drizzle-orm");
-  const { createProject, updateProject, addSubmission, deleteSubmission } = await import(
+  const { createProject, updateProject, addSubmission, deleteSubmission, saveBytes, deleteFile } = await import(
     "../src/server/projects/service"
   );
   const { createApplicationFromOpportunity } = await import("../src/server/applications/service");
   const { runSync } = await import("../src/server/sync/engine");
-  const { setSetting } = await import("../src/server/settings");
+  const { setSetting, getSetting } = await import("../src/server/settings");
 
   const projectByTitle = (title: string) =>
     getDb().select().from(schema.projects).where(eq(schema.projects.title, title)).get();
@@ -122,6 +125,98 @@ async function steps() {
     getSqlite().prepare("UPDATE application_requirements SET answer_markdown = ?").run(process.env.ANSWER);
   });
 
+  step("a:extras", () => {
+    const shared = projectByTitle("Shared film")!;
+    const opportunity = getDb().select().from(schema.opportunities).where(eq(schema.opportunities.title, "Smoke Bursary")).get()!;
+    getDb()
+      .insert(schema.researchNotes)
+      .values({ id: crypto.randomUUID(), title: "Smoke note", bodyMd: "first draft", opportunityId: opportunity.id })
+      .run();
+    getDb()
+      .insert(schema.answerBank)
+      .values({ id: crypto.randomUUID(), key: "bio", label: "Short bio", bodyMd: "Bio from A", variant: "bio", language: "en" })
+      .run();
+    getDb()
+      .insert(schema.answerBank)
+      .values({ id: crypto.randomUUID(), key: "intro", label: "Intro", bodyMd: "Intro from A", variant: "other", language: "en" })
+      .run();
+    const fileId = saveBytes("project", shared.id, "script.txt", "text/plain", Buffer.from("hello from A"), "script");
+    getSqlite().prepare("UPDATE application_requirements SET file_id = ? WHERE label = 'Artist statement'").run(fileId);
+    getSqlite()
+      .prepare(
+        `INSERT INTO jobs (id, source_id, fingerprint, title, url, starred, created_at, updated_at, first_seen_at, last_seen_at)
+         VALUES (?, NULL, 'smoke-fp', 'Smoke job', 'https://example.org/smoke-job', 1, ?, ?, ?, ?)`,
+      )
+      .run(crypto.randomUUID(), Date.now(), Date.now(), Date.now(), Date.now());
+    getSqlite()
+      .prepare(
+        `INSERT INTO jobs (id, source_id, fingerprint, title, url, created_at, updated_at, first_seen_at, last_seen_at)
+         VALUES (?, NULL, 'smoke-fp2', 'Ordinary scraped job', 'https://example.org/ordinary', ?, ?, ?, ?)`,
+      )
+      .run(crypto.randomUUID(), Date.now(), Date.now(), Date.now(), Date.now());
+    setSetting("jobs.min_score", "77");
+    setSetting("ui.look", "calm");
+    setSetting("llm.base_url", "http://machine-a.invalid");
+    setSetting("jobs.last_digest_at", "2026-01-01");
+    return fileId;
+  });
+
+  step("extras", () => {
+    const sqlite = getSqlite();
+    const fileRows = sqlite.prepare("SELECT id, title, owner_type, storage_path, sha256 FROM files").all() as Array<{
+      id: string;
+      title: string;
+      owner_type: string;
+      storage_path: string | null;
+      sha256: string | null;
+    }>;
+    return {
+      notes: sqlite
+        .prepare(
+          `SELECT n.title, n.body_md AS body, o.title AS opportunity FROM research_notes n
+           LEFT JOIN opportunities o ON o.id = n.opportunity_id`,
+        )
+        .all(),
+      answers: sqlite.prepare("SELECT key, body_md AS body FROM answer_bank ORDER BY key").all(),
+      files: fileRows.map((f) => ({
+        title: f.title,
+        owner: f.owner_type,
+        bytes: f.storage_path && existsSync(f.storage_path) ? readFileSync(f.storage_path, "utf8") : null,
+        inOwnFolder: !!f.storage_path && f.storage_path.startsWith(process.env.TOTAL_SUBMISSION_DATA_DIR!),
+      })),
+      attached: sqlite
+        .prepare(
+          `SELECT f.title FROM application_requirements r JOIN files f ON f.id = r.file_id WHERE r.label = 'Artist statement'`,
+        )
+        .all()
+        .map((r) => (r as { title: string }).title),
+      jobs: (sqlite.prepare("SELECT title, starred FROM jobs ORDER BY title").all() as Array<{ title: string; starred: number }>),
+      settings: {
+        minScore: getSetting("jobs.min_score", "unset"),
+        look: getSetting("ui.look", "unset"),
+        llmBase: getSetting("llm.base_url", "unset"),
+        digest: getSetting("jobs.last_digest_at", "unset"),
+      },
+    };
+  });
+
+  step("b:edit-note", () => {
+    getSqlite().prepare("UPDATE research_notes SET body_md = 'revised on B', updated_at = ?").run(Date.now());
+    getSqlite().prepare("UPDATE answer_bank SET body_md = 'Bio from B', updated_at = ? WHERE key = 'bio'").run(Date.now());
+  });
+  step("b:create-answer", () => {
+    getSqlite()
+      .prepare(
+        `INSERT INTO answer_bank (id, key, label, body_md, variant, language, tags, created_at, updated_at)
+         VALUES (?, 'intro', 'Intro', 'Intro typed on B', 'other', 'en', '[]', ?, ?)`,
+      )
+      .run(crypto.randomUUID(), Date.now() - 100_000, Date.now() - 100_000);
+  });
+  step("a:delete-file", () => {
+    const file = getDb().select().from(schema.files).get()!;
+    deleteFile(file.id);
+  });
+
   const name = process.argv[process.argv.indexOf("--step") + 1];
   const result = STEPS[name]();
   closeDb();
@@ -208,6 +303,36 @@ function main() {
     check("later edit wins on A", a3.requirements.map((r: { answer: string }) => r.answer).includes("newer answer from B"), a3.requirements);
     check("later edit wins on B", b3.requirements.map((r: { answer: string }) => r.answer).includes("newer answer from B"), b3.requirements);
     check("no duplicate checklist rows", a3.requirements.length === b3.requirements.length, [a3.requirements, b3.requirements]);
+
+    // ---- version 2: notes, answers, files, jobs, preferences ----
+    run("A", "a:extras");
+    run("B", "b:create-answer"); // the same answer slot, made on B before it has heard from A
+    syncAll();
+    run("B", "sync");
+    const bx = run("B", "extras");
+    check("research note reached B, still pointing at its funding call", bx.notes.length === 1 && bx.notes[0].opportunity === "Smoke Bursary", bx.notes);
+    check("answer bank entry reached B, and the slot made on both Macs is one", bx.answers.length === 2 && bx.answers[0].body === "Bio from A", bx.answers);
+    check("attached file reached B with its bytes, in B's own folder", bx.files.length === 1 && bx.files[0].bytes === "hello from A" && bx.files[0].inOwnFolder, bx.files);
+    check("the checklist row on B shows the attachment", bx.attached.join() === "script.txt", bx.attached);
+    check("file bytes sit in the shared folder by hash", existsSync(path.join(shared, "files")) && readdirSync(path.join(shared, "files")).length === 1, readdirSync(shared));
+    check("a starred job reached B, an ordinary scraped one did not", bx.jobs.length === 1 && bx.jobs[0].title === "Smoke job" && bx.jobs[0].starred === 1, bx.jobs);
+    check("a preference reached B", bx.settings.minScore === "77" && bx.settings.look === "calm", bx.settings);
+    check("the AI address and per-Mac bookkeeping stayed on A", bx.settings.llmBase === "unset" && bx.settings.digest === "unset", bx.settings);
+
+    run("B", "b:edit-note");
+    execFileSync("sleep", ["0.05"]);
+    syncAll();
+    run("B", "sync");
+    const ax = run("A", "extras");
+    check("B's note edit reached A", ax.notes[0].body === "revised on B", ax.notes);
+    check("B's edit to the answer reached A", ax.answers.length === 2 && ax.answers[0].body === "Bio from B", ax.answers);
+    check("both Macs agree on the shared slot", JSON.stringify(ax.answers) === JSON.stringify(run("B", "extras").answers), ax.answers);
+
+    run("A", "a:delete-file");
+    syncAll();
+    run("B", "sync");
+    const bx3 = run("B", "extras");
+    check("deleting a file on A removes it, and its bytes, on B", bx3.files.length === 0, bx3.files);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

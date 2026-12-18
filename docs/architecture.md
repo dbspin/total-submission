@@ -187,9 +187,19 @@ and vocabularies → insert opportunity. A refused call (no key, cap, disabled) 
 A pass reads every other computer's file and merges it, then rewrites its own (only when the content
 changed).
 
-- **What travels:** `projects`, `project_submissions`, `applications`, `application_requirements`,
-  tombstones, and a copy of each application's opportunity or job (matched here by `source_id`+`url`,
-  copied in when absent). Files, notes, jobs lists, answers and settings do not.
+- **What travels (format version 2):** `projects`, `project_submissions`, `applications`,
+  `application_requirements`, `research_notes`, `answer_bank`, `files`, tombstones, the Focus log, a
+  copy of each opportunity or job something points at (matched here by `source_id`+`url`, copied in
+  when absent), jobs you starred or archived (un-starring does not travel yet), and the settings
+  allowed by `isSyncedSetting` (`jobs.*`, `events.*`, `profile.*`, `focus.*`, `ui.look`, a few more;
+  never `sync.*`, `llm.*`, anything with token/secret/key, or per-Mac bookkeeping such as `*_last_*`).
+  Scraped jobs and events, and `app.db` itself, never travel (a live SQLite file in iCloud can be
+  corrupted by two writers).
+- **Attached file bytes:** copied to `<sync folder>/files/<sha256>` (content-addressed, so never
+  rewritten and never in conflict; over 200 MB stays local). A Mac with the record but not the bytes
+  copies them in after checking the hash, never overwriting, and only inside its own files folder.
+  `storage_path` is per Mac and is rewritten on arrival. A file deleted elsewhere is deleted here too,
+  bytes included. Version 1 apps refuse a version 2 file with "update this one", so update both Macs.
 - **Merge:** per row, newest `updated_at` wins. A deletion wins unless the row was edited after it.
 - **First contact:** a remote row whose id is unknown is matched by a natural key (project title;
   outlet + submitted day; application title + subject; checklist label) before being inserted, and
