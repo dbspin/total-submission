@@ -8,6 +8,15 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-18 · Report a problem and contributing docs
+
+**Added:** a *Report a problem* button in the help panel and in the app and menu-bar menus. It opens a
+new GitHub issue in the browser with the app version, build and macOS version in a short template,
+and nothing else (no paths, projects or settings). Nothing is sent by the app. Also issue templates
+(bug, feature, source or pack request), CONTRIBUTING.md, SECURITY.md and README links; help text updated.
+The launcher passes the build and macOS version to the server (`TOTAL_SUBMISSION_BUILD`, `TOTAL_SUBMISSION_MACOS`).
+**Verified:** typecheck, build; the Swift change is not compiled in this environment.
+
 ## 2026-12-18 · My places: your own cities and regions
 
 **Why.** The app covered Ireland, the UK, Germany and Georgia, and nothing else. The aim is that someone in

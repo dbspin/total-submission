@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { HELP_TOPICS, topicForPath } from "@/components/help-content";
+import { reportProblemUrl, type AppFacts } from "@/lib/report-problem";
 import { cn } from "@/lib/utils";
 
 /**
@@ -19,6 +20,15 @@ export function HelpButton() {
   const pathname = usePathname();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [topicId, setTopicId] = useState(() => topicForPath(pathname));
+  const [facts, setFacts] = useState<AppFacts | undefined>();
+
+  // Version and macOS version only, for the Report a problem link.
+  useEffect(() => {
+    fetch("/api/report-problem")
+      .then((response) => (response.ok ? response.json() : undefined))
+      .then((data) => data && setFacts(data))
+      .catch(() => undefined);
+  }, []);
 
   const open = useCallback(() => {
     setTopicId(topicForPath(pathname));
@@ -128,9 +138,18 @@ export function HelpButton() {
             </dl>
           </div>
 
-          <p className="border-t border-line-strong bg-paper-deep px-5 py-2.5 font-mono text-[10.5px] uppercase tracking-[0.1em] text-ink-faint">
-            rest on any button for a hint · press ? to open or close
-          </p>
+          <div className="flex items-center justify-between gap-3 border-t border-line-strong bg-paper-deep px-5 py-2.5 font-mono text-[10.5px] uppercase tracking-[0.1em] text-ink-faint">
+            <span>rest on any button for a hint · press ? to open or close</span>
+            <a
+              href={reportProblemUrl(facts)}
+              target="_blank"
+              rel="noreferrer"
+              data-tip="Opens a new issue on GitHub in your browser. You edit it before sending."
+              className="shrink-0 rounded-md border border-ink bg-surface px-2 py-1 font-semibold text-ink hover:bg-paper"
+            >
+              Report a problem
+            </a>
+          </div>
         </div>
       </dialog>
     </>

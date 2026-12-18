@@ -104,7 +104,9 @@ job scoring, and the rest of the long-form notes are in [docs/reference.md](docs
 ## Status
 
 - **A hobby project** made by one person in spare time. It may change, break or stop being maintained
-  at any time. Issues are welcome but there is no support promise.
+  at any time. Issues are welcome but there is no support promise. In the app, **?** then **Report a
+  problem** opens a prefilled GitHub issue (app and macOS version only; you edit it and submit it
+  yourself). See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
 - **Provided "as is"**, without warranty. Use it at your own risk.
 - **Back up your data.** Export projects (Settings, Share) and copy the data folder somewhere else now
   and then. The nightly snapshots sit in the same folder as the database.
