@@ -1,0 +1,101 @@
+import { count, eq } from "drizzle-orm";
+
+import type { DB } from "./index";
+import { seedTemplates } from "../applications/templates";
+import { opportunities, settings, sources } from "./schema";
+import { DEFAULT_SETTINGS, SEED_OPPORTUNITIES, buildSeedRows } from "./seed-data";
+
+/** Bumped when the job-settings shape changes; see the migration below. */
+const JOB_SETTINGS_VERSION = "2";
+
+/**
+ * True when `jobs.categories` still holds a full copy of the built-in
+ * categories (the old shape) rather than overrides. Old rows carry a `label`.
+ */
+function hasLegacyCategoryShape(value: string | undefined): boolean {
+  if (!value) return false;
+  try {
+    const parsed = JSON.parse(value) as Array<Record<string, unknown>>;
+    return Array.isArray(parsed) && parsed.some((entry) => typeof entry?.label === "string");
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * First-run seeding, and safe upgrades.
+ *
+ * Runs inside the server so an installed copy — which has no dev scripts
+ * available — comes up with the source directory populated. Rows are inserted
+ * with ON CONFLICT DO NOTHING, so adding a new board to the seed data makes it
+ * appear on an existing database too.
+ */
+export function ensureSeedData(db: DB): void {
+  const before = db.select({ value: count() }).from(sources).get()?.value ?? 0;
+
+  for (const row of buildSeedRows()) {
+    db.insert(sources).values(row).onConflictDoNothing().run();
+  }
+
+  // Boards gain new filter keys over time (e.g. Berlin-only, arts-only). Merge
+  // new defaults underneath whatever is stored, so an existing install picks
+  // them up without overwriting anything already set.
+  for (const row of buildSeedRows()) {
+    if ((row.kind !== "job_board" && row.kind !== "event_listing") || !row.configJson) continue;
+    const stored = db.select().from(sources).where(eq(sources.id, row.id)).get();
+    if (!stored) continue;
+
+    const merged = { ...row.configJson, ...(stored.configJson ?? {}) };
+    if (JSON.stringify(merged) !== JSON.stringify(stored.configJson ?? {})) {
+      db.update(sources).set({ configJson: merged }).where(eq(sources.id, row.id)).run();
+    }
+  }
+
+  // Hand-checked opportunities (training calls with no scraper behind them).
+  // Inserted once by id: a binned or edited row is left alone.
+  for (const row of SEED_OPPORTUNITIES) {
+    db.insert(opportunities).values(row).onConflictDoNothing().run();
+  }
+
+  const after = db.select({ value: count() }).from(sources).get()?.value ?? 0;
+  if (after > before) {
+    console.log(`[db] seeded ${after - before} starter sources`);
+  }
+
+  // Migration runs before the defaults are inserted, so it can still see the
+  // old stored shape.
+  const storedVersion = db
+    .select()
+    .from(settings)
+    .where(eq(settings.key, "jobs.schema_version"))
+    .get()?.value;
+  const storedCategories = db
+    .select()
+    .from(settings)
+    .where(eq(settings.key, "jobs.categories"))
+    .get()?.value;
+
+  if (storedVersion !== JOB_SETTINGS_VERSION || hasLegacyCategoryShape(storedCategories)) {
+    // `jobs.categories` used to hold a full copy of the built-in categories,
+    // which froze vocabulary fixes behind an old row. It now holds overrides
+    // only, so anything still on the old shape is reset.
+    db.update(settings).set({ value: "[]" }).where(eq(settings.key, "jobs.categories")).run();
+    db.insert(settings)
+      .values({ key: "jobs.schema_version", value: JOB_SETTINGS_VERSION })
+      .onConflictDoUpdate({
+        target: settings.key,
+        set: { value: JOB_SETTINGS_VERSION, updatedAt: new Date() },
+      })
+      .run();
+    console.log("[db] migrated job category settings to overrides-only");
+  }
+
+  for (const [key, value] of Object.entries(DEFAULT_SETTINGS)) {
+    db.insert(settings).values({ key, value }).onConflictDoNothing().run();
+  }
+
+  const templates = seedTemplates(db);
+  if (templates > 0) {
+    console.log(`[db] seeded ${templates} requirement templates`);
+  }
+}

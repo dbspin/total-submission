@@ -1,0 +1,1 @@
+ALTER TABLE `projects` ADD `cast_crew` text DEFAULT '[]' NOT NULL;

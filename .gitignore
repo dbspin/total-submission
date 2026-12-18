@@ -1,0 +1,33 @@
+node_modules/
+.next/
+out/
+build/
+dist/
+*.tsbuildinfo
+next-env.d.ts
+
+# local data — never commit a writer's submissions
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# secrets
+.env
+.env.local
+.env*.local
+
+*.log
+.DS_Store
+.vercel
+
+# saved web pages and other scratch material — personal, not source
+temp/
+
+# written by `next dev` on every run
+AGENTS.md
+
+# personal source material belongs in ~/Documents/Total Submission, never here
+scripts/imports/
+*.xlsx
+*.xls
