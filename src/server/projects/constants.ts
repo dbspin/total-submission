@@ -1,0 +1,93 @@
+/**
+ * Canonical project vocabularies.
+ *
+ * They live here rather than inside `actions.ts` because server-action modules
+ * cannot be imported by scripts. `schema.ts` owns the types; this file owns the
+ * runtime lists, so validation and forms cannot drift apart.
+ */
+export const PROJECT_FORMATS = [
+  "feature",
+  "short",
+  "documentary",
+  "tv_drama",
+  "tv_unscripted",
+  "animation",
+  "novel",
+  "short_stories",
+  "poetry_collection",
+  "nonfiction_book",
+  "play",
+  "screenplay",
+  "radio",
+  "poem",
+  "experimental",
+  "other",
+] as const;
+
+export const PROJECT_STAGES = [
+  "idea",
+  "development",
+  "drafting",
+  "draft_complete",
+  "revisions",
+  "financing",
+  "production",
+  "post",
+  "final_delivery",
+  "submitted",
+  "published",
+  "dormant",
+] as const;
+
+export type ProjectFormatValue = (typeof PROJECT_FORMATS)[number];
+export type ProjectStageValue = (typeof PROJECT_STAGES)[number];
+
+/** What each format is called on screen. */
+export const PROJECT_FORMAT_LABELS: Record<ProjectFormatValue, string> = {
+  feature: "Feature film",
+  short: "Short film",
+  documentary: "Documentary",
+  tv_drama: "TV drama",
+  tv_unscripted: "TV unscripted",
+  animation: "Animation",
+  screenplay: "Screenplay",
+  novel: "Novel",
+  short_stories: "Short stories",
+  poetry_collection: "Poetry collection",
+  nonfiction_book: "Non-fiction book",
+  play: "Play",
+  radio: "Radio / audio",
+  poem: "Poem",
+  experimental: "Experimental",
+  other: "Other",
+};
+
+/** Formats gathered the way people talk about them: films, writing, stage and audio. */
+export const PROJECT_FORMAT_GROUPS: Array<{ label: string; formats: ProjectFormatValue[] }> = [
+  {
+    label: "Films and screen",
+    formats: ["feature", "short", "documentary", "animation", "tv_drama", "tv_unscripted", "screenplay"],
+  },
+  { label: "Stories and writing", formats: ["novel", "short_stories", "nonfiction_book", "poetry_collection", "poem"] },
+  { label: "Stage and audio", formats: ["play", "radio"] },
+  { label: "Other", formats: ["experimental", "other"] },
+];
+
+/** The short toggle on the Projects page: one key per group above. */
+export const PROJECT_CATEGORIES = [
+  { key: "film", label: "Film", group: "Films and screen" },
+  { key: "writing", label: "Writing", group: "Stories and writing" },
+  { key: "stage", label: "Stage & audio", group: "Stage and audio" },
+  { key: "other", label: "Other", group: "Other" },
+] as const;
+
+export type ProjectCategoryKey = (typeof PROJECT_CATEGORIES)[number]["key"];
+
+/** Which toggle a format sits under. */
+export function categoryOfFormat(format: string): ProjectCategoryKey {
+  const group = PROJECT_FORMAT_GROUPS.find((g) => (g.formats as string[]).includes(format));
+  return PROJECT_CATEGORIES.find((c) => c.group === group?.label)?.key ?? "other";
+}
+
+/** A title with no letters ("2270") is only a number from an import, not a name. */
+export const isBareNumberTitle = (title: string) => !/\p{L}/u.test(title);

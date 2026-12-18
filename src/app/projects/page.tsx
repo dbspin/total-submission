@@ -1,0 +1,383 @@
+import Link from "next/link";
+import { Plus } from "lucide-react";
+
+import { cn } from "@/lib/utils";
+import { DeleteProjectButton } from "@/components/delete-project-button";
+import { createProjectAction, deleteProjectAction, renameProjectAction } from "@/server/actions";
+import { projectOverview } from "@/server/queries";
+import { listProjects, projectDeletionImpact, submissionsForProject } from "@/server/projects/service";
+import { PROJECT_CATEGORIES, categoryOfFormat, isBareNumberTitle } from "@/server/projects/constants";
+
+export const dynamic = "force-dynamic";
+
+const STAGES = [
+  { value: "idea", label: "Idea" },
+  { value: "development", label: "Development" },
+  { value: "drafting", label: "Drafting" },
+  { value: "draft_complete", label: "Draft complete" },
+  { value: "revisions", label: "Revisions" },
+  { value: "financing", label: "Financing" },
+  { value: "production", label: "Production" },
+  { value: "post", label: "Post" },
+  { value: "final_delivery", label: "Final delivery" },
+  { value: "submitted", label: "Out on submission" },
+  { value: "published", label: "Published" },
+  { value: "dormant", label: "Dormant" },
+];
+
+const FORMATS = [
+  { value: "feature", label: "Feature film" },
+  { value: "short", label: "Short film" },
+  { value: "documentary", label: "Documentary" },
+  { value: "tv_drama", label: "TV drama" },
+  { value: "tv_unscripted", label: "TV unscripted" },
+  { value: "animation", label: "Animation" },
+  { value: "screenplay", label: "Screenplay" },
+  { value: "novel", label: "Novel" },
+  { value: "short_stories", label: "Short stories" },
+  { value: "poetry_collection", label: "Poetry collection" },
+  { value: "nonfiction_book", label: "Non-fiction book" },
+  { value: "play", label: "Play" },
+  { value: "radio", label: "Radio / audio" },
+  { value: "poem", label: "Poem" },
+  { value: "experimental", label: "Experimental" },
+  { value: "other", label: "Other" },
+];
+
+const FORMAT_LABELS: Record<string, string> = Object.fromEntries(
+  FORMATS.map((format) => [format.value, format.label]),
+);
+
+const fieldClass =
+  "w-full rounded-md border border-line bg-surface px-2.5 py-1.5 text-[13px] text-ink placeholder:text-ink-faint focus:border-line-strong focus:outline-none";
+
+export default async function ProjectsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ stage?: string; category?: string; view?: string; q?: string }>;
+}) {
+  const params = await searchParams;
+  const stageFilter = STAGES.find((stage) => stage.value === params.stage) ?? null;
+  const category = PROJECT_CATEGORIES.find((c) => c.key === params.category) ?? null;
+  const listView = params.view === "list";
+  const allProjects = listProjects();
+  const q = params.q?.trim() ?? "";
+  const needle = q.toLowerCase();
+  const inCategory = (format: string) => !category || categoryOfFormat(format) === category.key;
+  const matches = (title: string, format: string, stage: string) =>
+    !needle || `${title} ${format} ${stage}`.toLowerCase().includes(needle);
+  // The stage counts and cards follow the category toggle.
+  const projects = allProjects.filter((project) => inCategory(project.format));
+  const overview = projectOverview().filter((row) => inCategory(row.format));
+  const rows = (stageFilter ? overview.filter((row) => row.stage === stageFilter.value) : overview).filter((row) =>
+    matches(row.title, row.format, row.stage),
+  );
+  const cards = (stageFilter ? projects.filter((project) => project.stage === stageFilter.value) : projects).filter(
+    (project) => matches(project.title, project.format, project.stage),
+  );
+  const active = projects.filter((project) => project.status === "active");
+  const needTitle = allProjects.filter((project) => isBareNumberTitle(project.title));
+
+  const href = (next: { stage?: string | null; category?: string | null; view?: string | null }) => {
+    const q = new URLSearchParams();
+    const stage = next.stage === undefined ? stageFilter?.value : next.stage;
+    const cat = next.category === undefined ? category?.key : next.category;
+    const view = next.view === undefined ? (listView ? "list" : null) : next.view;
+    if (stage) q.set("stage", stage);
+    if (cat) q.set("category", cat);
+    if (view) q.set("view", view);
+    if (needle) q.set("q", params.q?.trim() ?? "");
+    const text = q.toString();
+    return text ? `/projects?${text}` : "/projects";
+  };
+  const countIn = (key: string | null) =>
+    allProjects.filter((project) => !key || categoryOfFormat(project.format) === key).length;
+
+  return (
+    <div className="space-y-8">
+      <header className="max-w-2xl">
+        <p className="eyebrow" data-section="projects" />
+        <h1 className="font-serif text-3xl leading-tight text-ink">Projects</h1>
+          <p className="tagline mt-1 font-serif text-lg leading-snug text-ink">The work itself</p>
+        <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+          {projects.length === 0
+            ? "Each project keeps its logline, script, treatment and budget in one place, and knows which schemes it fits."
+            : `${active.length} active of ${projects.length}. Files are versioned and hashed, so you always know which draft went where.`}
+        </p>
+      </header>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <nav aria-label="Filter by kind of work" className="flex flex-wrap gap-1.5">
+          {[{ key: null, label: "All" }, ...PROJECT_CATEGORIES].map((item) => {
+            const selected = (category?.key ?? null) === item.key;
+            return (
+              <Link
+                key={item.key ?? "all"}
+                href={href({ category: item.key })}
+                aria-current={selected ? "true" : undefined}
+                data-tip={item.key ? `Show only ${item.label.toLowerCase()} projects` : "Show every kind of project"}
+                className={cn(
+                  "rounded-md border px-3 py-1.5 text-[12.5px] font-medium transition-colors",
+                  selected ? "border-ink bg-ink text-paper" : "border-line bg-surface text-ink-soft hover:border-ink hover:text-ink",
+                )}
+              >
+                {item.label} <span className="readout ml-1 text-[11px] opacity-70">{countIn(item.key)}</span>
+              </Link>
+            );
+          })}
+        </nav>
+        <nav aria-label="Layout" className="flex gap-1.5 text-[12px]">
+          {[
+            { key: null, label: "Cards", tip: "Show projects as cards" },
+            { key: "list", label: "List", tip: "Show projects as a table with counts" },
+          ].map((item) => (
+            <Link
+              key={item.label}
+              href={href({ view: item.key })}
+              aria-current={(listView ? "list" : null) === item.key ? "true" : undefined}
+              data-tip={item.tip}
+              className={cn(
+                "rounded-md border px-2.5 py-1 transition-colors",
+                (listView ? "list" : null) === item.key ? "border-ink bg-surface-muted text-ink" : "border-line text-ink-soft hover:border-ink",
+              )}
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+      </div>
+
+      {needTitle.length > 0 ? (
+        <section className="card border-dashed p-4" aria-label="Projects that need a title">
+          <h2 className="font-serif text-sm font-semibold text-ink">
+            {needTitle.length} {needTitle.length === 1 ? "project has" : "projects have"} only a number as a title
+          </h2>
+          <p className="mt-1 text-[12.5px] leading-relaxed text-ink-soft">
+            Submittable's export gave only these numbers, so the app can't know the real titles. Type each one and press
+            Enter; its submissions stay with it.
+          </p>
+          <ul className="mt-3 grid gap-2 md:grid-cols-2">
+            {needTitle.map((project) => {
+              const first = submissionsForProject(project.id)[0];
+              return (
+                <li key={project.id}>
+                  <div className="flex items-center gap-2">
+                  <form action={renameProjectAction} className="flex flex-1 items-center gap-2">
+                    <input type="hidden" name="id" value={project.id} />
+                    <input
+                      name="title"
+                      required
+                      placeholder={`Real title for “${project.title}”`}
+                      aria-label={`Real title for ${project.title}`}
+                      className={fieldClass}
+                    />
+                    <button
+                      type="submit"
+                      data-tip="Save this title"
+                      className="rounded-md bg-accent px-3 py-1.5 text-[13px] font-medium text-ink hover:bg-accent-strong"
+                    >
+                      Rename
+                    </button>
+                  </form>
+                    <DeleteProjectButton
+                      id={project.id}
+                      title={project.title}
+                      impact={projectDeletionImpact(project.id)}
+                      action={deleteProjectAction}
+                    />
+                  </div>
+                  {first ? (
+                    <p className="mt-1 text-[11px] text-ink-faint">
+                      Sent to {first.outlet}
+                      {first.submittedAt ? ` on ${first.submittedAt.toISOString().slice(0, 10)}` : ""}
+                    </p>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
+
+      <nav aria-label="Filter by stage" className="grid gap-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
+        {STAGES.map((stage) => {
+          const total = projects.filter((project) => project.stage === stage.value).length;
+          const selected = stageFilter?.value === stage.value;
+          return (
+            <Link
+              key={stage.value}
+              href={href({ stage: selected ? null : stage.value })}
+              aria-current={selected ? "true" : undefined}
+              data-tip={selected ? "Show every stage" : `Show only ${stage.label.toLowerCase()}`}
+              className="card flex flex-col gap-2 p-2.5 transition-colors hover:border-ink"
+            >
+              <span className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wide text-ink-soft">
+                <span aria-hidden className={cn("led", total > 0 ? "bg-cobalt" : "bg-line")} />
+                {stage.label}
+              </span>
+              <span className={cn("readout text-2xl leading-none", total > 0 ? "text-ink" : "text-ink-faint/60")}>
+                {String(total).padStart(2, "0")}
+              </span>
+            </Link>
+          );
+        })}
+      </nav>
+
+      {stageFilter ? (
+        <div className="flex items-center gap-3 text-[12.5px] text-ink-soft">
+          <span>
+            Showing {cards.length} {cards.length === 1 ? "project" : "projects"} at{" "}
+            <span className="font-medium text-ink">{stageFilter.label}</span>
+          </span>
+          <Link
+            href={href({ stage: null })}
+            className="rounded-md border border-line px-2 py-1 text-[12px] text-ink-soft transition-colors hover:border-line-strong hover:text-ink"
+          >
+            Show all
+          </Link>
+        </div>
+      ) : null}
+
+      {listView && projects.length > 0 ? (
+        <section className="overflow-hidden rounded-lg border border-line bg-surface">
+          <table className="w-full text-[12.5px]">
+            <thead>
+              <tr className="border-b border-line bg-surface-muted text-[10.5px] uppercase tracking-wide text-ink-faint">
+                <th className="px-3 py-2 text-left font-medium">Project</th>
+                <th className="px-3 py-2 text-left font-medium">Format</th>
+                <th className="px-3 py-2 text-left font-medium">Stage</th>
+                <th className="px-3 py-2 text-right font-medium">Applications</th>
+                <th className="px-3 py-2 text-right font-medium">Submissions</th>
+                <th className="px-3 py-2 text-right font-medium">Schemes</th>
+                <th className="w-10 px-3 py-2" />
+              </tr>
+            </thead>
+            <tbody>
+              {rows.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="px-3 py-8 text-center text-ink-soft">
+                    {q ? `Nothing matches “${q}”.` : "Nothing at this stage yet."}
+                  </td>
+                </tr>
+              ) : null}
+              {rows.map((row) => (
+                <tr key={row.id} className="border-b border-line last:border-0">
+                  <td className="px-3 py-2">
+                    <Link href={`/projects/${row.id}`} className="text-ink hover:underline">
+                      {row.title}
+                    </Link>
+                  </td>
+                  <td className="px-3 py-2 text-ink-soft">
+                    {FORMAT_LABELS[row.format] ?? row.format}
+                  </td>
+                  <td className="px-3 py-2 text-ink-soft">
+                    {STAGES.find((stage) => stage.value === row.stage)?.label ?? row.stage}
+                  </td>
+                  <td className="px-3 py-2 text-right tabular-nums text-ink-soft">
+                    {row.applications}
+                  </td>
+                  <td className="px-3 py-2 text-right tabular-nums text-ink-soft">
+                    {row.submissions}
+                  </td>
+                  <td className="px-3 py-2 text-right tabular-nums text-ink-soft">{row.links}</td>
+                  <td className="px-3 py-2 text-right">
+                    <DeleteProjectButton
+                      id={row.id}
+                      title={row.title}
+                      impact={projectDeletionImpact(row.id)}
+                      action={deleteProjectAction}
+                    />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      ) : null}
+
+      {projects.length === 0 ? (
+        <div className="card px-6 py-12 text-center">
+          <p className="font-serif text-lg text-ink">No projects yet</p>
+          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ink-soft">
+            Add one above. You will get a home for the script and budget, and this project will start
+            matching schemes in Research.
+          </p>
+        </div>
+      ) : listView ? null : cards.length === 0 ? (
+        <p className="text-[12.5px] text-ink-soft">Nothing here yet.</p>
+      ) : (
+        <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {cards.map((project) => (
+            <li key={project.id} className="relative">
+              <Link
+                href={`/projects/${project.id}`}
+                className="card flex h-full flex-col gap-2 p-4 transition-colors hover:border-line-strong"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <h2 className="font-serif text-[15px] font-semibold leading-snug text-ink">
+                    {project.title}
+                  </h2>
+                  <span className="shrink-0 rounded-full border border-line bg-surface-muted px-2 py-0.5 text-[10px] uppercase tracking-wide text-ink-soft">
+                    {project.stage}
+                  </span>
+                </div>
+                <p className="line-clamp-2 text-[12.5px] leading-relaxed text-ink-soft">
+                  {project.logline ?? "No logline yet."}
+                </p>
+                <p className="mt-auto text-[10.5px] uppercase tracking-wide text-ink-faint">
+                  {FORMAT_LABELS[project.format] ?? project.format}
+                  {project.budgetTarget
+                    ? ` · €${project.budgetTarget.toLocaleString("en-IE")}`
+                    : ""}
+                </p>
+              </Link>
+              <DeleteProjectButton
+                id={project.id}
+                title={project.title}
+                impact={projectDeletionImpact(project.id)}
+                action={deleteProjectAction}
+                className="absolute bottom-3 right-3"
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <section className="card p-4">
+        <h2 className="flex items-center gap-1.5 font-serif text-sm font-semibold text-ink">
+          <Plus className="size-3.5" /> New project
+        </h2>
+        <form action={createProjectAction} className="mt-3 grid gap-2 md:grid-cols-[2fr_1fr_1fr_auto]">
+          <input name="title" required placeholder="Working title" className={fieldClass} />
+          <select name="format" defaultValue="feature" aria-label="Format" className={fieldClass}>
+            {FORMATS.map((format) => (
+              <option key={format.value} value={format.value}>
+                {format.label}
+              </option>
+            ))}
+          </select>
+          <select name="stage" defaultValue="idea" aria-label="Stage" className={fieldClass}>
+            {STAGES.map((stage) => (
+              <option key={stage.value} value={stage.value}>
+                {stage.label}
+              </option>
+            ))}
+          </select>
+          <button
+            data-tip="Add this project. You can fill in the rest on its page"
+            type="submit"
+            className="rounded-md bg-accent px-3 py-1.5 text-[13px] font-medium text-ink transition-colors hover:bg-accent-strong"
+          >
+            Add
+          </button>
+          <input
+            name="logline"
+            placeholder="One-line logline (optional)"
+            className={cn(fieldClass, "md:col-span-4")}
+          />
+        </form>
+      </section>
+
+    </div>
+  );
+}

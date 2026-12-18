@@ -1,0 +1,111 @@
+name: Mac app
+
+# Builds "Total Submission.app" for Apple Silicon on GitHub's Mac machines.
+# It runs only when started by hand (Actions → Mac app → Run workflow), because
+# Mac machines use GitHub Actions minutes at 10x the normal rate. The usual way
+# to release is on your own Mac, for free: `npm run release:mac`.
+# With "Publish a release" ticked, it publishes the next build-<N> release,
+# numbered the same way as the local script, which the app's updater installs.
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish a release
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15  # Apple Silicon
+    outputs:
+      build_number: ${{ steps.number.outputs.build_number }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      # One more than the highest build-<N> release, as scripts/release-mac.sh does.
+      - name: Pick the build number
+        id: number
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last=$(gh api "repos/${{ github.repository }}/releases?per_page=100" --paginate --jq '.[].tag_name' \
+            | sed -n 's/^build-\([0-9][0-9]*\)$/\1/p' | sort -n | tail -1)
+          echo "build_number=$(( ${last:-0} + 1 ))" >> "$GITHUB_OUTPUT"
+
+      - name: Build the app
+        env:
+          BUILD_NUMBER: ${{ steps.number.outputs.build_number }}
+        run: bash scripts/build-macos-app.sh
+
+      - name: Launch the app and wait for its server
+        run: |
+          open "dist/Total Submission.app"
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:4317/api/health | grep -q '"healthy":true'; then
+              echo "Server is up after ${i}s"
+              sleep 8
+              screencapture -x "$RUNNER_TEMP/window.png" || echo "no screenshot"
+              # A small copy in the log, for checking the window without downloads.
+              if [ -f "$RUNNER_TEMP/window.png" ]; then
+                sips -Z 900 -s format jpeg -s formatOptions 60 "$RUNNER_TEMP/window.png" --out "$RUNNER_TEMP/window-small.jpg" >/dev/null
+                echo "WINDOW-JPEG-BEGIN"; base64 -i "$RUNNER_TEMP/window-small.jpg" | fold -w 4000; echo "WINDOW-JPEG-END"
+              fi
+              pkill -x TotalSubmission || true
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "The app's server did not answer"
+          cat ~/Library/Logs/TotalSubmission/server.err.log 2>/dev/null || true
+          exit 1
+
+      - name: Keep the screenshot of the app window
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: window-${{ runner.arch }}
+          path: ${{ runner.temp }}/window.png
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Total-Submission-${{ runner.arch }}
+          path: |
+            dist/*.dmg
+            dist/*.zip
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: inputs.publish && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Publish build ${{ needs.build.outputs.build_number }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          N: ${{ needs.build.outputs.build_number }}
+        run: |
+          ls -l dist
+          printf 'Built on GitHub from commit %s\n' "${GITHUB_SHA::7}" > notes.md
+          gh release create "build-$N" dist/*.zip dist/*.dmg \
+            --target "$GITHUB_SHA" \
+            --title "Build $N" \
+            --notes-file notes.md \
+            --latest

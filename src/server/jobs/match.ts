@@ -1,0 +1,226 @@
+import { eq } from "drizzle-orm";
+
+import { getDb } from "../db";
+import { jobs } from "../db/schema";
+import { getSetting } from "../settings";
+import { buildTermIndex, parseCategories, type JobCategory } from "./categories";
+
+/**
+ * Deterministic job matching.
+ *
+ * No model calls: a posting scores on literal keyword hits, board type, location
+ * and recency. Every point carries a reason, so the UI can explain itself.
+ *
+ * Two principles keep precision usable:
+ *  - exclusion terms kill corporate titles that happen to contain "director";
+ *   - curated arts boards get a relevance prior, because everything on them is
+ *     in the sector by definition.
+ */
+
+export type MatchInput = {
+  title: string;
+  description?: string | null;
+  country?: string | null;
+  remote?: boolean | null;
+  postedAt?: Date | null;
+  boardFocus?: "arts" | "general" | null;
+};
+
+export type MatchResult = {
+  score: number;
+  reasons: string[];
+  categoryKey: string | null;
+};
+
+export type MatchConfig = {
+  categories: JobCategory[];
+  entries: Array<{ term: string; categoryId: string; label: string }>;
+  locations: Set<string>;
+  includeRemote: boolean;
+  excludeTerms: string[];
+};
+
+const COUNTRY_LABELS: Record<string, string> = {
+  IE: "Ireland",
+  GB: "UK",
+  DE: "Germany",
+  GE: "Georgia",
+  REMOTE: "Remote",
+  OTHER: "unknown location",
+};
+
+export function loadMatchConfig(): MatchConfig {
+  const categories = parseCategories(getSetting("jobs.categories", ""));
+  return {
+    categories,
+    entries: buildTermIndex(categories),
+    locations: new Set(
+      getSetting("jobs.locations", "IE,GB,DE,GE")
+        .split(",")
+        .map((value) => value.trim().toUpperCase())
+        .filter(Boolean),
+    ),
+    includeRemote: getSetting("jobs.include_remote", "true") !== "false",
+    excludeTerms: getSetting("jobs.exclude_terms", "")
+      .split(/[,\n]/)
+      .map((term) => term.trim().toLowerCase())
+      .filter((term) => term.length > 2),
+  };
+}
+
+function daysAgo(value: Date, now: Date): number {
+  return Math.floor((now.getTime() - value.getTime()) / 86_400_000);
+}
+
+/**
+ * Bands:
+ *   title keyword hit      +40  (+5 per extra distinct category, cap +10)
+ *   description-only hit   +20
+ *   arts-sector board      +25  (and 30 even with no keyword hit)
+ *   location               +20  (remote +15 instead)
+ *   posted within 7 days   +10
+ *
+ * A general-board posting with no keyword hit scores 0 and never surfaces.
+ */
+export function scoreJob(input: MatchInput, config: MatchConfig, now = new Date()): MatchResult {
+  const title = input.title.toLowerCase();
+  const description = (input.description ?? "").toLowerCase();
+  const isArtsBoard = (input.boardFocus ?? "general") === "arts";
+
+  const excluded = config.excludeTerms.find((term) => title.includes(term));
+  if (excluded) {
+    return { score: 0, reasons: [`Not relevant — title mentions “${excluded}”`], categoryKey: null };
+  }
+
+  // Distinct categories matched by the title, longest term (most specific) first.
+  const titleCategories: Array<{ categoryId: string; label: string; term: string }> = [];
+  for (const entry of config.entries) {
+    if (!title.includes(entry.term)) continue;
+    if (titleCategories.some((hit) => hit.categoryId === entry.categoryId)) continue;
+    titleCategories.push(entry);
+  }
+
+  let bodyCategory: { categoryId: string; label: string; term: string } | null = null;
+  if (titleCategories.length === 0) {
+    for (const entry of config.entries) {
+      if (description.includes(entry.term)) {
+        bodyCategory = entry;
+        break;
+      }
+    }
+  }
+
+  const reasons: string[] = [];
+  let score = 0;
+  let categoryKey: string | null = null;
+
+  if (titleCategories.length > 0) {
+    const primary = titleCategories[0];
+    categoryKey = primary.categoryId;
+    score += 40;
+    reasons.push(`Title matches “${primary.term}” — ${primary.label}`);
+
+    const extra = Math.min(titleCategories.length - 1, 2);
+    if (extra > 0) {
+      score += extra * 5;
+      reasons.push(
+        `Also matches ${titleCategories
+          .slice(1, 1 + extra)
+          .map((hit) => `“${hit.term}”`)
+          .join(", ")}`,
+      );
+    }
+  } else if (bodyCategory && !isArtsBoard) {
+    // A general board's description mentions everything ("our editor", "the
+    // production team", "visual editor"), so only a title hit counts as a fit.
+    // This is what keeps SAP and platform-engineer ads out of the list.
+    return { score: 0, reasons: ["No category keyword in the title"], categoryKey: null };
+  } else if (bodyCategory) {
+    categoryKey = bodyCategory.categoryId;
+    score += 20;
+    reasons.push(`Description mentions “${bodyCategory.term}” — ${bodyCategory.label}`);
+  } else if (!isArtsBoard) {
+    return { score: 0, reasons: ["No category keyword in the title"], categoryKey: null };
+  }
+
+  if (isArtsBoard) {
+    score += 25;
+    reasons.push("Arts-sector board");
+  }
+
+  const country = (input.country ?? "OTHER").toUpperCase();
+  if (config.locations.has(country)) {
+    score += 20;
+    reasons.push(`Location: ${COUNTRY_LABELS[country] ?? country}`);
+  } else if (input.remote && config.includeRemote) {
+    score += 15;
+    reasons.push("Remote role");
+  }
+
+  if (input.postedAt) {
+    const age = daysAgo(input.postedAt, now);
+    if (age >= 0 && age <= 7) {
+      score += 10;
+      reasons.push(age === 0 ? "Posted today" : `Posted ${age} day${age === 1 ? "" : "s"} ago`);
+    }
+  }
+
+  return { score: Math.max(0, Math.min(100, score)), reasons: reasons.slice(0, 5), categoryKey };
+}
+
+/** Cheap scoring used at ingest, so new rows arrive already ranked. */
+export function scoreForStorage(input: MatchInput): MatchResult {
+  return scoreJob(input, loadMatchConfig());
+}
+
+/**
+ * Re-scores every stored posting. Called after settings change, so switching a
+ * category off takes effect immediately rather than at the next fetch.
+ */
+export function rescoreAllJobs(): { scored: number; changed: number; matched: number } {
+  const db = getDb();
+  const config = loadMatchConfig();
+  const now = new Date();
+  const minScore = Number(getSetting("jobs.min_score", "40")) || 40;
+
+  const rows = db
+    .select({
+      id: jobs.id,
+      title: jobs.title,
+      descriptionMd: jobs.descriptionMd,
+      country: jobs.country,
+      remote: jobs.remote,
+      postedAt: jobs.postedAt,
+      boardFocus: jobs.boardFocus,
+      matchScore: jobs.matchScore,
+    })
+    .from(jobs)
+    .where(eq(jobs.archived, false))
+    .all();
+
+  let changed = 0;
+  let matched = 0;
+
+  for (const row of rows) {
+    const result = scoreJob(
+      { ...row, description: row.descriptionMd },
+      config,
+      now,
+    );
+    if (result.score >= minScore) matched += 1;
+    if (result.score === row.matchScore) continue;
+
+    db.update(jobs)
+      .set({
+        matchScore: result.score,
+        matchReasons: result.reasons,
+        categoryKey: result.categoryKey,
+        updatedAt: now,
+      })
+      .where(eq(jobs.id, row.id))
+      .run();
+    changed += 1;
+  }
+
+  return { scored: rows.length, changed, matched };
+}

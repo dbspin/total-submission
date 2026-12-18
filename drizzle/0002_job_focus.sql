@@ -1,0 +1,1 @@
+ALTER TABLE `jobs` ADD `board_focus` text DEFAULT 'general' NOT NULL;
