@@ -327,6 +327,10 @@ export const HELP_TOPICS: HelpTopic[] = [
         term: "AI",
         text: "Only used when you ask, for example to read a new funding page. Add a key here and set a monthly cap; the app stops at the cap and logs the cost of every call.",
       },
+      {
+        term: "Sample data",
+        text: "Load sample data fills the app with clearly made-up projects, applications, calls, jobs and events, so you can look around before adding your own. A yellow banner shows while they are there. Clear sample data (on the banner or here) removes exactly those items and nothing you made. Sample items never sync to other computers, never go into a share file and are never matched by an import. An application you start from a sample call is cleared with it. You can also load it at the end of first-run setup.",
+      },
       { term: "Data folder", text: "Where the database and your documents are kept on this Mac." },
       { term: "Backups", text: "Made every night and kept for 14 days. Back up now makes one straight away." },
       { term: "Job search and Events", text: "What the Jobs and Events sections look for." },

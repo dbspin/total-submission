@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 
+import { notSample } from "@/server/sample/sample-data";
 import { getDb } from "../db";
 import { projectSubmissions, projects, type SubmissionKind, type SubmissionStatus } from "../db/schema";
 import { addSubmission, isDeletedProjectTitle } from "../projects/service";
@@ -260,7 +261,7 @@ export function importSubmittableCsv(text: string, options: { dry?: boolean } = 
   report.errors.push(...projectReport.errors);
 
   // 2. Submissions, matched to an existing one by project, outlet and date.
-  const all = db.select({ id: projects.id, title: projects.title }).from(projects).all();
+  const all = db.select({ id: projects.id, title: projects.title }).from(projects).where(notSample(projects.id)).all();
   const byTitle = new Map(all.map((row) => [loose(row.title), row]));
   const resolve = (title: string) => {
     const key = loose(title);

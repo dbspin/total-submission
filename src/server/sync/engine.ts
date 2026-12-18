@@ -143,20 +143,33 @@ function deviceFileName(id: string): string {
 /* Export                                                              */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Sample data never leaves this computer. That covers the `sample-` rows and
+ * anything the person started from a sample call or advert, which belongs to it.
+ */
+function sampleFilter(table: SyncedTable): string {
+  const notSampleApp = `COALESCE(opportunity_id, job_id, '') NOT LIKE 'sample-%'`;
+  if (table === "applications") return `id NOT LIKE 'sample-%' AND ${notSampleApp}`;
+  if (table === "application_requirements") {
+    return `id NOT LIKE 'sample-%' AND application_id IN (SELECT id FROM applications WHERE id NOT LIKE 'sample-%' AND ${notSampleApp})`;
+  }
+  return `id NOT LIKE 'sample-%'`;
+}
+
 export function buildSnapshot(): SyncSnapshot {
   const sqlite = getSqlite();
   const device = deviceIdentity();
 
   const tables = {} as Record<SyncedTable, Row[]>;
   for (const table of SYNCED_TABLES) {
-    tables[table] = sqlite.prepare(`SELECT * FROM ${table} ORDER BY id`).all() as Row[];
+    tables[table] = sqlite.prepare(`SELECT * FROM ${table} WHERE ${sampleFilter(table)} ORDER BY id`).all() as Row[];
   }
 
   // The funding calls and adverts that something here points at: an application,
   // a research note, or an attached file. Jobs also include the ones you starred or archived.
   const opportunities = sqlite
     .prepare(
-      `SELECT * FROM opportunities WHERE id IN (
+      `SELECT * FROM opportunities WHERE id NOT LIKE 'sample-%' AND id IN (
          SELECT opportunity_id FROM applications WHERE opportunity_id IS NOT NULL
          UNION SELECT opportunity_id FROM research_notes WHERE opportunity_id IS NOT NULL
          UNION SELECT owner_id FROM files WHERE owner_type = 'opportunity'
@@ -165,10 +178,10 @@ export function buildSnapshot(): SyncSnapshot {
     .all() as Row[];
   const jobs = sqlite
     .prepare(
-      `SELECT * FROM jobs WHERE starred = 1 OR archived = 1 OR id IN (
+      `SELECT * FROM jobs WHERE id NOT LIKE 'sample-%' AND (starred = 1 OR archived = 1 OR id IN (
          SELECT job_id FROM applications WHERE job_id IS NOT NULL
          UNION SELECT job_id FROM research_notes WHERE job_id IS NOT NULL
-       ) ORDER BY id`,
+       )) ORDER BY id`,
     )
     .all() as Row[];
 
@@ -176,7 +189,7 @@ export function buildSnapshot(): SyncSnapshot {
     sqlite.prepare(`SELECT key, value, updated_at FROM settings ORDER BY key`).all() as Row[]
   ).filter((row) => isSyncedSetting(String(row.key)));
 
-  const focusLog = sqlite.prepare(`SELECT * FROM focus_log ORDER BY id`).all() as Row[];
+  const focusLog = sqlite.prepare(`SELECT * FROM focus_log WHERE subject_id NOT LIKE 'sample-%' ORDER BY id`).all() as Row[];
 
   const tombstones = (
     sqlite
@@ -186,6 +199,7 @@ export function buildSnapshot(): SyncSnapshot {
       .all() as Array<{ table_name: string; row_id: string; deleted_at: number }>
   )
     .filter((row) => (SYNCED_TABLES as readonly string[]).includes(row.table_name))
+    .filter((row) => !row.row_id.startsWith("sample-"))
     .map((row) => ({
       table: row.table_name as SyncedTable,
       id: row.row_id,

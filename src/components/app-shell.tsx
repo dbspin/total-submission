@@ -6,7 +6,8 @@ import { HelpButton } from "@/components/help-panel";
 import { NavTabs } from "@/components/nav-tabs";
 import { SearchField } from "@/components/search-field";
 import { TooltipLayer } from "@/components/tooltip-layer";
-import { setLookAction } from "@/server/actions";
+import { clearSampleDataAction, setLookAction } from "@/server/actions";
+import { sampleDataLoaded } from "@/server/sample/sample-data";
 import { hiddenSections, type SectionId } from "@/server/profile";
 import { unreadNotificationCount } from "@/server/queries";
 
@@ -21,6 +22,7 @@ export function AppShell({
 }) {
   const unread = unreadNotificationCount();
   const hidden = hiddenSections();
+  const sample = sampleDataLoaded();
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -73,6 +75,24 @@ export function AppShell({
           </div>
         </div>
       </header>
+
+      {sample ? (
+        <div className="border-b border-ink bg-sun">
+          <form
+            action={clearSampleDataAction}
+            className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-x-4 gap-y-1 px-5 py-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-ink"
+          >
+            <span>Sample data: made-up items are showing. They stay on this Mac.</span>
+            <button
+              type="submit"
+              className="ml-auto underline underline-offset-2"
+              data-tip="Removes only the sample items. Anything you made stays"
+            >
+              Clear sample data
+            </button>
+          </form>
+        </div>
+      ) : null}
 
       <main className="mx-auto w-full max-w-[1400px] flex-1 px-5 py-8">{children}</main>
 

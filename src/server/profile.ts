@@ -1,5 +1,6 @@
 import { count } from "drizzle-orm";
 
+import { notSample } from "@/server/sample/sample-data";
 import { getDb } from "./db";
 import { applications, projects, type Discipline } from "./db/schema";
 import { getSetting, setSetting } from "./settings";
@@ -127,9 +128,9 @@ export function needsFirstRunSetup(): boolean {
     if (getSetting(KEYS.completed, "")) return false;
     const db = getDb();
     const projectCount =
-      db.select({ value: count() }).from(projects).get()?.value ?? 0;
+      db.select({ value: count() }).from(projects).where(notSample(projects.id)).get()?.value ?? 0;
     const applicationCount =
-      db.select({ value: count() }).from(applications).get()?.value ?? 0;
+      db.select({ value: count() }).from(applications).where(notSample(applications.id)).get()?.value ?? 0;
     return projectCount === 0 && applicationCount === 0;
   } catch {
     return false;

@@ -1,5 +1,6 @@
-import { asc, inArray } from "drizzle-orm";
+import { and, asc, inArray } from "drizzle-orm";
 
+import { notSample } from "@/server/sample/sample-data";
 import { getDb } from "../db";
 import {
   DISCIPLINES,
@@ -94,7 +95,7 @@ export function buildShareFile(options: ShareOptions, exportedAt = new Date()): 
   const rows = db
     .select()
     .from(projects)
-    .where(inArray(projects.format, chosen))
+    .where(and(inArray(projects.format, chosen), notSample(projects.id)))
     .orderBy(asc(projects.title))
     .all();
 

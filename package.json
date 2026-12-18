@@ -23,6 +23,7 @@
     "smoke:share": "tsx scripts/share-smoke.ts",
     "smoke:cast-crew": "tsx scripts/cast-crew-smoke.ts",
     "smoke:delete-project": "tsx scripts/delete-project-smoke.ts",
+    "smoke:sample": "tsx scripts/sample-smoke.ts",
     "smoke:places": "tsx scripts/places-smoke.ts",
     "ai:check": "tsx scripts/ai-check.ts",
     "scrape": "tsx scripts/scrape.ts",
