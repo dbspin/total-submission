@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
 
 import { FocusTimer } from "@/components/focus-timer";
-import { cn, formatDate } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { formatDate } from "@/server/format";
 import {
   focusAddDeadlineAction,
   focusCompleteStepAction,

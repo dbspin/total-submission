@@ -1,4 +1,6 @@
 import * as cheerio from "cheerio";
+import { fmtDate } from "@/lib/locale";
+import { getFormatPrefs } from "../format";
 import type { AnyNode, Element } from "domhandler";
 
 /**
@@ -182,7 +184,7 @@ function formatDay(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return oneLine(value);
-  return new Intl.DateTimeFormat("en-IE", { day: "numeric", month: "short", year: "numeric" }).format(date);
+  return fmtDate(date, getFormatPrefs(), { day: "numeric", month: "short", year: "numeric" });
 }
 
 function placeOf(value: unknown): string | null {
@@ -214,7 +216,7 @@ function salaryOf(value: unknown): string | null {
 
 function amountText(value: unknown): string {
   const n = typeof value === "number" ? value : Number(value);
-  return Number.isFinite(n) ? new Intl.NumberFormat("en-IE").format(n) : String(value);
+  return Number.isFinite(n) ? new Intl.NumberFormat(getFormatPrefs().locale).format(n) : String(value);
 }
 
 function employmentOf(value: unknown): string | null {

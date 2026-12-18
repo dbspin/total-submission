@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { fmtDate, fmtMoney, type FormatPrefs } from "@/lib/locale";
+import { getFormatPrefs } from "@/server/format";
 import { Plus } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -56,6 +58,7 @@ export default async function ProjectsPage({
 }: {
   searchParams: Promise<{ stage?: string; category?: string; view?: string; q?: string }>;
 }) {
+  const fmt = getFormatPrefs();
   const params = await searchParams;
   const stageFilter = STAGES.find((stage) => stage.value === params.stage) ?? null;
   const category = PROJECT_CATEGORIES.find((c) => c.key === params.category) ?? null;
@@ -327,7 +330,7 @@ export default async function ProjectsPage({
                 <p className="mt-auto text-[10.5px] uppercase tracking-wide text-ink-faint">
                   {FORMAT_LABELS[project.format] ?? project.format}
                   {project.budgetTarget
-                    ? ` · €${project.budgetTarget.toLocaleString("en-IE")}`
+                    ? ` · ${fmtMoney(project.budgetTarget, fmt)}`
                     : ""}
                 </p>
               </Link>

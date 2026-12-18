@@ -5,18 +5,6 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-/** "2026-11-19" style short date, always rendered in Irish local time. */
-export function formatDate(value: Date | number | null | undefined): string {
-  if (value == null) return "—";
-  const date = typeof value === "number" ? new Date(value) : value;
-  return new Intl.DateTimeFormat("en-IE", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "Europe/Dublin",
-  }).format(date);
-}
-
 /** "in 12 days" / "3 days ago" / "today" */
 export function relativeDays(value: Date | null | undefined): string {
   if (!value) return "—";

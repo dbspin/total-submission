@@ -1,10 +1,13 @@
 import Link from "next/link";
+import { fmtDate, fmtMoney, type FormatPrefs } from "@/lib/locale";
+import { getFormatPrefs } from "@/server/format";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, Link2, X } from "lucide-react";
 
 import { DeleteProjectButton } from "@/components/delete-project-button";
 import { FilePanel } from "@/components/file-panel";
-import { cn, formatDate } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { formatDate } from "@/server/format";
 import {
   addSubmissionAction,
   deleteProjectAction,
@@ -76,6 +79,7 @@ export default async function ProjectPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ fetched?: string }>;
 }) {
+  const fmt = getFormatPrefs();
   const { id } = await params;
   const { fetched } = await searchParams;
   const project = getProject(id);
@@ -101,7 +105,7 @@ export default async function ProjectPage({
       <header className="max-w-3xl space-y-2">
         <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-ink-faint">
           {project.format.replace("_", " ")} · {project.stage.replace("_", " ")}
-          {project.budgetTarget ? ` · €${project.budgetTarget.toLocaleString("en-IE")}` : ""}
+          {project.budgetTarget ? ` · ${fmtMoney(project.budgetTarget, fmt)}` : ""}
         </p>
         <h1 className="font-serif text-3xl leading-tight text-ink">{project.title}</h1>
         {project.logline ? <p className="text-sm italic text-ink-soft">{project.logline}</p> : null}
@@ -311,7 +315,7 @@ export default async function ProjectPage({
                         </span>
                         {row.feeCents ? (
                           <span className="text-[10.5px] text-ink-faint">
-                            €{(row.feeCents / 100).toFixed(2)}
+                            {fmtMoney(row.feeCents / 100, fmt, { decimals: true })}
                           </span>
                         ) : null}
                       </div>
@@ -388,7 +392,7 @@ export default async function ProjectPage({
                   </label>
                   <label className="block">
                     <span className="mb-1 block text-[10.5px] uppercase tracking-wide text-ink-faint">
-                      Fee (€, optional)
+                      Fee ({fmt.symbol}, optional)
                     </span>
                     <input type="number" name="fee" min="0" step="0.01" className={fieldClass} />
                   </label>

@@ -8,6 +8,21 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-18 · Money and dates for people outside Ireland
+
+**Why.** Amounts were always shown with a euro sign and dates always in Irish style, so the app looked wrong
+for someone in the UK or US.
+
+**Added.** Settings → Money and dates: currency (from this computer, euro, pound, dollar or your own symbol)
+and date order (from this computer, day first, month first). Used for budgets, fees, requested and awarded
+totals, the Events price filter and price chips, deadlines, job and event dates. Event prices written with £ or $
+are now read too. Amounts are only labelled, never converted; stored values and the calendar (.ics) feed are unchanged.
+Code: `src/lib/locale.ts`, `src/server/format.ts`.
+
+**Verified.** `npm run smoke:format`, `npm run events:check`, `npm run typecheck`, `next build`.
+
+---
+
 ## 2026-12-18 · My places: your own cities and regions
 
 **Why.** The app covered Ireland, the UK, Germany and Georgia, and nothing else. The aim is that someone in

@@ -78,7 +78,7 @@ export function EventsSection() {
             </div>
             <div>
               <label htmlFor="events_max_price" className={labelClass}>
-                Cheap means at most (€)
+                Cheap means at most ({prefs.symbol})
               </label>
               <input
                 id="events_max_price"

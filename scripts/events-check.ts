@@ -380,6 +380,7 @@ check("scores favour fine art, underground and cheap", () => {
     hiddenKinds: new Set(["family", "festive"]),
     minScore: 40,
     maxPrice: 15,
+    symbol: "€",
     extraTerms: [],
     muteTerms: ["bingo"],
   };

@@ -4,7 +4,7 @@ import { BellOff } from "lucide-react";
 import { markAllReadAction } from "@/server/actions";
 import { getDb } from "@/server/db";
 import { notifications } from "@/server/db/schema";
-import { formatDate } from "@/lib/utils";
+import { formatDate } from "@/server/format";
 
 export const dynamic = "force-dynamic";
 

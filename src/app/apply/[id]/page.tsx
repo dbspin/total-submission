@@ -5,7 +5,8 @@ import { ArrowLeft, Camera, Trash2 } from "lucide-react";
 import { AnswerField } from "@/components/answer-field";
 import { FilePanel } from "@/components/file-panel";
 import { OriginalPreview } from "@/components/original-preview";
-import { cn, formatDate } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { formatDate } from "@/server/format";
 import {
   deleteRequirementAction,
   insertAnswerAction,

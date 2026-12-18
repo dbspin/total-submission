@@ -38,7 +38,7 @@ export function classifyEvent(input: { title: string; categoryText?: string | nu
 
 export function looksFree(text: string | null | undefined): boolean {
   if (!text) return false;
-  return /\bfree\b|\bkostenlos\b|\beintritt frei\b|\bgratis\b|€\s?0(?:[.,]00)?\b/i.test(text) &&
+  return /\bfree\b|\bkostenlos\b|\beintritt frei\b|\bgratis\b|[€£$]\s?0(?:[.,]00)?\b/i.test(text) &&
     !/\bfree (?:wifi|wi-fi|parking|cancellation)\b/i.test(text);
 }
 

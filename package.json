@@ -24,6 +24,7 @@
     "smoke:cast-crew": "tsx scripts/cast-crew-smoke.ts",
     "smoke:delete-project": "tsx scripts/delete-project-smoke.ts",
     "smoke:places": "tsx scripts/places-smoke.ts",
+    "smoke:format": "tsx scripts/format-smoke.ts",
     "ai:check": "tsx scripts/ai-check.ts",
     "scrape": "tsx scripts/scrape.ts",
     "scrape:dry": "tsx scripts/scrape-dry.ts",

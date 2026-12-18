@@ -1,3 +1,4 @@
+import { getFormatPrefs } from "../format";
 import type { EventKind } from "../db/schema";
 import { getSetting } from "../settings";
 
@@ -11,8 +12,10 @@ import { getSetting } from "../settings";
 export type EventPrefs = {
   hiddenKinds: Set<EventKind>;
   minScore: number;
-  /** Euro. At or below this an event counts as cheap. */
+  /** In the person's own currency (no conversion). At or below this an event counts as cheap. */
   maxPrice: number;
+  /** Currency symbol for the score reasons. */
+  symbol: string;
   /** The person's own words that make an event a pick. */
   extraTerms: string[];
   /** Words that sink an event. */
@@ -31,6 +34,7 @@ export function loadEventPrefs(): EventPrefs {
     hiddenKinds: new Set(list("events.hidden_kinds", DEFAULT_HIDDEN_KINDS) as EventKind[]),
     minScore: Number(getSetting("events.min_score", "40")) || 0,
     maxPrice: Number(getSetting("events.max_price", "15")) || 0,
+    symbol: getFormatPrefs().symbol,
     extraTerms: list("events.extra_terms", ""),
     muteTerms: list("events.mute_terms", ""),
   };
@@ -80,15 +84,15 @@ function firstHit(text: string, words: string[]): string | null {
 }
 
 /**
- * The lowest price written in the text, in euro: "€12", "12 €", "12,50 EUR",
- * "Tickets from €8". "Free", "Eintritt frei", "kostenlos" are 0. Null when
+ * The lowest price written in the text: "€12", "£12", "$12", "12 €", "12,50 EUR",
+ * "Tickets from €8". The number is returned as written: nothing is converted. "Free", "Eintritt frei", "kostenlos" are 0. Null when
  * nothing price-like appears.
  */
 export function parsePrice(text: string | null | undefined): number | null {
   if (!text) return null;
   if (/\b(free|kostenlos|gratis|eintritt frei|free entry|free admission)\b/i.test(text)) return 0;
   const amounts: number[] = [];
-  for (const match of text.matchAll(/€\s?(\d{1,4}(?:[.,]\d{1,2})?)|(\d{1,4}(?:[.,]\d{1,2})?)\s?(?:€|eur\b|euro\b)/gi)) {
+  for (const match of text.matchAll(/[€£$]\s?(\d{1,4}(?:[.,]\d{1,2})?)|(\d{1,4}(?:[.,]\d{1,2})?)\s?(?:[€£$]|eur\b|euro\b|gbp\b|usd\b)/gi)) {
     const raw = (match[1] ?? match[2]).replace(",", ".");
     const value = Number(raw);
     if (Number.isFinite(value)) amounts.push(value);
@@ -160,10 +164,10 @@ export function scoreEvent(
     reasons.push("free +20");
   } else if (priceMin !== null && priceMin <= prefs.maxPrice) {
     score += 10;
-    reasons.push(`€${priceMin} +10`);
+    reasons.push(`${prefs.symbol}${priceMin} +10`);
   } else if (priceMin !== null && priceMin > 40) {
     score -= 15;
-    reasons.push(`€${priceMin} −15`);
+    reasons.push(`${prefs.symbol}${priceMin} −15`);
   } else if (/pay what you (can|want)|pwyc|donation|spende/i.test(text)) {
     score += 15;
     reasons.push("pay what you can +15");

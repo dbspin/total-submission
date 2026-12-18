@@ -17,6 +17,8 @@ import {
   LANGUAGES,
   type AnswerVariant,
 } from "./applications/answers";
+import { FORMAT_KEYS } from "./format";
+import { CURRENCY_CHOICES } from "@/lib/locale";
 import { backupDatabase } from "./jobs/backup";
 import { runSync, syncFolder } from "./sync/engine";
 import { fetchFilmFreewayDetails } from "./imports/filmfreeway-pages";
@@ -232,6 +234,17 @@ export async function refreshEventsAction(): Promise<void> {
   archivePastEvents();
   revalidatePath("/events");
   revalidatePath("/settings");
+}
+
+/** Settings → Money and dates. Only changes how things are shown; stored values stay as they are. */
+export async function saveFormatSettingsAction(formData: FormData): Promise<void> {
+  const currency = String(formData.get("currency") ?? "auto");
+  const allowed: string[] = ["auto", "custom", ...CURRENCY_CHOICES];
+  setSetting(FORMAT_KEYS.currency, allowed.includes(currency) ? currency : "auto");
+  setSetting(FORMAT_KEYS.symbol, String(formData.get("currency_symbol") ?? "").trim().slice(0, 4));
+  const dates = String(formData.get("dates") ?? "auto");
+  setSetting(FORMAT_KEYS.dates, ["auto", "dmy", "mdy"].includes(dates) ? dates : "auto");
+  revalidatePath("/", "layout");
 }
 
 /** Settings → Events. Re-scores every stored event so the change shows at once. */

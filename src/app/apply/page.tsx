@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { fmtDate, fmtMoney, type FormatPrefs } from "@/lib/locale";
+import { getFormatPrefs } from "@/server/format";
 import { ArrowUpRight } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -31,6 +33,7 @@ export default async function ApplyPage({
 }: {
   searchParams: Promise<{ q?: string }>;
 }) {
+  const fmt = getFormatPrefs();
   const q = (await searchParams).q?.trim() ?? "";
   const needle = q.toLowerCase();
   const allApplications = listApplications();
@@ -128,7 +131,7 @@ export default async function ApplyPage({
             label="Requested"
             value={
               analytics.requestedTotal > 0
-                ? `€${analytics.requestedTotal.toLocaleString("en-IE")}`
+                ? fmtMoney(analytics.requestedTotal, fmt)
                 : "—"
             }
           />
@@ -136,7 +139,7 @@ export default async function ApplyPage({
             label="Awarded"
             value={
               analytics.awardedTotal > 0
-                ? `€${analytics.awardedTotal.toLocaleString("en-IE")}`
+                ? fmtMoney(analytics.awardedTotal, fmt)
                 : "—"
             }
           />
@@ -152,7 +155,7 @@ export default async function ApplyPage({
                 <span className="min-w-0 flex-1 truncate text-ink">{row.organisation}</span>
                 <span className="shrink-0 text-[11.5px] text-ink-faint">
                   {row.applied} applied · {row.won} won
-                  {row.awarded > 0 ? ` · €${row.awarded.toLocaleString("en-IE")}` : ""}
+                  {row.awarded > 0 ? ` · ${fmtMoney(row.awarded, fmt)}` : ""}
                 </span>
               </li>
             ))}

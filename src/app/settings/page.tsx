@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { AiSpendSection } from "@/components/ai-spend-section";
 import { BackupSection } from "@/components/backup-section";
 import { DocumentsSection } from "@/components/documents-section";
+import { FormatSection } from "@/components/format-section";
 import { EventsSection } from "@/components/events-section";
 import { JobSearchSection } from "@/components/job-search-section";
 import { ProfileSection } from "@/components/profile-section";
@@ -17,7 +18,7 @@ import { dbPath, dataRoot, documentsDir } from "@/server/db/paths";
 import { settings } from "@/server/db/schema";
 import { schedulerStatus } from "@/server/jobs/scheduler";
 import { maskSecret, secretSource } from "@/server/secrets";
-import { formatDate } from "@/lib/utils";
+import { formatDate } from "@/server/format";
 
 export const dynamic = "force-dynamic";
 
@@ -75,6 +76,7 @@ export default async function SettingsPage({
 
       <SettingsGroup title="You" blurb="Who you are and what the app looks for.">
         <ProfileSection params={params} />
+        <FormatSection />
 
         <section className="card p-5">
           <h2 className="font-serif text-sm font-semibold text-ink">AI</h2>
