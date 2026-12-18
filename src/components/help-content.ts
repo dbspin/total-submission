@@ -340,6 +340,10 @@ export const HELP_TOPICS: HelpTopic[] = [
         term: "Menu bar",
         text: "Open at login, Check for updates and Quit live in the menu bar icon. Updates install themselves and keep your data.",
       },
+      {
+        term: "About",
+        text: "Built by dbspin, with help from Claude. Free for noncommercial use under the PolyForm Noncommercial License; commercial use needs the owner's permission.",
+      },
     ],
   },
 ];
