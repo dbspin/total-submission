@@ -118,7 +118,7 @@ export function PlacesSection({ params }: { params: { places?: string } }) {
     <section id="places" className="card p-5 lg:col-span-2" data-section="research">
       <h2 className="font-serif text-sm font-semibold text-ink">My places</h2>
       <p className="mt-1 max-w-3xl text-[11.5px] leading-relaxed text-ink-faint">
-        The app comes with sources for Ireland, the UK, Germany and Georgia. Add your own city or
+        The app comes with sources for Ireland, the UK, Germany and Georgia; for the United States and anywhere else, add your own here. Add your own city or
         region here: give it links to job boards, funders, training and event listings. If a site
         offers a feed (RSS, Atom, or an .ics calendar for events) the app reads it for you. Anything
         without a feed stays a link in Research, Jobs or Events. Each place appears as a filter

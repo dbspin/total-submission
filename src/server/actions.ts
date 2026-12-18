@@ -991,6 +991,12 @@ export async function openDocumentsFolderAction(): Promise<void> {
   child.unref();
 }
 
+/** Settings → Updates. The Mac app reads this from /api/health and never installs on its own. */
+export async function saveUpdateSettingsAction(formData: FormData): Promise<void> {
+  setSetting("updates.auto_check", formData.has("auto_check") ? "true" : "false");
+  revalidatePath("/settings");
+}
+
 export async function setAiSettingsAction(formData: FormData): Promise<void> {
   setSetting("llm.enabled", formData.has("llm_enabled") ? "true" : "false");
 

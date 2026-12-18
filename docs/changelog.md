@@ -8,6 +8,32 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-18 · US in setup, weekly update check, no GitHub token
+
+**Why.** The first-run "where will you apply" step offered only IE, GB, DE, FR and GE. The repository is
+public now, so the updater's token is needless. And updates must never reset anyone's choices.
+
+**Added.**
+- **United States** in the setup and Settings → Your profile (`PROFILE_COUNTRIES` in `src/lib/profile-options.ts`,
+  the one list both read; adding a country is one line). No built-in US sources exist, so the note points to
+  My places; no scrapers were added.
+- **Weekly update check.** The Mac app checks GitHub's public releases at most once a week (last check kept per
+  Mac), quietly: one notification and "Install update" in the menu bar, never an automatic install.
+  Settings → **Updates** (`updates.auto_check`, default on, not synced) turns it off; the app reads it from
+  `/api/health`. "Check for updates…" always works.
+- `npm run smoke:settings`: plays an update on a throwaway database and checks that profile, My places and
+  changed defaults survive, a new key gets its default, and no country code that has shipped disappears.
+- Developer guide §10 step 5: new settings must be backwards compatible.
+
+**Removed.** "Set GitHub token…" and its "private repository" text. No `Authorization` header is sent any more,
+and on start the app deletes a token an older build left in the Keychain (`ie.totalsubmission.github`).
+
+**Verified.** `npm run smoke:settings` and typecheck. The Swift launcher was edited on a machine without
+Swift and has **not been compiled or run**: build it on a Mac (`npm run build:mac-app`) and try Check for updates
+and the notification before releasing.
+
+---
+
 ## 2026-12-18 · My places: your own cities and regions
 
 **Why.** The app covered Ireland, the UK, Germany and Georgia, and nothing else. The aim is that someone in

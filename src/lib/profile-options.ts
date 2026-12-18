@@ -64,7 +64,14 @@ export const FOCUS_AREAS = [
 
 export type FocusAreaId = (typeof FOCUS_AREAS)[number]["id"];
 
-/** Countries the app has sources for. Job boards cover IE, GB, DE and GE. */
+/**
+ * The countries offered in the first-run setup and Settings → Your profile.
+ * To offer another country, add one line here (ISO 3166 code, label, note):
+ * the wizard, Settings and the profile's filter all read this list. Never
+ * remove or rename a code once shipped: people have it saved in `profile.countries`
+ * (scripts/settings-carryover-smoke.ts fails if one disappears).
+ * Job boards cover IE, GB, DE and GE; the rest rely on My places.
+ */
 export const PROFILE_COUNTRIES = [
   {
     code: "IE",
@@ -72,6 +79,11 @@ export const PROFILE_COUNTRIES = [
     note: "Arts Council, Screen Ireland, county arts offices",
   },
   { code: "GB", label: "UK", note: "Including Northern Ireland" },
+  {
+    code: "US",
+    label: "United States",
+    note: "No built-in sources yet: add your cities and funders under My places",
+  },
   { code: "DE", label: "Germany", note: "Berlin and German-language boards" },
   { code: "FR", label: "France", note: "Paris residencies" },
   { code: "GE", label: "Georgia", note: "Tbilisi and Batumi job boards" },
@@ -79,7 +91,7 @@ export const PROFILE_COUNTRIES = [
 
 export type ProfileCountry = (typeof PROFILE_COUNTRIES)[number]["code"];
 
-/** Job boards exist for these; France only has research sources. */
+/** Job boards exist for these; France only has research sources, the US none yet. */
 export const JOB_BOARD_COUNTRIES: readonly string[] = ["IE", "GB", "DE", "GE"];
 /** The Events tab lists Dublin and Berlin only. */
 export const EVENT_COUNTRIES: readonly string[] = ["IE", "DE"];

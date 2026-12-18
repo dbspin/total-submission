@@ -352,7 +352,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       { term: "?", text: "Open this help from anywhere." },
       {
         term: "Menu bar",
-        text: "Open at login, Check for updates and Quit live in the menu bar icon. Updates install themselves and keep your data.",
+        text: "Open at login, Check for updates and Quit live in the menu bar icon. The app also looks for a new version about once a week and tells you quietly; it never installs without your say-so, and keeps your data. Turn the weekly look off in Settings → Updates.",
       },
       {
         term: "About",

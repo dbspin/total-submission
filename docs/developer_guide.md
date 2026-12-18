@@ -41,7 +41,7 @@ Verifying against the wrong database is the most common false "it works".
 
 1. `npm run typecheck` — catches contract breaks, not behaviour.
 2. The narrow script: `jobs-dry`, `scrape-dry`, `smoke*` (`smoke:sync` for anything touching the
-   synced tables or `src/server/sync`).
+   synced tables or `src/server/sync`; `smoke:settings` for anything touching settings or the profile).
 3. `curl` the page on the dev server and grep for the new text/absence of the old.
 4. `npm run build` — catches server/client boundary mistakes that dev tolerates.
 5. `npm run install:macos`, then `curl 127.0.0.1:4317/...` and check `/api/health`.
@@ -209,6 +209,14 @@ if (!result.ok) {
 2. Read it with `getSetting("key", "default")` (never `process.env` for user preferences).
 3. Add the control (a Settings section or component) and read the field in its action.
 4. Add a row to the settings table in components.md §4.
+5. **Settings must carry over between versions.** People update the app, not their data, and must
+   never be asked to redo setup or find a choice reset. So: new keys only ever get a default (step 1);
+   never rename or repurpose an existing key, change the meaning of a stored value, or drop a value an
+   older build could have written (a country code, an art-form id). If a stored shape has to change,
+   write an additive migration in `db/seed.ts` that reads the old shape and keeps working when it is
+   absent (see `JOB_SETTINGS_VERSION`). Profile choices (`profile.*`) are read through `loadProfile`,
+   which treats a missing or unknown value as "no choice made". Run `npm run smoke:settings`; add the
+   new key's default check there, and add a new country code to `EVER_SHIPPED` in that script.
 
 ## 11. Add a scheduled job or a notification
 

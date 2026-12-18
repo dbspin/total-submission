@@ -836,6 +836,8 @@ export const DEFAULT_SETTINGS: Record<string, string> = {
   "llm.monthly_cap_usd": "2",
   "llm.enabled": "true",
   "notifications.desktop": "true",
+  // The Mac app looks for a newer version about once a week and only tells you; it never installs by itself.
+  "updates.auto_check": "true",
   "deadline.reminder_days": "30,14,7,3,1",
 
   // Events tab: listings for Dublin and Berlin are read twice a day.

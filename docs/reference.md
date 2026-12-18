@@ -131,16 +131,17 @@ at 10× against the free minutes.
 ### Updates
 
 The app updates itself from those GitHub releases, so it never needs reinstalling. It looks for a
-newer build shortly after it opens and every six hours after that. When one is there, the menu bar
-shows **Install update (build N)…**; **Check for updates…** looks straight away. Installing stops
+newer build about once a week, quietly: shortly after it opens it checks whether a week has passed
+since the last check (kept per Mac in the app's preferences), then re-checks hourly while it runs. A new
+build gives one notification and **Install update (build N)…** in the menu bar; nothing installs
+unless you choose it. Settings → Updates (`updates.auto_check`, read by the app from `/api/health`)
+turns the weekly look off. **Check for updates…** looks straight away whatever it says. Installing stops
 the server, swaps in the new app and reopens it. Your data is not touched, and database changes
 apply on the next start.
 
-The repository is private, so the app needs a GitHub token that can read it. Make one once: on
-github.com, **Settings → Developer settings → Personal access tokens → Fine-grained tokens →
-Generate new token**, choose only this repository, and give it **Contents: Read-only**. Then use
-**Set GitHub token…** in the menu bar on each Mac. The token is kept in the login Keychain
-(service `ie.totalsubmission.github`).
+The repository is public, so no token or login is involved and none is sent. Older builds asked for a
+GitHub token ("Set GitHub token…", Keychain service `ie.totalsubmission.github`); this build removed that
+menu item and deletes a leftover token from the Keychain on start.
 
 Only the app updates itself; the LaunchAgent install below updates with `git pull` and a re-run.
 
