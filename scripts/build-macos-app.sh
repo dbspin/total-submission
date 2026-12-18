@@ -98,6 +98,9 @@ mkdir -p "$CONTENTS/MacOS" "$RESOURCES/app"
 
 cp "$CACHE/$NODE_DIST/bin/node" "$RESOURCES/node"
 cp "$CACHE/$NODE_DIST/LICENSE" "$RESOURCES/node-LICENSE"
+# Licence and third-party notices travel with the app (the LGPL libvips notice needs this).
+cp "$ROOT/LICENSE" "$RESOURCES/LICENSE"
+node "$ROOT/scripts/generate-third-party-notices.mjs" "$RESOURCES/THIRD-PARTY-NOTICES.md" >/dev/null
 
 cp -R "$ROOT/.next/standalone/." "$RESOURCES/app/"
 mkdir -p "$RESOURCES/app/.next"
