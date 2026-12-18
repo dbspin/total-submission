@@ -367,7 +367,13 @@ export const HELP_TOPICS: HelpTopic[] = [
     title: "About this app: status and disclaimer",
     intro:
       "Please read this once. It is also shown the first time the app opens, and lives in Settings \u2192 Status and disclaimer.",
-    items: DISCLAIMER_POINTS,
+    items: [
+      ...DISCLAIMER_POINTS,
+      {
+        term: "Report a problem",
+        text: "The button at the bottom of this panel (and Report a Problem in the app menu) opens a new issue on GitHub in your browser. It fills in only the app version and your macOS version. Nothing is sent until you press Submit on GitHub, you can edit or delete any of it first, and you need a free GitHub account. Don't paste anything private into an issue: they are public.",
+      },
+    ],
   },
 ];
 

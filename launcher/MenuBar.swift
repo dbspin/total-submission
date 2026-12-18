@@ -109,6 +109,9 @@ final class ServerSupervisor {
             "TOTAL_SUBMISSION_DATA_DIR": dataDir.path,
             "PATH": "/usr/bin:/bin:/usr/sbin:/sbin",
             "HOME": fm.homeDirectoryForCurrentUser.path,
+            // Only used to prefill "Report a problem"; no personal data.
+            "TOTAL_SUBMISSION_BUILD": Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "0",
+            "TOTAL_SUBMISSION_MACOS": ProcessInfo.processInfo.operatingSystemVersionString,
         ]
         process.standardOutput = Self.appendHandle(logsDir.appendingPathComponent("server.log"))
         process.standardError = Self.appendHandle(logsDir.appendingPathComponent("server.err.log"))
@@ -400,6 +403,7 @@ final class Controller: NSObject, NSApplicationDelegate {
             login.state = SMAppService.mainApp.status == .enabled ? .on : .off
             menu.addItem(login)
             addItem("Check for updates…", action: #selector(checkForUpdates))
+            addItem("Report a problem…", action: #selector(reportProblem))
             addItem("Quit Total Submission", action: #selector(quit), key: "q")
         } else {
             addItem("Quit menu bar", action: #selector(quit), key: "q")
@@ -425,6 +429,35 @@ final class Controller: NSObject, NSApplicationDelegate {
     @objc func openSettings() {
         openApp()
         mainWindow?.load(path: "/settings")
+    }
+
+    /// Opens a new GitHub issue in the browser with the app version and macOS
+    /// version filled in. Nothing is sent from here; you edit and submit it yourself.
+    @objc func reportProblem() {
+        let info = Bundle.main.infoDictionary ?? [:]
+        let version = info["CFBundleShortVersionString"] as? String ?? "unknown"
+        let build = info["CFBundleVersion"] as? String ?? "unknown"
+        let macos = ProcessInfo.processInfo.operatingSystemVersionString
+        let body = """
+        **What happened?**
+
+
+        **What did you expect?**
+
+
+        **Steps to reproduce**
+        1.
+
+        **About this copy** (added automatically; no personal data)
+        - App: \(version) (build \(build))
+        - macOS: \(macos)
+        """
+        var parts = URLComponents(string: "https://github.com/\(updater?.repository ?? "dbspin/total-submission")/issues/new")
+        parts?.queryItems = [
+            URLQueryItem(name: "labels", value: "bug"),
+            URLQueryItem(name: "body", value: body),
+        ]
+        if let url = parts?.url { NSWorkspace.shared.open(url) }
     }
 
     @objc func openDataFolder() {
@@ -849,6 +882,7 @@ final class MainWindow: NSObject, NSWindowDelegate, WKNavigationDelegate, WKUIDe
             m.addItem(.separator())
             _ = add(m, "Settings…", #selector(Controller.openSettings), ",", target: target)
             _ = add(m, "Check for Updates…", #selector(Controller.checkForUpdates), target: target)
+            _ = add(m, "Report a Problem…", #selector(Controller.reportProblem), target: target)
             m.addItem(.separator())
             _ = add(m, "Hide Total Submission", #selector(NSApplication.hide(_:)), "h")
             _ = add(m, "Hide Others", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option])
