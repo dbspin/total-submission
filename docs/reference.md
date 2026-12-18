@@ -63,7 +63,7 @@ OAuth client.
 
 ## Licence
 
-Total Submission is source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE). You can read, run and change it for any noncommercial purpose, including personal use. Commercial use, such as running a paid copy or selling it, needs the owner's written permission. It is not an OSI "open source" licence.
+Total Submission is source-available under the [PolyForm Noncommercial License 1.0.0](../LICENSE). You can read, run and change it for any noncommercial purpose, including personal use. Commercial use, such as running a paid copy or selling it, needs the owner's written permission. It is not an OSI "open source" licence.
 
 Built by dbspin, with help from Claude.
 
