@@ -10,7 +10,9 @@
  *   npx tsx scripts/import-festival-strategy.ts --file /path/to/festival-strategy.json
  *
  * The manifest is personal data, so it lives in the data folder, never in the repo:
- * by default `<data dir>/imports/festival-strategy.json` (see `dataRoot()`). For the
+ * by default `<data dir>/imports/festival-strategy.json` (see `dataRoot()`). Other plans
+ * use the same shape with `--file`: e.g. residencies set `kind: "residency"` on sources and
+ * calls, leave out `links`/`verdicts`, and give the pinned note its own `id`. For the
  * installed app that is ~/Library/Application Support/Total Submission/data/imports.
  *
  * Repeatable: every row has a fixed id, so a re-run updates in place. Sources that
@@ -31,16 +33,22 @@ import {
   researchNotes,
   sources,
   type Discipline,
+  type OpportunityKind,
   type OpportunityStatus,
+  type SourceKind,
 } from "../src/server/db/schema";
 import { dublinDate } from "../src/server/scrapers/dates";
 
 type Manifest = {
   as_of: string;
   strategy_doc: string;
+  /** Names the plan in each row's text: "From the <label> of <as_of>". Default "festival strategy". */
+  label?: string;
   sources: Array<{
     id: string;
     name: string;
+    /** Default "festival". */
+    kind?: SourceKind;
     country: string;
     url: string;
     disciplines: Discipline[];
@@ -49,10 +57,14 @@ type Manifest = {
   opportunities: Array<{
     id: string;
     source: string;
+    /** Default "festival". */
+    kind?: OpportunityKind;
     title: string;
     status: OpportunityStatus;
     opens: string | null;
     closes: string | null;
+    /** "HH:MM" Dublin time the call closes. Default 23:59. */
+    closes_time?: string;
     confidence: number;
     url: string;
     disciplines: Discipline[];
@@ -60,9 +72,10 @@ type Manifest = {
     summary: string;
     eligibility: string;
   }>;
-  links: Array<{ project: string; opportunity: string; fit: number; rationale: string }>;
-  verdicts: Array<{ project: string; verdict: string; body: string }>;
-  general_note: { title: string; body: string };
+  links?: Array<{ project: string; opportunity: string; fit: number; rationale: string }>;
+  verdicts?: Array<{ project: string; verdict: string; body: string }>;
+  /** Pinned note. `id` defaults to "fest-strategy-2027", `tags` to ["festival-strategy"]. */
+  general_note: { id?: string; title: string; body: string; tags?: string[] };
 };
 
 const args = process.argv.slice(2);
@@ -74,6 +87,7 @@ const file = path.resolve(
     : path.join(dataRoot(), "imports", "festival-strategy.json"),
 );
 const manifest = JSON.parse(readFileSync(file, "utf8")) as Manifest;
+const label = manifest.label ?? "festival strategy";
 
 /** FilmFreeway closes at 11:59 pm Pacific, so 23:59 Dublin is the safe side. */
 function deadline(iso: string | null, hour = 23, minute = 59): Date | null {
@@ -113,7 +127,7 @@ try {
       .values({
         id: source.id,
         name: source.name,
-        kind: "festival",
+        kind: source.kind ?? "festival",
         country: source.country,
         url: source.url,
         disciplines: source.disciplines,
@@ -128,15 +142,17 @@ try {
     const values = {
       sourceId: item.source,
       title: item.title,
-      kind: "festival" as const,
+      kind: item.kind ?? ("festival" as const),
       disciplines: item.disciplines,
       summary: item.summary,
-      descriptionMd: `${item.summary}\n\n**Deadlines:** ${item.deadline_note}\n\nFrom the festival strategy of ${manifest.as_of}: ${manifest.strategy_doc}`,
+      descriptionMd: `${item.summary}\n\n**Deadlines:** ${item.deadline_note}\n\nFrom the ${label} of ${manifest.as_of}: ${manifest.strategy_doc}`,
       eligibilityMd: item.eligibility,
       url: item.url,
       status: item.status,
       opensAt: deadline(item.opens, 9, 0),
-      closesAt: deadline(item.closes),
+      closesAt: item.closes_time
+        ? deadline(item.closes, ...(item.closes_time.split(":").map(Number) as [number, number]))
+        : deadline(item.closes),
       deadlineNote: item.deadline_note,
       confidence: item.confidence,
       lastSeenAt: new Date(),
@@ -150,7 +166,7 @@ try {
     report.opportunities += 1;
   }
 
-  for (const link of manifest.links) {
+  for (const link of manifest.links ?? []) {
     const project = resolveProject(link.project);
     if (!project) {
       missing.add(link.project);
@@ -172,7 +188,7 @@ try {
     report.links += 1;
   }
 
-  for (const verdict of manifest.verdicts) {
+  for (const verdict of manifest.verdicts ?? []) {
     const project = resolveProject(verdict.project);
     if (!project) {
       missing.add(verdict.project);
@@ -180,7 +196,7 @@ try {
     }
     const values = {
       title: `Festival plan: ${verdict.verdict}`,
-      bodyMd: `${verdict.body}\n\nFrom the festival strategy of ${manifest.as_of}: ${manifest.strategy_doc}`,
+      bodyMd: `${verdict.body}\n\nFrom the ${label} of ${manifest.as_of}: ${manifest.strategy_doc}`,
       projectId: project.id,
       tags: ["festival-strategy"],
       updatedAt: new Date(),
@@ -195,12 +211,12 @@ try {
   const general = {
     title: manifest.general_note.title,
     bodyMd: manifest.general_note.body,
-    tags: ["festival-strategy"],
+    tags: manifest.general_note.tags ?? ["festival-strategy"],
     pinned: true,
     updatedAt: new Date(),
   };
   tx.insert(researchNotes)
-    .values({ id: "fest-strategy-2027", ...general })
+    .values({ id: manifest.general_note.id ?? "fest-strategy-2027", ...general })
     .onConflictDoUpdate({ target: researchNotes.id, set: general })
     .run();
   report.notes += 1;
