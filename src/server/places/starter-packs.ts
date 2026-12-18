@@ -23,7 +23,7 @@ const SOURCES: Array<{ id: string; blurb: string; json: unknown }> = [
   },
   {
     id: "europe-nordics",
-    blurb: "Film institutes and arts funders in Denmark, Sweden, Norway, Finland and Iceland, plus EU-wide programmes.",
+    blurb: "Film institutes and arts funders in Denmark, Sweden, Norway and Finland, plus EU-wide programmes.",
     json: nordicsPack,
   },
   {
