@@ -74,6 +74,10 @@ Georgia, the US and more) and the app filters to match.
 | --- | --- |
 | ![Jobs list with scores and place filters](docs/screenshots/jobs.png) | ![Events list with city and date filters](docs/screenshots/events.png) |
 
+| Dark mode, with the **+ place** chip | My places and starter packs |
+| --- | --- |
+| ![Research in dark mode](docs/screenshots/research-dark.png) | ![Settings, My places: add a place, starter packs, import and share](docs/screenshots/my-places.png) |
+
 Screenshots are from a real install and show only public listings.
 
 ## Install
