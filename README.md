@@ -91,7 +91,7 @@ npm run db:reset && npm run dev    # http://localhost:4317
 ## How it works
 
 - **Stack:** Next.js (App Router) and React, SQLite through better-sqlite3 and Drizzle, Tailwind.
-  A small Swift menu-bar launcher wraps a bundled Node runtime and the server into a self-contained
+  A small Swift launcher wraps a bundled Node runtime and the server into a self-contained
   `.app`. Everything listens on `127.0.0.1:4317` only.
 - **Deterministic first.** Each funder gets a small HTML adapter. Date parsing is explicit about
   timezone (`Europe/Dublin`) and lowers confidence when it guesses. A model is only a fallback for

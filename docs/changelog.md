@@ -26,6 +26,28 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-19 · No menu-bar icon in the Mac app
+
+**Why.** Now that Total Submission is a normal downloadable app with its own window, Dock icon and menus, the
+extra icon in the menu bar duplicated them.
+
+**Removed.** The menu-bar status item (running/stopped line, deadline counts, its own menu) in the .app.
+
+**Changed.**
+- Everything it offered that wasn't already in the app's menus moved there: **Open at Login** (ticked when on) and
+  **Install Update (Build N)…** (only shown when a newer build is found) in the Total Submission menu, and
+  **Restart Server** under File. Check for Updates…, Report a Problem…, Open Data Folder and Quit were already there.
+- The update notification now says "Choose Install Update in the Total Submission menu."
+- Closing the window still leaves the app, its server and the scheduled checks (job boards, deadlines, weekly update
+  check) running, as in most Mac apps; Dock icon reopens the window, ⌘Q quits. Unchanged.
+- The older LaunchAgent install (`npm run install:macos`) has no window or Dock icon, so it keeps its small
+  menu-bar icon.
+- Help (Mac app), Settings → Updates text, README and reference updated.
+
+**Verified.** Needs a build on a Mac (`npm run build:mac-app`); the Swift was not compiled where it was written.
+
+---
+
 ## 2026-12-19 · Events open in the app
 
 **Why.** An event's title opened the listing's site in your browser, unlike jobs and schemes, which open a page

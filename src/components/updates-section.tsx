@@ -4,8 +4,8 @@ import { getSetting } from "@/server/settings";
 /**
  * Settings → Updates. The Mac app asks GitHub's public releases page about
  * once a week whether a newer build exists. It only tells you (a notification
- * and an "Install update" item in the menu bar); installing is always your
- * choice. Check for updates in the menu bar works whatever this says.
+ * and an "Install Update" item in the Total Submission menu); installing is
+ * always your choice. Check for Updates in that menu works whatever this says.
  */
 export function UpdatesSection() {
   const autoCheck = getSetting("updates.auto_check", "true") !== "false";
@@ -23,10 +23,10 @@ export function UpdatesSection() {
           <span>
             Look for a new version about once a week
             <span className="mt-0.5 block text-[12px] leading-relaxed text-ink-faint">
-              Quiet: you get one notification and an Install update item in the menu bar. Nothing
+              Quiet: you get one notification and an Install Update item in the Total Submission menu. Nothing
               installs until you choose it, and your data is never touched. Only the public release
-              list on GitHub is asked; nothing about you is sent. Check for updates in the menu bar
-              icon works either way.
+              list on GitHub is asked; nothing about you is sent. Check for Updates in the Total Submission
+              menu works either way.
             </span>
           </span>
         </label>

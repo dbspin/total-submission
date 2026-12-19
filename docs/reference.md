@@ -44,8 +44,8 @@ trigger.
 ## Status
 
 **All milestones through M5 are implemented and installed.** Funding deadlines are harvested
-automatically, six job boards are checked every three hours, and the whole thing runs as a menu-bar app
-that starts at login. M4 (Google Docs) is the only outstanding milestone, and it waits on a Google Cloud
+automatically, six job boards are checked every three hours, and the whole thing runs as a Mac app
+that can start at login. M4 (Google Docs) is the only outstanding milestone, and it waits on a Google Cloud
 OAuth client.
 
 | Milestone | Content | State |
@@ -101,8 +101,10 @@ Get it in one of two ways:
 Drag the app into Applications and open it. It starts its server on `127.0.0.1:4317` and shows
 the app in its own window, with a Dock icon and the usual Mac menus (⌘1–6 jump between sections,
 ⌘[ and ⌘] go back and forward, ⌘, opens Settings). Downloads go to your Downloads folder; links to
-websites open in your browser. Closing the window keeps the app running in the menu bar, where
-there is also **Open at login**; **Quit Total Submission** (⌘Q) stops the server. Data stays in the same place as before, so an
+websites open in your browser. Closing the window keeps the app (and its server and scheduled checks) running, as in most Mac apps; click the
+Dock icon to bring the window back. There is no menu-bar icon: **Open at Login**, **Check for Updates…** and
+**Report a Problem…** are in the Total Submission menu, **Restart Server** and **Open Data Folder** under File.
+**Quit Total Submission** (⌘Q) stops the server. Data stays in the same place as before, so an
 existing library carries over.
 
 The app is not signed with an Apple Developer ID, so the first time you open a downloaded copy
@@ -133,9 +135,9 @@ at 10× against the free minutes.
 The app updates itself from those GitHub releases, so it never needs reinstalling. It looks for a
 newer build about once a week, quietly: shortly after it opens it checks whether a week has passed
 since the last check (kept per Mac in the app's preferences), then re-checks hourly while it runs. A new
-build gives one notification and **Install update (build N)…** in the menu bar; nothing installs
+build gives one notification and **Install Update (Build N)…** in the Total Submission menu; nothing installs
 unless you choose it. Settings → Updates (`updates.auto_check`, read by the app from `/api/health`)
-turns the weekly look off. **Check for updates…** looks straight away whatever it says. Installing stops
+turns the weekly look off. **Check for Updates…** looks straight away whatever it says. Installing stops
 the server, swaps in the new app and reopens it. Your data is not touched, and database changes
 apply on the next start.
 
@@ -160,7 +162,7 @@ This registers two LaunchAgents: the server (`ie.totalsubmission.agent`, bound t
 and the menu-bar controller (`ie.totalsubmission.menubar`). Both restart on crash and start at
 login. Re-run `npm run install:macos` after a `git pull` to update.
 
-The menu bar shows whether the server is up, how many deadlines fall this week, and offers
+(Older, non-.app install only.) A small menu-bar icon shows whether the server is up, how many deadlines fall this week, and offers
 Open / Open data folder / Restart server / Quit.
 
 ## Use it on more than one Mac

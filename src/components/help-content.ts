@@ -354,7 +354,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     label: "Mac app",
     section: "settings",
     title: "The Mac app",
-    intro: "The app runs in its own window and keeps going in the menu bar when the window is closed.",
+    intro: "The app runs in its own window and keeps going in the background when the window is closed, like most Mac apps. Click its Dock icon to bring the window back.",
     items: [
       { term: "⌘1 – ⌘6", text: "Jump between the sections, numbered as on the keys at the top. If you hide Jobs or Events, the rest are renumbered." },
       { term: "⌘[ and ⌘]", text: "Go back and forward." },
@@ -362,8 +362,8 @@ export const HELP_TOPICS: HelpTopic[] = [
       { term: "⌘K", text: "Search the current tab (Focus and Settings too)." },
       { term: "?", text: "Open this help from anywhere." },
       {
-        term: "Menu bar",
-        text: "Open at login, Check for updates and Quit live in the menu bar icon. The app also looks for a new version about once a week and tells you quietly; it never installs without your say-so, and keeps your data. Turn the weekly look off in Settings → Updates.",
+        term: "App menu",
+        text: "Open at Login, Check for Updates…, Install Update… (when there is one), Report a Problem… and Quit are in the Total Submission menu at the top of the screen; Restart Server and Open Data Folder are under File. Quit (⌘Q) is what stops the app and its scheduled checks. The app also looks for a new version about once a week and tells you quietly; it never installs without your say-so, and keeps your data. Turn the weekly look off in Settings → Updates.",
       },
       {
         term: "About",

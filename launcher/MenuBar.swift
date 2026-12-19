@@ -1,8 +1,7 @@
 // Total Submission — menu bar controller.
 //
-// A deliberately small AppKit status item: reports whether the local server is
-// up, how many deadlines are close, and offers the few actions worth having
-// without opening a browser.
+// Starts, watches and stops the local server, shows the app in its own window,
+// and runs the weekly update check.
 //
 // It runs in one of two modes:
 //
@@ -12,10 +11,13 @@
 //                 stops that server itself. Nothing needs to be installed.
 //                 The app shows in its own window (a WKWebView on the local
 //                 server) with a Dock icon and normal Mac menus, not in a
-//                 browser.
+//                 browser. There is no menu-bar icon: everything it used to
+//                 offer lives in the Total Submission and File menus.
 //
-//   Agent mode  — compiled by scripts/install-macos.sh. The server runs as a
-//                 LaunchAgent and this controller only reports on it.
+//   Agent mode  — compiled by scripts/install-macos.sh (the older, non-.app
+//                 install). The server runs as a LaunchAgent and this controller
+//                 only reports on it from a small menu-bar icon, because that
+//                 install has no window or Dock icon of its own.
 //
 // Built with: swiftc -O -o build/TotalSubmissionMenuBar launcher/MenuBar.swift -framework AppKit
 
@@ -190,8 +192,12 @@ final class ServerSupervisor {
 }
 
 final class Controller: NSObject, NSApplicationDelegate {
-    private var statusItem: NSStatusItem!
+    // Agent mode only. In the .app there is no status item.
+    private var statusItem: NSStatusItem?
     private let menu = NSMenu()
+    // Items in the app's main menu that change with state (app mode only).
+    var installUpdateItem: NSMenuItem?
+    var loginItem: NSMenuItem?
     private var timer: Timer?
     private var latest: Health?
     private var supervisor: ServerSupervisor?
@@ -204,13 +210,14 @@ final class Controller: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
 
-        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        statusItem.button?.imagePosition = .imageLeading
-        statusItem.button?.toolTip = "Total Submission"
-
-        menu.autoenablesItems = false
-        statusItem.menu = menu
-        rebuild()
+        if BundledServer.find() == nil {
+            let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+            item.button?.imagePosition = .imageLeading
+            item.button?.toolTip = "Total Submission"
+            menu.autoenablesItems = false
+            item.menu = menu
+            statusItem = item
+        }
 
         if let bundled = BundledServer.find() {
             // A proper app: Dock icon, menus, its own window.
@@ -264,8 +271,8 @@ final class Controller: NSObject, NSApplicationDelegate {
         return false
     }
 
-    // Closing the window leaves the server and the menu-bar item running;
-    // Quit (⌘Q) stops everything.
+    // Closing the window leaves the app and its server running (as in most Mac
+    // apps), so the scheduled checks carry on; Quit (⌘Q) stops everything.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         false
     }
@@ -340,6 +347,11 @@ final class Controller: NSObject, NSApplicationDelegate {
     }
 
     private func rebuild() {
+        if appMode {
+            refreshAppMenuItems()
+            return
+        }
+        guard let statusItem else { return }
         let health = latest
         let running = health?.healthy ?? false
 
@@ -382,31 +394,28 @@ final class Controller: NSObject, NSApplicationDelegate {
             }
         }
 
-        if let updater, let update = updater.available {
-            menu.addItem(.separator())
-            addItem(
-                updater.busy ? "Downloading build \(update.build)…" : "Install update (build \(update.build))…",
-                action: updater.busy ? nil : #selector(installUpdate),
-                enabled: !updater.busy
-            )
-        }
-
         menu.addItem(.separator())
         addItem("Open Total Submission", action: #selector(openApp), key: "o")
         addItem("Open data folder", action: #selector(openDataFolder))
 
         menu.addItem(.separator())
         addItem("Restart server", action: #selector(restartServer))
-        if appMode {
-            let login = NSMenuItem(title: "Open at login", action: #selector(toggleLoginItem), keyEquivalent: "")
-            login.target = self
-            login.state = SMAppService.mainApp.status == .enabled ? .on : .off
-            menu.addItem(login)
-            addItem("Check for updates…", action: #selector(checkForUpdates))
-            addItem("Report a problem…", action: #selector(reportProblem))
-            addItem("Quit Total Submission", action: #selector(quit), key: "q")
+        addItem("Quit menu bar", action: #selector(quit), key: "q")
+    }
+
+    /// Keeps the two state-dependent items in the app's menu current: the
+    /// "Open at Login" tick, and "Install Update…", which only shows when a
+    /// newer build has been found.
+    private func refreshAppMenuItems() {
+        loginItem?.state = SMAppService.mainApp.status == .enabled ? .on : .off
+        guard let item = installUpdateItem else { return }
+        if let update = updater?.available {
+            let busy = updater?.busy ?? false
+            item.title = busy ? "Downloading Build \(update.build)…" : "Install Update (Build \(update.build))…"
+            item.isEnabled = !busy
+            item.isHidden = false
         } else {
-            addItem("Quit menu bar", action: #selector(quit), key: "q")
+            item.isHidden = true
         }
     }
 
@@ -480,7 +489,7 @@ final class Controller: NSObject, NSApplicationDelegate {
         }
     }
 
-    @objc private func toggleLoginItem() {
+    @objc func toggleLoginItem() {
         let service = SMAppService.mainApp
         do {
             if service.status == .enabled {
@@ -499,7 +508,7 @@ final class Controller: NSObject, NSApplicationDelegate {
     }
 
     /// The quiet weekly check: no window, no sound. A newer build shows up as
-    /// "Install update…" in the menu and as one notification per build.
+    /// "Install Update…" in the Total Submission menu and as one notification per build.
     private func checkForUpdatesIfDue() {
         guard let updater, !updater.busy else { return }
         // The setting lives in the app's database; if the server isn't up yet,
@@ -516,7 +525,7 @@ final class Controller: NSObject, NSApplicationDelegate {
         let defaults = UserDefaults.standard
         guard defaults.integer(forKey: "updateAnnouncedBuild") < update.build else { return }
         defaults.set(update.build, forKey: "updateAnnouncedBuild")
-        let script = "display notification \"Open the menu bar icon and choose Install update.\" "
+        let script = "display notification \"Choose Install Update in the Total Submission menu.\" "
             + "with title \"Total Submission\" subtitle \"Build \(update.build) is ready\""
         Updater.run("/usr/bin/osascript", ["-e", script])
     }
@@ -535,8 +544,8 @@ final class Controller: NSObject, NSApplicationDelegate {
         }
     }
 
-    @objc private func installUpdate() {
-        guard let update = updater?.available else { return }
+    @objc func installUpdate() {
+        guard let update = updater?.available, updater?.busy == false else { return }
         confirmInstall(update)
     }
 
@@ -629,7 +638,7 @@ final class MainWindow: NSObject, NSWindowDelegate, WKNavigationDelegate, WKUIDe
         loadedApp = false
         page(
             title: "Total Submission didn't start",
-            body: "\(message)<br><br>Try <b>Restart server</b> in the menu bar. Logs are in ~/Library/Logs/TotalSubmission."
+            body: "\(message)<br><br>Try <b>File ▸ Restart Server</b>. Logs are in ~/Library/Logs/TotalSubmission."
         )
         show()
     }
@@ -882,7 +891,14 @@ final class MainWindow: NSObject, NSWindowDelegate, WKNavigationDelegate, WKUIDe
             m.addItem(.separator())
             _ = add(m, "Settings…", #selector(Controller.openSettings), ",", target: target)
             _ = add(m, "Check for Updates…", #selector(Controller.checkForUpdates), target: target)
+            let install = add(m, "Install Update…", #selector(Controller.installUpdate), target: target)
+            install.isHidden = true
+            target.installUpdateItem = install
             _ = add(m, "Report a Problem…", #selector(Controller.reportProblem), target: target)
+            m.addItem(.separator())
+            let login = add(m, "Open at Login", #selector(Controller.toggleLoginItem), target: target)
+            login.state = SMAppService.mainApp.status == .enabled ? .on : .off
+            target.loginItem = login
             m.addItem(.separator())
             _ = add(m, "Hide Total Submission", #selector(NSApplication.hide(_:)), "h")
             _ = add(m, "Hide Others", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option])
@@ -893,6 +909,7 @@ final class MainWindow: NSObject, NSWindowDelegate, WKNavigationDelegate, WKUIDe
 
         submenu("File") { m in
             _ = add(m, "Open Data Folder", #selector(Controller.openDataFolder), target: target)
+            _ = add(m, "Restart Server", #selector(Controller.restartServer), target: target)
             m.addItem(.separator())
             _ = add(m, "Close Window", #selector(NSWindow.performClose(_:)), "w")
         }
