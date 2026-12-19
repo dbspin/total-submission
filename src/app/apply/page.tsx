@@ -56,7 +56,7 @@ export default async function ApplyPage({
           <p className="mt-2 text-sm leading-relaxed text-ink-soft">
             {applications.length === 0
               ? "Applications started from Jobs or Research land here with a checklist already filled in."
-              : `${applications.length} {q ? "matching " : ""}applications tracked. Marking one submitted takes a snapshot of exactly what went out.`}
+              : `${applications.length} ${q ? "matching " : ""}applications tracked. Marking one submitted takes a snapshot of exactly what went out.`}
           </p>
         </div>
         <Link
