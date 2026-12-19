@@ -496,7 +496,7 @@ function DaysPill({ closesAt, status }: { closesAt: Date | null; status: string 
         ? "border-danger/25 bg-danger-soft text-danger"
         : days <= 10
           ? "border-amber/25 bg-amber-soft text-amber"
-          : "border-mint/30 bg-mint-soft text-[#0b6b45]";
+          : "border-mint/30 bg-mint-soft text-mint-ink";
 
   return (
     <span className={cn("rounded-full border px-2 py-0.5 text-[11px] font-medium", tone)}>

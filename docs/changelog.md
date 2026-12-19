@@ -28,6 +28,25 @@ would need a new column and sync rules. Say if you want them.
 
 ---
 
+## 2026-12-19 · Dark mode for calm and loud
+
+**Why.** Asked for a dark mode in both looks that follows the OS by default, with a choice in Settings.
+
+**Added.**
+- Setting `ui.theme` (`system` default, `light`, `dark`; anything else reads as `system`), edited in
+  Settings → **Appearance**. Not synced between computers (each Mac follows its own OS). Helpers in `src/lib/theme.ts`.
+- A tiny inline script in `<head>` (`THEME_SCRIPT`) sets `data-mode` on `<html>` before first paint, follows
+  `prefers-color-scheme` live and reacts to the setting changing. No white flash; the page background and
+  `color-scheme` are set so form controls and scrollbars are dark too. Browser chrome colour has light/dark variants.
+- Dark tokens in `globals.css` (`html[data-mode="dark"]`). Calm is a dark chassis. Loud keeps poster outlines
+  and hard shadows via a new `--edge` token (light in dark). New tokens: `--color-on-signal` (text on signal colours),
+  `--color-night` (black bars), `--color-mint-ink`, `--card-hi`.
+- Inside solid signal-colour blocks (orange/yellow/green/pink/violet buttons, the loud header and poster bands)
+  the ink tokens are put back to dark, so type there stays black.
+
+**Changed.** A few hard-coded colours became tokens (`text-[#0b6b45]` → `text-mint-ink`, `bg-ink text-sun` → `bg-night text-sun`,
+red delete hover → `danger`, disclaimer backdrop). Help topic "Calm or loud" and README mention dark mode.
+
 ## 2026-12-18 · US in setup, weekly update check, no GitHub token
 
 **Why.** The first-run "where will you apply" step offered only IE, GB, DE, FR and GE. The repository is

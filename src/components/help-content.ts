@@ -304,6 +304,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       { term: "Loud", text: "Poster-style headers, thick outlines and the scrolling tape. This is the default." },
       { term: "Calm", text: "Quieter grey panels with small coloured lights, for days when loud is too much." },
       { term: "Flip it", text: "Press the switch. The app remembers your choice." },
+      { term: "Dark mode", text: "Both looks also come in dark. By default the app matches your computer and switches when it does. To force light or dark, go to Settings → Appearance (Match system, Light or Dark). Loud keeps its poster style in dark, with light outlines instead of black." },
     ],
   },
   {

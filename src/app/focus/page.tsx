@@ -98,7 +98,7 @@ export default async function FocusPage({
 
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[11px] uppercase tracking-[0.12em] text-ink-faint">
         <span className="flex items-center gap-2">
-          <span className="readout rounded-sm bg-ink px-1.5 text-[13px] leading-5 text-sun">{moved}</span>
+          <span className="readout rounded-sm bg-night px-1.5 text-[13px] leading-5 text-sun">{moved}</span>
           moved today
         </span>
         <span>{rest.length} waiting behind this one</span>

@@ -168,8 +168,8 @@ export default async function ApplyPage({
 
 function Figure({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-md border border-ink bg-ink px-3 py-2.5 shadow-[inset_0_2px_6px_rgba(0,0,0,0.6)]">
-      <p className="text-[10px] uppercase tracking-wide text-paper/55">{label}</p>
+    <div className="rounded-md border border-ink bg-night px-3 py-2.5 shadow-[inset_0_2px_6px_rgba(0,0,0,0.6)]">
+      <p className="text-[10px] uppercase tracking-wide text-white/55">{label}</p>
       <p className="readout mt-1 text-2xl leading-none text-accent">{value}</p>
     </div>
   );

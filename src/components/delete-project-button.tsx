@@ -55,8 +55,8 @@ export function DeleteProjectButton({
         aria-label={`Delete project ${title}`}
         className={cn(
           variant === "icon"
-            ? "rounded-md border border-line bg-surface p-1.5 text-ink-faint transition-colors hover:border-red-600 hover:text-red-600"
-            : "inline-flex items-center gap-1.5 rounded-md border border-line bg-surface px-3 py-1.5 text-[13px] font-medium text-ink-soft transition-colors hover:border-red-600 hover:text-red-600",
+            ? "rounded-md border border-line bg-surface p-1.5 text-ink-faint transition-colors hover:border-danger hover:text-danger"
+            : "inline-flex items-center gap-1.5 rounded-md border border-line bg-surface px-3 py-1.5 text-[13px] font-medium text-ink-soft transition-colors hover:border-danger hover:text-danger",
           className,
         )}
       >

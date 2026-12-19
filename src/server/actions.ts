@@ -20,6 +20,7 @@ import {
   type AnswerVariant,
 } from "./applications/answers";
 import { FORMAT_KEYS } from "./format";
+import { THEME_KEY, normalizeTheme } from "@/lib/theme";
 import { CURRENCY_CHOICES } from "@/lib/locale";
 import { backupDatabase } from "./jobs/backup";
 import { runSync, syncFolder } from "./sync/engine";
@@ -148,6 +149,12 @@ export async function markAllReadAction(): Promise<void> {
 export async function setLookAction(formData: FormData): Promise<void> {
   const look = formData.get("look") === "loud" ? "loud" : "field";
   setSetting("ui.look", look);
+  revalidatePath("/", "layout");
+}
+
+/** Settings → Appearance: follow the computer's light/dark setting, or force one. */
+export async function setThemeAction(formData: FormData): Promise<void> {
+  setSetting(THEME_KEY, normalizeTheme(String(formData.get("theme") ?? "")));
   revalidatePath("/", "layout");
 }
 

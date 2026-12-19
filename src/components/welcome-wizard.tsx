@@ -255,7 +255,7 @@ export function WelcomeWizard({
                   onChange={() => setCountries(toggle(countries, country.code))}
                   className="sr-only"
                 />
-                <span className="readout mt-0.5 rounded-sm bg-ink px-1.5 text-[12px] leading-5 text-sun">
+                <span className="readout mt-0.5 rounded-sm bg-night px-1.5 text-[12px] leading-5 text-sun">
                   {country.code === "GB" ? "UK" : country.code}
                 </span>
                 <span>
