@@ -7,6 +7,7 @@ import { EventPreviewRow } from "@/components/event-preview-row";
 import { cn } from "@/lib/utils";
 import { refreshEventsAction, toggleEventStarAction } from "@/server/actions";
 import { EVENT_LINKS_OUT } from "@/server/db/seed-data";
+import { AddPlaceShortcut } from "@/components/add-place-shortcut";
 import { placesWithEventFeeds, placesWithEvents } from "@/server/places/store";
 import { EVENT_KINDS, type EventCity, type EventKind } from "@/server/db/schema";
 import { loadEventPrefs } from "@/server/events/score";
@@ -157,6 +158,7 @@ export default async function EventsPage({
     starred?: string;
     all?: string;
     q?: string;
+    places?: string;
   }>;
 }) {
   const params = await searchParams;
@@ -274,6 +276,7 @@ export default async function EventsPage({
               {CITY_LABELS[entry]} <span className="text-ink-faint">{counts[entry] ?? 0}</span>
             </Chip>
           ))}
+          <AddPlaceShortcut tab="/events" kind="events" notice={params.places} />
           <span className="mx-1 h-4 w-px bg-line" />
           {WHEN_LABELS.map(([key, label]) => (
             <Chip key={key} href={href({ when: key })} active={when === key}>

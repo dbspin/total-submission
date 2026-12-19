@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { refreshJobsAction, toggleJobStarAction } from "@/server/actions";
 import { resolveCategories } from "@/server/jobs/categories";
 import { jobCityCounts, jobCountryFacets, jobStats, listJobs, searchJobs } from "@/server/queries";
+import { AddPlaceShortcut } from "@/components/add-place-shortcut";
 import { loadPlaces } from "@/server/places/store";
 import { getSettings } from "@/server/settings";
 import { countryLabel } from "@/lib/places";
@@ -56,6 +57,7 @@ export default async function JobsPage({
     category?: string;
     all?: string;
     starred?: string;
+    places?: string;
   }>;
 }) {
   const fmt = getFormatPrefs();
@@ -178,6 +180,7 @@ export default async function JobsPage({
               </Chip>
             );
           })}
+          <AddPlaceShortcut tab="/jobs" kind="jobs" notice={params.places} />
         </div>
 
         <details className="group" open={extraActive > 0}>
