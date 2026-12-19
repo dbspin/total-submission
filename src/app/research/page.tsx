@@ -19,6 +19,7 @@ import {
 } from "@/server/queries";
 import { SOURCE_KINDS, type Source, type SourceKind } from "@/server/db/schema";
 import { countryLabel } from "@/lib/places";
+import { AddPlaceShortcut } from "@/components/add-place-shortcut";
 import { loadPlaces } from "@/server/places/store";
 import { EVERYTHING, describeScope, loadProfile, profileScope, scopeIsNarrowed } from "@/server/profile";
 
@@ -61,6 +62,7 @@ export default async function ResearchPage({
     capture_error?: string;
     all?: string;
     place?: string;
+    places?: string;
   }>;
 }) {
   const fmt = getFormatPrefs();
@@ -276,7 +278,10 @@ export default async function ResearchPage({
             Binned <span className="text-ink-faint">{binnedCount}</span>
           </ViewTab>
         ) : null}
-        <span className="ml-auto hidden text-[12px] text-ink-faint sm:block">
+        <span className="ml-auto flex items-center gap-2 pl-3">
+          <AddPlaceShortcut tab="/research" kind="funding" notice={params.places} />
+        </span>
+        <span className="hidden text-[12px] text-ink-faint sm:block">
           {q ? `Matching “${q}”` : ""}
         </span>
       </div>

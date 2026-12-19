@@ -22,9 +22,17 @@ import { runSource } from "../scrapers/run";
 import { findStarterPack } from "./starter-packs";
 import { findPlace, loadPlaces, mergePlaces, removePlace, upsertPlace } from "./store";
 
-function done(message: string): never {
+function done(message: string, back?: string): never {
   revalidatePath("/", "layout");
+  if (back) redirect(`${back}?places=${encodeURIComponent(message.slice(0, 300))}`);
   redirect(`/settings?places=${encodeURIComponent(message.slice(0, 300))}#places`);
+}
+
+/** Tabs that offer the quick "+ place" dialog; anything else goes back to Settings. */
+const RETURN_TABS = ["/research", "/jobs", "/events"];
+function returnTo(formData: FormData): string | undefined {
+  const back = field(formData, "return_to");
+  return RETURN_TABS.includes(back) ? back : undefined;
 }
 
 function field(formData: FormData, name: string): string {
@@ -34,6 +42,7 @@ function field(formData: FormData, name: string): string {
 
 /** Adds a place (name + country), optionally with a first link. */
 export async function addPlaceAction(formData: FormData): Promise<void> {
+  const back = returnTo(formData);
   const links = [];
   const url = field(formData, "url");
   if (url.trim()) {
@@ -51,13 +60,13 @@ export async function addPlaceAction(formData: FormData): Promise<void> {
     searchWords: field(formData, "searchWords"),
     links,
   });
-  if (!cleaned) done("Give the place a name and pick its country.");
+  if (!cleaned) done("Give the place a name and pick its country.", back);
   if (url.trim() && cleaned.place.links.length === 0) {
-    done("That link wasn't a web address starting with http:// or https://, so nothing was added.");
+    done("That link wasn't a web address starting with http:// or https://, so nothing was added.", back);
   }
-  if (findPlace(cleaned.place.id)) done(`${cleaned.place.name} is already in your places. Add links to it instead.`);
+  if (findPlace(cleaned.place.id)) done(`${cleaned.place.name} is already in your places. Add links to it instead.`, back);
   upsertPlace(cleaned.place);
-  done(`Added ${cleaned.place.name}.`);
+  done(`Added ${cleaned.place.name}.`, back);
 }
 
 /** Adds one link to an existing place. */
@@ -140,13 +149,15 @@ export async function checkPlaceLinkAction(formData: FormData): Promise<void> {
 
 /** Adds one of the starter packs that come with the app (Settings → My places). */
 export async function addStarterPackAction(formData: FormData): Promise<void> {
+  const back = returnTo(formData);
   const pack = findStarterPack(field(formData, "pack"));
-  if (!pack) done("Choose a starter pack first.");
+  if (!pack) done("Choose a starter pack first.", back);
   const result = mergePlaces(pack.places);
   done(
     result.addedPlaces + result.addedLinks === 0
       ? `“${pack.title}”: you already have everything in this pack.`
       : `“${pack.title}”: added ${result.addedPlaces} place(s) and ${result.addedLinks} link(s). Use Check on a feed to test it.`,
+    back,
   );
 }
 
