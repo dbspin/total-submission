@@ -229,7 +229,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     title: "Search and notifications",
     intro: "Two buttons at the top right help you find things and keep up.",
     items: [
-      { term: "Search (⌘K)", text: "Searches only the tab you are on: calls and sources in Research, projects, jobs, applications or events. On Focus or Settings it searches Research." },
+      { term: "Search (⌘K)", text: "Searches only the tab you are on, never the whole app. Research: calls and sources. Focus: the suggestions waiting for you, by title, organisation, kind and notes, and the one-at-a-time flow carries on with the matches. Settings: hides every section that doesn't match, looking at titles, labels, descriptions and tooltips (try “sync”, “backup”, “dark”, “currency”). Also projects, jobs, applications and events. Clear it from the banner it shows." },
       {
         term: "Notifications (the bell)",
         text: "Deadlines coming up, new rounds, new matching jobs and your daily Focus nudge. The number shows how many are unread.",
@@ -359,7 +359,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       { term: "⌘1 – ⌘6", text: "Jump between the sections, numbered as on the keys at the top. If you hide Jobs or Events, the rest are renumbered." },
       { term: "⌘[ and ⌘]", text: "Go back and forward." },
       { term: "⌘,", text: "Open Settings." },
-      { term: "⌘K", text: "Search the current tab." },
+      { term: "⌘K", text: "Search the current tab (Focus and Settings too)." },
       { term: "?", text: "Open this help from anywhere." },
       {
         term: "Menu bar",

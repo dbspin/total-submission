@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { Suspense } from "react";
 import { Check, Minus } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -14,6 +15,7 @@ import { DISCLAIMER_POINTS, DISCLAIMER_TITLE } from "@/lib/disclaimer";
 import { PlacesSection } from "@/components/places-section";
 import { SampleDataSection } from "@/components/sample-data-section";
 import { ShareSection } from "@/components/share-section";
+import { SettingsFilter } from "@/components/settings-filter";
 import { SyncSection } from "@/components/sync-section";
 import { UpdatesSection } from "@/components/updates-section";
 import { getDb } from "@/server/db";
@@ -63,7 +65,7 @@ export default async function SettingsPage({
   }));
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8" data-settings-root>
       {params.ai_key_error ? (
         <p className="rounded-lg border border-amber/25 bg-amber-soft px-3 py-2 text-[12.5px] text-amber">
           Key not saved: {params.ai_key_error}
@@ -77,6 +79,10 @@ export default async function SettingsPage({
           trigger.
         </p>
       </header>
+
+      <Suspense fallback={null}>
+        <SettingsFilter />
+      </Suspense>
 
       <SettingsGroup title="You" blurb="Who you are and what the app looks for.">
         <ProfileSection params={params} />
@@ -236,7 +242,7 @@ function SettingsGroup({
   children: React.ReactNode;
 }) {
   return (
-    <section className="space-y-3">
+    <section className="space-y-3" data-settings-group>
       <div className="flex flex-wrap items-baseline gap-x-3 border-b border-ink pb-1.5">
         <h2 className="font-mono text-[13px] font-semibold uppercase tracking-[0.14em] text-ink">{title}</h2>
         <p className="text-[12.5px] text-ink-faint">{blurb}</p>
