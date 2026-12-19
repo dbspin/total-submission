@@ -25,7 +25,7 @@ export function DisclaimerNotice({ show }: { show: boolean }) {
       ref={ref}
       aria-labelledby="disclaimer-title"
       onCancel={(event) => event.preventDefault()}
-      className="m-auto w-[min(36rem,calc(100vw-2rem))] rounded-lg border border-ink bg-surface p-0 text-ink shadow-[var(--shadow-key)] backdrop:bg-ink/60"
+      className="m-auto w-[min(36rem,calc(100vw-2rem))] rounded-lg border border-ink bg-surface p-0 text-ink shadow-[var(--shadow-key)] backdrop:bg-black/60"
     >
       <form action={acknowledgeDisclaimerAction} className="flex max-h-[85vh] flex-col">
         <div className="overflow-y-auto px-6 py-5">

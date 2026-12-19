@@ -25,6 +25,7 @@ const { getSetting, setSetting } = await import("../src/server/settings");
 const { loadProfile } = await import("../src/server/profile");
 const { COUNTRY_CODES } = await import("../src/lib/profile-options");
 const { eq } = await import("drizzle-orm");
+const { THEME_KEY, normalizeTheme } = await import("../src/lib/theme");
 
 let failures = 0;
 const check = (label: string, ok: boolean, detail = "") => {
@@ -47,6 +48,7 @@ setSetting("profile.countries", "IE,GB,US");
 setSetting("profile.jobs", "no");
 setSetting("profile.completed_at", "2026-12-01T10:00:00.000Z");
 setSetting("jobs.min_score", "55");
+setSetting(THEME_KEY, "dark");
 setSetting("events.min_score", "70");
 setSetting("places.list", JSON.stringify([{ id: "chicago", name: "Chicago", country: "US" }]));
 getDb().delete(settings).where(eq(settings.key, "updates.auto_check")).run(); // a key this "old build" never had
@@ -62,6 +64,8 @@ check("jobs answer kept", profile.wantsJobs === false);
 check("setup is not asked again", profile.completedAt === "2026-12-01T10:00:00.000Z");
 check("a changed default is not reset", getSetting("jobs.min_score", "") === "55");
 check("another changed default is not reset", getSetting("events.min_score", "") === "70");
+check("theme choice kept", normalizeTheme(getSetting(THEME_KEY, "")) === "dark");
+check("a missing or unknown theme means follow the system", normalizeTheme(undefined) === "system" && normalizeTheme("sepia") === "system");
 check("My places kept", getSetting("places.list", "").includes("Chicago"));
 check("a new key gets its safe default", getSetting("updates.auto_check", "") === "true");
 

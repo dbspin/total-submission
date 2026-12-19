@@ -112,7 +112,7 @@ export function FocusTimer({ itemKey, suggestedMinutes }: { itemKey: string; sug
         <span
           className={cn(
             "readout rounded-sm px-2 py-1 text-2xl leading-none",
-            finished ? "bg-mint text-ink" : "bg-ink text-sun",
+            finished ? "bg-mint text-ink" : "bg-night text-sun",
           )}
         >
           {finished ? "00:00" : format(remaining)}

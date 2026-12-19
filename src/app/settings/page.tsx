@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { Check, Minus } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { AppearanceSection } from "@/components/appearance-section";
 import { AiSpendSection } from "@/components/ai-spend-section";
 import { BackupSection } from "@/components/backup-section";
 import { DocumentsSection } from "@/components/documents-section";
@@ -79,6 +80,7 @@ export default async function SettingsPage({
 
       <SettingsGroup title="You" blurb="Who you are and what the app looks for.">
         <ProfileSection params={params} />
+        <AppearanceSection />
         <FormatSection />
 
         <section className="card p-5">

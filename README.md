@@ -56,6 +56,7 @@ A first-run setup lets you pick art forms, job types and countries, and the app 
 - **Imports:** past submissions from Submittable and FilmFreeway exports.
 - **Read the original** inside the app, and keep notes on any listing.
 - **Calm or loud:** a high-contrast look and a quieter one, switched in the header.
+- **Dark mode:** both looks come in dark. It follows the computer's light/dark setting by default (live); Settings → Appearance forces light or dark.
 
 ![Research: deadline radar and tracked sources](docs/screenshots/research.png)
 

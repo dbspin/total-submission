@@ -126,7 +126,7 @@ export function AppShell({
 function Wordmark() {
   return (
     <>
-      <span aria-hidden className="grid size-8 grid-cols-2 gap-[3px] rounded-md border border-ink bg-ink p-[4px]">
+      <span aria-hidden className="grid size-8 grid-cols-2 gap-[3px] rounded-md border border-ink bg-night p-[4px]">
         <span className="rounded-[1px] bg-accent" />
         <span className="rounded-[1px] bg-cobalt" />
         <span className="rounded-[1px] bg-sun" />
