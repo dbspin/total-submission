@@ -132,7 +132,16 @@ export function HelpButton() {
                   <dt className="font-mono text-[11.5px] font-semibold uppercase tracking-[0.06em] text-ink">
                     {item.term}
                   </dt>
-                  <dd className="text-[13.5px] leading-relaxed text-ink-soft">{item.text}</dd>
+                  <dd className="text-[13.5px] leading-relaxed text-ink-soft">{item.text}
+                    {item.link && (
+                      <>
+                        {" "}
+                        <a href={item.link.href} target="_blank" rel="noreferrer" className="font-semibold text-ink underline">
+                          {item.link.label}
+                        </a>
+                      </>
+                    )}
+                  </dd>
                 </div>
               ))}
             </dl>

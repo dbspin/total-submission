@@ -127,4 +127,4 @@ job scoring, and the rest of the long-form notes are in [docs/reference.md](docs
 [PolyForm Noncommercial 1.0.0](LICENSE). You can read, run and change it for any noncommercial purpose,
 including personal use. Commercial use needs the owner's written permission. This is source-available,
 not OSI open source. Third-party components keep their own licences. The full disclaimer is in
-[DISCLAIMER.txt](DISCLAIMER.txt). Built by dbspin, with help from Claude.
+[DISCLAIMER.txt](DISCLAIMER.txt). Made by Gareth Stack ([garethstack.com](https://garethstack.com)), with help from Claude.
