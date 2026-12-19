@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { fmtDate, type FormatPrefs } from "@/lib/locale";
 import { getFormatPrefs } from "@/server/format";
-import { ArrowUpRight, RefreshCw, Star } from "lucide-react";
+import { ChevronRight, RefreshCw, Star } from "lucide-react";
 
 import { EventPreviewRow } from "@/components/event-preview-row";
 import { cn } from "@/lib/utils";
@@ -464,10 +464,9 @@ function EventRowItem({
 
   return (
     <EventPreviewRow id={event.id} url={event.url} title={event.title}>
-      <a
-        href={event.url}
-        target="_blank"
-        rel="noreferrer"
+      <Link
+        href={`/events/${event.id}`}
+        data-tip="Open this event's page in the app"
         className="flex min-w-0 flex-1 items-start gap-3 px-4 py-2.5"
       >
         <span className="readout mt-0.5 w-14 shrink-0 text-[12.5px] text-ink">{time}</span>
@@ -487,7 +486,7 @@ function EventRowItem({
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5">
             <span className="truncate font-serif text-sm font-semibold text-ink">{event.title}</span>
-            <ArrowUpRight className="size-3 shrink-0 text-ink-faint" />
+            <ChevronRight className="size-3 shrink-0 text-ink-faint" />
           </span>
           <span className="mt-0.5 block truncate text-[12px] text-ink-soft">
             {[event.venue, runsUntil, event.sourceName].filter(Boolean).join(" · ")}
@@ -519,7 +518,7 @@ function EventRowItem({
             </span>
           ) : null}
         </span>
-      </a>
+      </Link>
 
       <form action={toggleEventStarAction}>
         <input type="hidden" name="id" value={event.id} />

@@ -894,6 +894,17 @@ export function getEventUrl(id: string): string | null {
   return getDb().select({ url: events.url }).from(events).where(eq(events.id, id)).get()?.url ?? null;
 }
 
+/** One stored event with its listing's name, for the in-app detail page. */
+export function getEvent(id: string): EventListRow | null {
+  const row = getDb()
+    .select({ event: events, sourceName: sources.name })
+    .from(events)
+    .leftJoin(sources, eq(events.sourceId, sources.id))
+    .where(eq(events.id, id))
+    .get();
+  return row ? { ...row.event, sourceName: row.sourceName } : null;
+}
+
 export function eventWindow(when: EventWhen, now = new Date()): { from: Date; to: Date | null } {
   const zone = "Europe/Dublin";
   const parts = new Intl.DateTimeFormat("en-GB", {
