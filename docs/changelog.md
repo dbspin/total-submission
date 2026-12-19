@@ -8,6 +8,24 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-19 · A small celebration when you mark something submitted
+
+**Why.** Sending things out is the hard part; it deserves a nod. Previewed as variant C ("tick burst and bell") and picked.
+
+**Added.**
+- A tick that draws itself and bursts into sparks in the section colours, with two soft glass-bell notes (G5 then D6).
+  Sound is synthesised with WebAudio (no files or samples); the animation is Web Animations API. Works offline; uses the
+  app's tokens, so calm, loud, light and dark all look right. `src/lib/celebrate.ts`.
+- Plays only when you change a status form to Submitted yourself (`CelebrationHost` in the app shell listens for a real
+  `submit`). Never on page load, sync, import or when it was already submitted.
+- Settings → **Celebration**: Sound and Celebration switches, plus "Try it". Settings `ui.sound` / `ui.celebration`,
+  default on, quiet, per computer (not synced). An older data folder without the keys gets the defaults.
+- Reduce Motion: a calm fading tick, no drawing or sparks. Sound follows the system volume, so it is silent when muted.
+
+**Verified.** `npm run smoke:celebration`, typecheck, and in a browser at localhost.
+
+---
+
 ## 2026-12-19 · Header search works on Focus and Settings
 
 **Why.** On Focus and Settings the header search silently searched Research, which was confusing.

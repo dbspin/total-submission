@@ -836,6 +836,9 @@ export const DEFAULT_SETTINGS: Record<string, string> = {
   "llm.monthly_cap_usd": "2",
   "llm.enabled": "true",
   "notifications.desktop": "true",
+  // The tick and bell when you mark an application submitted (Settings → Celebration).
+  "ui.sound": "true",
+  "ui.celebration": "true",
   // The Mac app looks for a newer version about once a week and only tells you; it never installs by itself.
   "updates.auto_check": "true",
   "deadline.reminder_days": "30,14,7,3,1",

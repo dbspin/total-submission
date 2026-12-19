@@ -187,6 +187,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       "Every application you've started, from Jobs, Research or Focus, laid out as columns from first steps to result.",
     items: [
       { term: "Columns", text: "Each card sits in the column for its status. Choose a new status under a card and press Move." },
+      { term: "Celebration", text: "Moving something to Submitted (here or inside the application) gives a small tick burst and two soft bell notes. It only happens when you do it yourself, never when the app loads or syncs. Settings → Celebration switches the sound or the animation off; with Reduce Motion on in macOS you get a calm tick." },
       {
         term: "Checklist",
         text: "Open a card to see what the application needs. Tick items off, add your own, or remove ones that don't apply.",
