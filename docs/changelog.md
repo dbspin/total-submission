@@ -8,6 +8,26 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-19 · Events open in the app
+
+**Why.** An event's title opened the listing's site in your browser, unlike jobs and schemes, which open a page
+in the app with "Preview here" beside the original link.
+
+**Changed.**
+- Clicking an event title opens `/events/[id]`: when, where, price, kind, what raised or lowered its score, a Star
+  button, **Preview here** (the existing `OriginalPreview`, text view or live page) and **Open original**.
+  Works for events from My places feeds (RSS and iCalendar) too, with that place's name and time zone.
+- The eye button on each row of the list still previews underneath the row.
+- Link-only sources (Eventbrite and the like) are not stored as events, so they stay plain external links.
+- Help (Events) rewritten for this.
+
+**Not done.** Notes and "hide" on an event: events aren't synced and are re-read from listings, so a note or a hide
+would need a new column and sync rules. Say if you want them.
+
+**Verified.** Typecheck; in a browser at localhost with sample events, both looks.
+
+---
+
 ## 2026-12-18 · US in setup, weekly update check, no GitHub token
 
 **Why.** The first-run "where will you apply" step offered only IE, GB, DE, FR and GE. The repository is

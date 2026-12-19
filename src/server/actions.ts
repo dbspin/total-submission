@@ -292,6 +292,7 @@ export async function toggleEventStarAction(formData: FormData): Promise<void> {
 
   revalidatePath("/focus");
   revalidatePath("/events");
+  revalidatePath(`/events/${id}`);
 }
 
 export async function addJobNoteAction(formData: FormData): Promise<void> {
