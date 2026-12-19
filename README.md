@@ -14,8 +14,9 @@ a record of what you submitted and when.
 
 It was built for one writer/director in Ireland, so the built-in sources lean Irish (Arts Council,
 Screen Ireland, IFTN, Screen Skills Ireland) with some UK, German and Georgian job boards and Dublin and
-Berlin event listings. The source list is data, not code, and you can add your own funding pages.
-A first-run setup lets you pick art forms, job types and countries, and the app filters to match.
+Berlin event listings. The source list is data, not code, and you can add your own funding pages and
+places. A first-run setup lets you pick art forms, job types and countries (Ireland, UK, Germany,
+Georgia, the US and more) and the app filters to match.
 
 ## Why local-first
 
@@ -39,6 +40,8 @@ A first-run setup lets you pick art forms, job types and countries, and the app 
 - **Jobs:** six boards checked every three hours, scored by transparent keyword rules, each score with
   its reasons. LinkedIn, Indeed and Glassdoor are deliberately not scraped.
 - **Events:** things to do in Dublin and Berlin from public listings, filtered by day, city and kind.
+  A title opens a detail page in the app (when, where, price, why it scored) with **Preview here**
+  and **Open original**.
 - **Focus:** one suggestion at a time with its next step, snooze options and a 5, 15 or 25 minute
   sprint timer. Built for people who freeze at a long list.
 - **Projects:** logline, synopsis, stage, cast and crew, and versioned files (SHA-256, re-uploads make
@@ -48,21 +51,32 @@ A first-run setup lets you pick art forms, job types and countries, and the app 
 - **My places:** add your own city or region (anywhere, not just Ireland, the UK, Germany and Georgia)
   under Settings, with links to job boards, funders, training and event listings. An RSS, Atom or
   `.ics` feed is read by the app (robots.txt respected, failures flagged); a link with no feed stays a
-  link. Share places as small packs; see [`packs/`](packs/README.md).
+  link. A quiet **+ place** chip in Jobs, Research and Events adds one without leaving the page.
+  Places travel as small packs; starter packs for the US, the Nordics and Benelux/France are offered
+  in Settings and first-run setup. See [`packs/`](packs/README.md).
 - **Sample data:** one click (first-run setup or Settings) fills the app with clearly fictional
   projects, applications, calls, jobs and events so you can look around. A banner shows while they
   are there; "Clear sample data" removes exactly them. Sample rows carry a `sample-` id, so they
   never sync, export or take part in imports.
 - **Imports:** past submissions from Submittable and FilmFreeway exports.
 - **Read the original** inside the app, and keep notes on any listing.
+- **Money and dates:** pick the currency symbol and day/month order in Settings; amounts and dates
+  follow it everywhere.
+- **Search:** the header search works on Research, Jobs, Events, Focus and Settings (no search across
+  the whole app). ⌘K focuses it.
 - **Calm or loud:** a high-contrast look and a quieter one, switched in the header.
 - **Dark mode:** both looks come in dark. It follows the computer's light/dark setting by default (live); Settings → Appearance forces light or dark.
+- **Settings carry over:** updates keep your settings and data; older settings files keep working.
 
 ![Research: deadline radar and tracked sources](docs/screenshots/research.png)
 
 | Jobs, scored with reasons | Events in Dublin and Berlin |
 | --- | --- |
 | ![Jobs list with scores and place filters](docs/screenshots/jobs.png) | ![Events list with city and date filters](docs/screenshots/events.png) |
+
+| Dark mode, with the **+ place** chip | My places and starter packs |
+| --- | --- |
+| ![Research in dark mode](docs/screenshots/research-dark.png) | ![Settings, My places: add a place, starter packs, import and share](docs/screenshots/my-places.png) |
 
 Screenshots are from a real install and show only public listings.
 
@@ -74,7 +88,9 @@ Applications and open it. The app is not signed with an Apple Developer ID, so m
 first time: open System Settings, Privacy & Security, and click **Open Anyway** (or run
 `xattr -dr com.apple.quarantine "/Applications/Total Submission.app"`). Only do this for a copy from
 this repository's releases page. Installed copies look for a new release about once a week and tell
-you quietly (turn it off in Settings → Updates); nothing installs until you choose it.
+you quietly (turn it off in Settings → Updates); nothing installs until you choose it. The repository
+is public, so updating needs no account or token. There is no menu-bar icon; **Open at Login**,
+**Check for Updates…** and **Report a Problem…** are in the Total Submission menu.
 
 To build it yourself you need Node 20+ and the Xcode Command Line Tools:
 
