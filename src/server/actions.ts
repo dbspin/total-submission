@@ -21,6 +21,7 @@ import {
 } from "./applications/answers";
 import { FORMAT_KEYS } from "./format";
 import { THEME_KEY, normalizeTheme } from "@/lib/theme";
+import { CELEBRATION_KEY, SOUND_KEY } from "@/lib/celebrate";
 import { CURRENCY_CHOICES } from "@/lib/locale";
 import { backupDatabase } from "./jobs/backup";
 import { runSync, syncFolder } from "./sync/engine";
@@ -155,6 +156,13 @@ export async function setLookAction(formData: FormData): Promise<void> {
 /** Settings → Appearance: follow the computer's light/dark setting, or force one. */
 export async function setThemeAction(formData: FormData): Promise<void> {
   setSetting(THEME_KEY, normalizeTheme(String(formData.get("theme") ?? "")));
+  revalidatePath("/", "layout");
+}
+
+/** Settings → Celebration: switch the submitted tick and its bell on or off. */
+export async function saveCelebrationAction(formData: FormData): Promise<void> {
+  setSetting(SOUND_KEY, formData.has("sound") ? "true" : "false");
+  setSetting(CELEBRATION_KEY, formData.has("celebration") ? "true" : "false");
   revalidatePath("/", "layout");
 }
 

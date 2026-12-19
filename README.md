@@ -66,6 +66,7 @@ Georgia, the US and more) and the app filters to match.
   the whole app). ⌘K focuses it.
 - **Calm or loud:** a high-contrast look and a quieter one, switched in the header.
 - **Dark mode:** both looks come in dark. It follows the computer's light/dark setting by default (live); Settings → Appearance forces light or dark.
+- **Celebration:** marking an application submitted gives a tick burst and two soft synthesised bell notes (quiet, works offline). Only on your own action; Settings → Celebration switches sound and animation off; Reduce Motion gives a calm tick.
 - **Settings carry over:** updates keep your settings and data; older settings files keep working.
 
 ![Research: deadline radar and tracked sources](docs/screenshots/research.png)

@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { Check, Minus } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { CelebrationSection } from "@/components/celebration-section";
 import { AppearanceSection } from "@/components/appearance-section";
 import { AiSpendSection } from "@/components/ai-spend-section";
 import { BackupSection } from "@/components/backup-section";
@@ -87,6 +88,7 @@ export default async function SettingsPage({
       <SettingsGroup title="You" blurb="Who you are and what the app looks for.">
         <ProfileSection params={params} />
         <AppearanceSection />
+        <CelebrationSection />
         <FormatSection />
 
         <section className="card p-5">

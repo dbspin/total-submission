@@ -27,6 +27,7 @@
     "smoke:places": "tsx scripts/places-smoke.ts",
     "smoke:settings": "tsx scripts/settings-carryover-smoke.ts",
     "smoke:format": "tsx scripts/format-smoke.ts",
+    "smoke:celebration": "tsx scripts/celebration-smoke.ts",
     "ai:check": "tsx scripts/ai-check.ts",
     "scrape": "tsx scripts/scrape.ts",
     "scrape:dry": "tsx scripts/scrape-dry.ts",
