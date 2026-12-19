@@ -15,7 +15,7 @@ export type HelpTopic = {
   section: string;
   title: string;
   intro: string;
-  items: { term: string; text: string }[];
+  items: { term: string; text: string; /** Optional link shown after the text; opens in the browser. */ link?: { label: string; href: string } }[];
 };
 
 export const HELP_TOPICS: HelpTopic[] = [
@@ -380,6 +380,11 @@ export const HELP_TOPICS: HelpTopic[] = [
       "Please read this once. It is also shown the first time the app opens, and lives in Settings \u2192 Status and disclaimer.",
     items: [
       ...DISCLAIMER_POINTS,
+      {
+        term: "Made by",
+        text: "Made by Gareth Stack, with help from Claude.",
+        link: { label: "garethstack.com", href: "https://garethstack.com" },
+      },
       {
         term: "Report a problem",
         text: "The button at the bottom of this panel (and Report a Problem in the app menu) opens a new issue on GitHub in your browser. It fills in only the app version and your macOS version. Nothing is sent until you press Submit on GitHub, you can edit or delete any of it first, and you need a free GitHub account. Don't paste anything private into an issue: they are public.",
