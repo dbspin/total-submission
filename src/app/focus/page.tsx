@@ -43,14 +43,17 @@ const TYPE_LABEL: Record<FocusItem["type"], string> = {
 export default async function FocusPage({
   searchParams,
 }: {
-  searchParams: Promise<{ item?: string; after?: string; sent?: string; settings?: string }>;
+  searchParams: Promise<{ item?: string; after?: string; sent?: string; settings?: string; q?: string }>;
 }) {
   // A brand-new install starts with the setup questions; the Mac app opens here.
   if (needsFirstRunSetup()) redirect("/welcome");
   const params = await searchParams;
   const kinds = focusKinds();
   const showSetupBanner = profileUnset();
-  const queue = focusQueue(new Date(), kinds);
+  const search = (params.q ?? "").trim();
+  const fullQueue = focusQueue(new Date(), kinds);
+  const queue = search ? fullQueue.filter((item) => focusMatches(item, search)) : fullQueue;
+  const qs = search ? `&q=${encodeURIComponent(search)}` : "";
   const moved = movedToday();
   const nudge = nudgeTime();
 
@@ -104,6 +107,19 @@ export default async function FocusPage({
         <span>{rest.length} waiting behind this one</span>
       </div>
 
+      {search ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-ink bg-surface px-4 py-2.5 text-[13px] text-ink">
+          <span>
+            {queue.length === 0
+              ? `Nothing in Focus matches “${search}”.`
+              : `${queue.length} of ${fullQueue.length} in Focus match “${search}”.`}
+          </span>
+          <Link href="/focus" className="text-[12.5px] underline underline-offset-2">
+            Clear search
+          </Link>
+        </div>
+      ) : null}
+
       {params.sent ? (
         <div className="rounded-md border border-ink bg-mint-soft px-4 py-3 text-sm text-ink">
           <span className="font-semibold">Sent.</span> That one&apos;s out of your hands now. A
@@ -111,12 +127,16 @@ export default async function FocusPage({
         </div>
       ) : null}
 
-      {current ? <FocusCard item={current} /> : <EmptyState hasFilters={kinds.length < FOCUS_KINDS.length} />}
+      {current ? (
+        <FocusCard item={current} />
+      ) : search ? null : (
+        <EmptyState hasFilters={kinds.length < FOCUS_KINDS.length} />
+      )}
 
       {current && rest.length > 0 ? (
         <div className="flex justify-end">
           <Link
-            href={`/focus?after=${encodeURIComponent(current.key)}`}
+            href={`/focus?after=${encodeURIComponent(current.key)}${qs}`}
             className="text-[12.5px] text-ink-faint underline-offset-2 hover:text-ink hover:underline"
           >
             Not feeling this one? Show me another →
@@ -132,7 +152,7 @@ export default async function FocusPage({
           <ol className="mt-3 divide-y divide-line">
             {rest.slice(0, 5).map((item) => (
               <li key={item.key} className="flex items-baseline justify-between gap-3 py-2 text-sm">
-                <Link href={`/focus?item=${encodeURIComponent(item.key)}`} className="text-ink hover:underline">
+                <Link href={`/focus?item=${encodeURIComponent(item.key)}${qs}`} className="text-ink hover:underline">
                   {item.title}
                 </Link>
                 <span className="shrink-0 font-mono text-[11px] text-ink-faint">
@@ -182,6 +202,29 @@ export default async function FocusPage({
       </details>
     </div>
   );
+}
+
+function focusMatches(item: FocusItem, query: string): boolean {
+  const hay = [
+    item.title,
+    item.organisation,
+    item.kind,
+    FOCUS_KIND_SINGULAR[item.kind],
+    TYPE_LABEL[item.type],
+    item.summary,
+    item.deadlineNote,
+    item.step.verb,
+    item.step.detail,
+    ...item.reasons,
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+  return query
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean)
+    .every((word) => hay.includes(word));
 }
 
 function FocusCard({ item }: { item: FocusItem }) {

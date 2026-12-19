@@ -10,12 +10,14 @@ const SCOPES: Record<string, { path: string; noun: string }> = {
   jobs: { path: "/jobs", noun: "jobs" },
   apply: { path: "/apply", noun: "applications" },
   events: { path: "/events", noun: "events" },
+  focus: { path: "/focus", noun: "focus" },
+  settings: { path: "/settings", noun: "settings" },
 };
 
 /**
- * Header search, scoped to the tab you are on: Projects, Jobs, Apply and
- * Events each search their own items. Anywhere else (Focus, Settings) it
- * searches Research.
+ * Header search, scoped to the tab you are on: Focus, Projects, Jobs, Apply,
+ * Events and Settings each search their own page. Anywhere else (Notifications,
+ * Welcome) it searches Research. There is no search across the whole app.
  */
 export function SearchField() {
   const router = useRouter();
@@ -24,6 +26,12 @@ export function SearchField() {
   const scope = SCOPES[pathname.split("/")[1] ?? ""] ?? SCOPES.research;
   const inputRef = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState(params.get("q") ?? "");
+
+  // Follow the address: a new tab or a cleared search resets the box.
+  const urlQuery = params.get("q") ?? "";
+  useEffect(() => {
+    setValue(urlQuery);
+  }, [urlQuery, pathname]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {

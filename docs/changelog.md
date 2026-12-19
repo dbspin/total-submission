@@ -8,6 +8,24 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-19 · Header search works on Focus and Settings
+
+**Why.** On Focus and Settings the header search silently searched Research, which was confusing.
+
+**Changed.**
+- Placeholder now reads "Search focus" / "Search settings". ⌘K unchanged; still no search across the whole app.
+- Focus: `?q=` filters the queue by title, organisation, kind, notes, step and reasons. Matches are shown with the
+  usual one-at-a-time card, "show me another" and the peek list, which keep the search. A banner shows the count and
+  "Clear search".
+- Settings: `SettingsFilter` hides every section (and empty group) that doesn't contain all the words, reading the
+  rendered page including tooltips, so My places, Updates, Appearance, Money and dates, Sync, Backups and Sample data
+  and any future section are covered. Matching sections open their collapsed parts.
+- Search box resets when you change tab. Help updated.
+
+**Verified.** Typecheck; in a browser at localhost, both looks and dark.
+
+---
+
 ## 2026-12-19 · Events open in the app
 
 **Why.** An event's title opened the listing's site in your browser, unlike jobs and schemes, which open a page
