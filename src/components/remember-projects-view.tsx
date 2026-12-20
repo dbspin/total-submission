@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-export const PROJECTS_VIEW_COOKIE = "ts-projects-view";
+import { PROJECTS_VIEW_COOKIE } from "@/lib/projects-view";
 
 // Keeps the kind-of-work filter and the cards/list choice, so coming back to
 // Projects from inside a project shows the same view.
