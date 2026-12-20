@@ -8,6 +8,14 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-20 · Research: closed calls move to a Past tab
+
+**Changed.** Deadlines now lists only calls still open, soonest first. Closed calls and ones whose
+deadline has passed sit in a new Past tab beside Binned, most recent first. Binned is unchanged.
+**Verified.** `npm run typecheck`.
+
+---
+
 ## 2026-12-20 · Research search replaces the page, like Jobs
 
 **Changed.** Searching in Research now shows only the results (matching calls, then matching sources)

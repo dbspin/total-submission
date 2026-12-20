@@ -8,7 +8,9 @@ import {
   isNotNull,
   isNull,
   like,
+  lt,
   ne,
+  not,
   notInArray,
   or,
   sql,
@@ -229,6 +231,8 @@ export function listOpportunities(options: {
   kind?: OpportunityKind;
   /** Leave out rows whose call has closed. */
   hideClosed?: boolean;
+  /** "only": calls already closed or past their deadline; "hide": everything still live. */
+  past?: "only" | "hide";
   /** Art forms and countries to keep; defaults to the person's profile. */
   scope?: Scope;
 } = {}): OpportunityWithSource[] {
@@ -237,13 +241,21 @@ export function listOpportunities(options: {
   if ((options.status ?? "all") === "open") clauses.push(eq(opportunities.status, "open"));
   if (options.kind) clauses.push(eq(opportunities.kind, options.kind));
   if (options.hideClosed) clauses.push(ne(opportunities.status, "closed"));
+  const isPast = or(eq(opportunities.status, "closed"), lt(opportunities.closesAt, new Date()));
+  if (options.past === "only" && isPast) clauses.push(isPast);
+  if (options.past === "hide" && isPast) clauses.push(not(isPast));
 
   const rows = getDb()
     .select(opportunitySelection)
     .from(opportunities)
     .leftJoin(sources, eq(opportunities.sourceId, sources.id))
     .where(and(...clauses))
-    .orderBy(sql`${opportunities.closesAt} is null`, opportunities.closesAt, opportunities.title)
+    .orderBy(
+      ...(options.past === "only"
+        ? [sql`${opportunities.closesAt} is null`, desc(opportunities.closesAt)]
+        : [sql`${opportunities.closesAt} is null`, opportunities.closesAt]),
+      opportunities.title,
+    )
     .all();
 
   return scopeOpportunities(shape(rows), options.scope).slice(0, options.limit ?? 200);

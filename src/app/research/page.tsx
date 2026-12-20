@@ -60,6 +60,7 @@ export default async function ResearchPage({
     kind?: string;
     view?: string;
     binned?: string;
+    past?: string;
     capture_error?: string;
     add_error?: string;
     all?: string;
@@ -75,6 +76,7 @@ export default async function ResearchPage({
   const view =
     params.view === "sources" ? "sources" : params.view === "training" ? "training" : "deadlines";
   const binnedView = params.binned === "1";
+  const pastView = !binnedView && params.past === "1";
   const captureError = params.capture_error ?? null;
   const addError = params.add_error ?? null;
 
@@ -94,9 +96,10 @@ export default async function ResearchPage({
   const radar = upcomingDeadlines(6, new Date(), scope);
   const counts = sourceCounts(scope);
   const totalSources = counts.reduce((sum, row) => sum + row.total, 0);
-  const datedCount = listOpportunities({ withDeadlinesOnly: true, limit: 500, scope }).length;
+  const datedCount = listOpportunities({ withDeadlinesOnly: true, past: "hide", limit: 500, scope }).length;
+  const pastCount = listOpportunities({ withDeadlinesOnly: true, past: "only", limit: 500, scope }).length;
   const allDatedCount = narrowed
-    ? listOpportunities({ withDeadlinesOnly: true, limit: 500, scope: EVERYTHING }).length
+    ? listOpportunities({ withDeadlinesOnly: true, past: "hide", limit: 500, scope: EVERYTHING }).length
     : datedCount;
 
   const trainingCount = listOpportunities({ kind: "training", hideClosed: true, limit: 500, scope }).length;
@@ -105,7 +108,13 @@ export default async function ResearchPage({
   const opportunities = q
     ? searchOpportunities(q)
     : view === "deadlines"
-      ? listOpportunities({ withDeadlinesOnly: true, limit: 200, binnedOnly: binnedView, scope })
+      ? listOpportunities({
+          withDeadlinesOnly: true,
+          limit: 200,
+          binnedOnly: binnedView,
+          past: binnedView ? undefined : pastView ? "only" : "hide",
+          scope,
+        })
       : view === "training"
         ? listOpportunities({ kind: "training", hideClosed: true, limit: 200, scope })
         : [];
@@ -119,6 +128,7 @@ export default async function ResearchPage({
     view?: string;
     kind?: string;
     binned?: string | null;
+    past?: string | null;
     all?: boolean;
     place?: string | null;
   }) => {
@@ -133,6 +143,8 @@ export default async function ResearchPage({
     if (nextKind !== "all") search.set("kind", nextKind);
     const nextBinned = next.binned === undefined ? (binnedView ? "1" : null) : next.binned;
     if ((next.view ?? view) === "deadlines" && nextBinned === "1") search.set("binned", "1");
+    const nextPast = next.past === undefined ? (pastView ? "1" : null) : next.past;
+    if ((next.view ?? view) === "deadlines" && nextPast === "1" && nextBinned !== "1") search.set("past", "1");
     const suffix = search.toString();
     return suffix ? `/research?${suffix}` : "/research";
   };
@@ -328,10 +340,19 @@ export default async function ResearchPage({
         <ViewTab data-tip="Every organisation the app follows, connected or manual" href={href({ view: "sources" })} active={view === "sources"}>
           Sources <span className="text-ink-faint">{totalSources}</span>
         </ViewTab>
+        {pastCount > 0 || pastView ? (
+          <ViewTab
+            data-tip={pastView ? "Back to open calls" : "Calls that have closed or whose deadline has passed"}
+            href={href({ view: "deadlines", past: pastView ? null : "1", binned: null })}
+            active={pastView}
+          >
+            Past <span className="text-ink-faint">{pastCount}</span>
+          </ViewTab>
+        ) : null}
         {binnedCount > 0 || binnedView ? (
           <ViewTab
             data-tip={binnedView ? "Back to the full list" : "Calls you binned. Restore any of them from here"}
-            href={href({ binned: binnedView ? null : "1" })}
+            href={href({ view: "deadlines", binned: binnedView ? null : "1", past: null })}
             active={binnedView}
           >
             Binned <span className="text-ink-faint">{binnedCount}</span>
