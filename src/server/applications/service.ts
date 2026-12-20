@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { and, asc, eq } from "drizzle-orm";
 
 import { countWords } from "@/lib/utils";
-import { getDb } from "../db";
+import { getDb, getSqlite } from "../db";
 import {
   applicationRequirements,
   applications,
@@ -12,6 +12,8 @@ import {
   submissionSnapshots,
 } from "../db/schema";
 import { getJob, getOpportunity } from "../queries";
+import { deleteFile, listFiles } from "../projects/service";
+import { spaceForApplication, stopSharing } from "../shared/space";
 import { templateForJob, templateForOpportunity } from "./templates";
 
 export type SnapshotManifest = {
@@ -228,4 +230,44 @@ export function createApplicationFromOpportunity(opportunityId: string): string 
     templateKey: templateForOpportunity(opportunity.sourceId),
     nextActionAt: opportunity.closesAt,
   });
+}
+
+export type ApplicationDeletionImpact = { checklist: number; snapshots: number; files: number; shared: "own" | "project" | null };
+
+/** What deleting an application removes, so the dialog can say so. */
+export function applicationDeletionImpact(id: string): ApplicationDeletionImpact {
+  const db = getDb();
+  return {
+    checklist: db.select().from(applicationRequirements).where(eq(applicationRequirements.applicationId, id)).all().length,
+    snapshots: db.select().from(submissionSnapshots).where(eq(submissionSnapshots.applicationId, id)).all().length,
+    files: listFiles("application", id).length,
+    shared: spaceForApplication(id)
+      ? "own"
+      : (() => {
+          const projectId = db.select({ p: applications.projectId }).from(applications).where(eq(applications.id, id)).get()?.p;
+          return projectId && spaceForApplication(projectId) ? "project" : null;
+        })(),
+  };
+}
+
+/**
+ * Deletes an application with its checklist, snapshots and attached files. The
+ * funding call or job it came from is untouched. A shared application stops
+ * being shared on this Mac; the other people keep their copy.
+ */
+export function deleteApplication(id: string): boolean {
+  const db = getDb();
+  if (!db.select({ id: applications.id }).from(applications).where(eq(applications.id, id)).get()) return false;
+  for (const file of listFiles("application", id)) deleteFile(file.id);
+  stopSharing(id);
+  // A clash held on it (or its checklist) has nothing left to settle.
+  getSqlite()
+    .prepare(
+      `DELETE FROM shared_conflicts WHERE (table_name = 'applications' AND row_id = ?)
+          OR (table_name = 'application_requirements'
+              AND row_id IN (SELECT id FROM application_requirements WHERE application_id = ?))`,
+    )
+    .run(id, id);
+  db.delete(applications).where(eq(applications.id, id)).run(); // checklist and snapshots cascade
+  return true;
 }

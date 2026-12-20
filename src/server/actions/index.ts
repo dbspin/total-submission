@@ -32,6 +32,7 @@ export {
 export {
   refreshEventsAction,
   saveEventSettingsAction,
+  setEventDismissedAction,
   toggleEventStarAction,
 } from "./events";
 export {
@@ -45,6 +46,7 @@ export {
   saveAnswerAction,
   deleteAnswerAction,
   insertAnswerAction,
+  deleteApplicationAction,
 } from "./applications";
 export {
   createProjectAction,
@@ -119,6 +121,8 @@ export {
 } from "./shared";
 export {
   markActivitySeenAction,
+  removeActivityEntryAction,
+  clearActivityAction,
   restoreChangeAction,
   syncSharedAllAction,
   saveActivityNameAction,

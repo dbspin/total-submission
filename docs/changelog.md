@@ -8,6 +8,45 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-20 · Events: dismiss button; IFI, Light House and Yorck films
+
+**Added.** A small × beside each event hides it on this computer. A dismissed event stays gone when its
+listing is read again, drops out of the city counts and Focus, and loses its star. Filters → Dismissed
+(shown once something is dismissed) lists them, each with an undo arrow to restore it. New column
+`events.dismissed` (migration 0012, default false); scraped events never sync, so a dismissal stays on
+this Mac.
+
+Three film listings: the Irish Film Institute (its What's On pages for the next 14 days), the Light House
+Cinema (new releases and coming soon) in Dublin, and the Yorck Kinogruppe (new releases from the JSON the
+films page embeds) in Berlin. Each film is one row: first to last showing, or the release date at Yorck.
+A film listed on several pages is now folded into one row (earliest start, latest end) for every listing.
+
+**Terms, checked 2026-12-20.** All three robots.txt files allow ordinary reading (the app still checks on
+every page). The IFI's terms allow personal viewing and downloading and bar commercial use; its
+robots.txt also reserves AI training (`ai-train=no`), which this app never does. Light House publishes no
+site terms we could find. Yorck's terms cover ticket sales, not reading the programme. None forbids
+automated reading, so they are read, not link-only. To stay on the safe side only the title, dates, times
+and link are stored, never synopses, notes or posters.
+
+**Verified.** Live dry runs on the Mac against all three sites (`npm run events:dry`). Parser fixtures in
+`events:check`; new `npm run smoke:events-dismiss` (fold, dismiss, survive a re-read, restore). Typecheck.
+
+---
+
+## 2026-12-20 · Delete applications; clear the Activity list
+
+**Added.** A bin on each application card in Apply, on the application's own page and on its row in
+Activity. It asks first and says what goes with it (checklist, snapshots, attached files); the funding call
+or job stays, and a shared application stops being shared on this Mac. In Activity, a × on each change line
+and a Clear button empty the history list only, never the items. Nothing is renamed or migrated: the delete
+leaves the usual sync tombstone, so a synced Mac removes it too.
+
+The dialog also says when an application is shared through its project (the deletion then reaches the others
+at the next sync), and an open clash on a deleted application is dropped.
+
+**Verified.** `scripts/applications-smoke.ts` deletes an application and checks nothing is left behind.
+New `npm run smoke:delete-application` (cascade, tombstones, sample rows never travel, clash cleanup, sharing
+impact). Typecheck.
 ## 2026-12-20 · Direct sync between two apps: the connection (not wired up yet)
 
 **Added.** `server/shared/peer.ts`: two copies of the app find each other on the public Hyperswarm network

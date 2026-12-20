@@ -4,7 +4,9 @@ import { getFormatPrefs } from "@/server/format";
 import { ArrowUpRight } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { setApplicationStatusAction } from "@/server/actions";
+import { DeleteApplicationButton } from "@/components/delete-application-button";
+import { deleteApplicationAction, setApplicationStatusAction } from "@/server/actions";
+import { applicationDeletionImpact } from "@/server/applications/service";
 import { applicationAnalytics, listApplications, type ApplicationRow } from "@/server/queries";
 
 export const dynamic = "force-dynamic";
@@ -205,7 +207,8 @@ function ApplicationCard({ application }: { application: ApplicationRow }) {
         ) : null}
       </Link>
 
-      <form action={setApplicationStatusAction} className="mt-2 flex items-center gap-1">
+      <div className="mt-2 flex items-center gap-1">
+      <form action={setApplicationStatusAction} className="flex min-w-0 flex-1 items-center gap-1">
         <input type="hidden" name="id" value={application.id} />
         <select
           name="status"
@@ -227,6 +230,13 @@ function ApplicationCard({ application }: { application: ApplicationRow }) {
           Move
         </button>
       </form>
+      <DeleteApplicationButton
+        id={application.id}
+        title={application.title}
+        impact={applicationDeletionImpact(application.id)}
+        action={deleteApplicationAction}
+      />
+      </div>
     </div>
   );
 }

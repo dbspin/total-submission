@@ -1,0 +1,1 @@
+ALTER TABLE `events` ADD `dismissed` integer DEFAULT false NOT NULL;
