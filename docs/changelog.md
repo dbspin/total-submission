@@ -16,8 +16,12 @@ or job stays, and a shared application stops being shared on this Mac. In Activi
 and a Clear button empty the history list only, never the items. Nothing is renamed or migrated: the delete
 leaves the usual sync tombstone, so a synced Mac removes it too.
 
+The dialog also says when an application is shared through its project (the deletion then reaches the others
+at the next sync), and an open clash on a deleted application is dropped.
+
 **Verified.** `scripts/applications-smoke.ts` deletes an application and checks nothing is left behind.
-Typecheck.
+New `npm run smoke:delete-application` (cascade, tombstones, sample rows never travel, clash cleanup, sharing
+impact). Typecheck.
 
 ---
 

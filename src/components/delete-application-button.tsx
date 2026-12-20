@@ -5,7 +5,7 @@ import { useRef } from "react";
 
 import { cn } from "@/lib/utils";
 
-export type ApplicationImpact = { checklist: number; snapshots: number; files: number; shared: boolean };
+export type ApplicationImpact = { checklist: number; snapshots: number; files: number; shared: "own" | "project" | null };
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -68,9 +68,13 @@ export function DeleteApplicationButton({
               : "This permanently removes the application."}{" "}
             The funding call or job it came from stays in Research or Jobs.
           </p>
-          {impact.shared ? (
+          {impact.shared === "own" ? (
             <p className="mt-2 text-[12.5px] leading-relaxed text-ink-soft">
               It is shared. Sharing stops on this Mac; the other people keep their copy.
+            </p>
+          ) : impact.shared === "project" ? (
+            <p className="mt-2 text-[12.5px] leading-relaxed text-ink-soft">
+              It is shared through its project, so the deletion reaches the other people on their next sync.
             </p>
           ) : null}
           <p className="mt-2 text-[12.5px] leading-relaxed text-ink-soft">It cannot be undone.</p>
