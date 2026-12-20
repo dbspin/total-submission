@@ -8,6 +8,16 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-20 · “Dormant” is now “Ready to Submit”
+
+**Changed.**
+- The project status shown as Dormant is now **Ready to Submit**, listed before Out on submission. The
+  stored value is still `dormant`, so there is no migration, and older copies, sync and shared project
+  files read it as before. A project that was Dormant now shows as Ready to Submit.
+- Project cards and the project page heading use the same status names as the menu.
+
+**Verified.** Typecheck, production build and the project smoke tests.
+
 ## 2026-12-20 · Header buttons no longer cut off
 
 **Why.** In the Mac app's 1280px window the Notifications and Settings buttons ran off the right edge.
