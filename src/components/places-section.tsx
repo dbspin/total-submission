@@ -223,7 +223,7 @@ export function PlacesSection({ params }: { params: { places?: string } }) {
                 <AutoSaveForm action={updatePlaceAction} className="grid content-start gap-1.5">
                   <input type="hidden" name="place" value={place.id} />
                   <label className={labelClass}>Time zone (for event times)</label>
-                  <input type="text" name="timeZone" list="zones" defaultValue={place.timeZone ?? ""} data-server={place.timeZone ?? ""} data-commit="blur" placeholder="e.g. Europe/Lisbon" aria-label="Time zone" className={inputClass} />
+                  <input spellCheck={false} autoCorrect="off" autoCapitalize="off" type="text" name="timeZone" list="zones" defaultValue={place.timeZone ?? ""} data-server={place.timeZone ?? ""} data-commit="blur" placeholder="e.g. Europe/Lisbon" aria-label="Time zone" className={inputClass} />
                   <label className={labelClass}>Only keep feed items mentioning</label>
                   <input
                     type="text"
@@ -264,7 +264,7 @@ export function PlacesSection({ params }: { params: { places?: string } }) {
                 </option>
               ))}
           </select>
-          <input name="timeZone" list="zones" className={inputClass} placeholder="Time zone (optional), e.g. Europe/Lisbon" aria-label="Time zone" />
+          <input spellCheck={false} autoCorrect="off" autoCapitalize="off" name="timeZone" list="zones" className={inputClass} placeholder="Time zone (optional), e.g. Europe/Lisbon" aria-label="Time zone" />
           <input name="searchWords" className={inputClass} placeholder="Only keep feed items mentioning… (optional)" aria-label="Search words" />
           <p className="pt-1 text-[11.5px] text-ink-faint">A first link, if you have one (more can be added after):</p>
           <LinkForm />

@@ -91,7 +91,7 @@ export function DocumentsSection({ params }: { params: { import?: string } }) {
       </form>
 
       <form action={fetchFilmFreewayDetailsAction} className="mt-3 flex flex-wrap items-center gap-2">
-        <input
+        <input spellCheck={false} autoCorrect="off" autoCapitalize="off"
           type="text"
           name="profile"
           required

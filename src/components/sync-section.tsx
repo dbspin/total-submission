@@ -63,7 +63,7 @@ export function SyncSection({ params }: { params: { sync_error?: string } }) {
           <label htmlFor="sync_folder" className={labelClass}>
             Shared folder
           </label>
-          <input
+          <input spellCheck={false} autoCorrect="off" autoCapitalize="off"
             id="sync_folder"
             name="folder"
             type="text"
