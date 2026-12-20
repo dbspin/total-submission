@@ -5,6 +5,7 @@ import {
   readdirSync,
   statSync,
 } from "node:fs";
+import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
@@ -205,6 +206,67 @@ export function suggestedSharedFolder(title: string): string {
   return path.join(path.dirname(suggestedSyncFolder()), "Total Submission Shared", safe);
 }
 
+/**
+ * Where a project is shared from when the person just clicks Share: iCloud
+ * Drive if this Mac has it, else Dropbox, else nothing (they choose a folder).
+ * The folder is new and named after the project; a name already taken by another
+ * project's folder gets a number.
+ */
+export function shareProvider(): { name: "iCloud Drive" | "Dropbox"; root: string } | null {
+  const icloud = path.dirname(suggestedSyncFolder());
+  if (existsSync(icloud)) return { name: "iCloud Drive", root: icloud };
+  const dropbox = path.join(os.homedir(), "Dropbox");
+  if (existsSync(dropbox)) return { name: "Dropbox", root: dropbox };
+  return null;
+}
+
+export function defaultShareFolder(title: string): string | null {
+  const provider = shareProvider();
+  if (!provider) return null;
+  const safe = title.replace(/[\\/:*?"<>|]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60) || "Shared project";
+  const base = path.join(provider.root, "Total Submission Shared");
+  for (let n = 1; n < 100; n += 1) {
+    const candidate = path.join(base, n === 1 ? safe : `${safe} ${n}`);
+    try {
+      if (!existsSync(candidate) || readdirSync(candidate).every((entry) => entry.startsWith("."))) return candidate;
+    } catch {
+      // unreadable: try the next name
+    }
+  }
+  return path.join(base, `${safe} ${Date.now()}`);
+}
+
+/** Shows a folder in Finder. Best effort; does nothing off a Mac. */
+export function revealFolder(folder: string): void {
+  if (process.platform !== "darwin" || !existsSync(folder)) return;
+  execFile("open", [folder], () => undefined);
+}
+
+/** The message to send the other person, in plain words. */
+export function invitationText(name: string, mine: string): string {
+  return [
+    `Hi, I've shared "${name}" with you in Total Submission${mine ? ` (from ${mine})` : ""}.`,
+    ``,
+    `1. Accept the folder invitation that arrives with this message (iCloud Drive or Dropbox). It appears on your Mac in a minute or two.`,
+    `2. Open Total Submission and go to Projects. A banner says "${name}" is waiting; click Join.`,
+    ``,
+    `After that, changes go back and forth by themselves. If we both change the same thing, the app asks which to keep.`,
+  ].join("\n");
+}
+
+let inviteCache: { at: number; found: Array<{ folder: string; name: string }> } | null = null;
+
+/** Shared folders already on this Mac that this copy hasn't joined. Looked for at most every 20 seconds. */
+export function pendingInvites(): Array<{ folder: string; name: string }> {
+  if (inviteCache && Date.now() - inviteCache.at < 20_000) {
+    const joined = new Set(listSpaces().map((space) => space.folder));
+    return inviteCache.found.filter((item) => !joined.has(item.folder));
+  }
+  const found = findSpaceFolders();
+  inviteCache = { at: Date.now(), found };
+  return found;
+}
+
 /** Folders on this Mac that already hold a shared project, so a pasted web link can be matched to its folder. */
 export function findSpaceFolders(): Array<{ folder: string; name: string }> {
   const roots = [
@@ -260,7 +322,13 @@ export function startSharing(projectId: string, rawFolder: string, kind: SpaceKi
   if (project.id.startsWith("sample-")) return { ok: false, message: `Sample ${noun}s can't be shared.` };
   if (spaceForProject(projectId)) return { ok: false, message: `This ${noun} is already shared.` };
 
-  const parsed = parseJoinInput(rawFolder);
+  let chosen = rawFolder;
+  if (!chosen.trim()) {
+    const auto = defaultShareFolder(project.title);
+    if (!auto) return { ok: false, message: "Neither iCloud Drive nor Dropbox was found on this Mac. Choose a folder that one of them keeps in step." };
+    chosen = auto;
+  }
+  const parsed = parseJoinInput(chosen);
   if (parsed.kind === "bad") return { ok: false, message: parsed.reason };
   if (parsed.kind === "link") return { ok: false, message: "Choose a folder on this Mac. You share it with the other person afterwards." };
   const folder = parsed.path;
@@ -295,7 +363,9 @@ export function startSharing(projectId: string, rawFolder: string, kind: SpaceKi
   const created = spaceForProject(projectId)!;
   const result = syncSpace(created.id);
   logEvent(created.id, "started", project.title, { member: "You", mine: true });
-  return { ok: result.ok, message: result.ok ? `Sharing started. Now share the folder with the other person.` : result.message, projectId, kind };
+  inviteCache = null;
+  revealFolder(folder);
+  return { ok: result.ok, message: result.ok ? `Sharing started. Last step: send the invitation (below).` : result.message, projectId, kind };
 }
 
 export type JoinResult = ActionResult & { link?: string; folders?: Array<{ folder: string; name: string }> };
@@ -366,6 +436,7 @@ export function joinSpace(raw: string): JoinResult {
         : result.message,
     };
   }
+  inviteCache = null;
   logEvent(info.id, "joined", info.name ?? path.basename(folder), { member: "You", mine: true });
   return { ok: true, message: `Joined "${info.name ?? "the project"}".`, projectId: info.projectId, kind };
 }

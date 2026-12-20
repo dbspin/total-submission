@@ -8,6 +8,23 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-20 · Sharing in one click
+
+**Changed.** Sharing a project or application is now one button, Share with someone. The app makes the
+folder itself in iCloud Drive (Dropbox if there is no iCloud Drive), opens it in Finder, and writes the
+note to send ("accept the folder, open the app, click Join") with a Copy button. The folder picker is
+only asked for when neither is found, or under Use a different folder. On the other Mac, accepting the
+invitation is the only manual step: Projects and Settings look for shared folders that have arrived and show
+"… was shared with you" with a Join button. Pasting a location or link is still there, folded away.
+
+**Limits.** iCloud Drive and Dropbox only invite someone from Finder (right-click, Share), with your own
+account, so that one step stays manual. The app can't read a web link, so it finds the folder on disk
+once it has been accepted.
+
+**Verified.** Typecheck, `npm run check`, `smoke:shared`, and a pass through the running app.
+
+---
+
 ## 2026-12-20 · Deadline radar hides calls you have already submitted
 
 **Changed.** A call disappears from the Deadline radar once you have an application for it marked
