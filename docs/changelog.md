@@ -19,6 +19,14 @@ same filter and layout are still selected. Choosing All or Cards is remembered t
 
 ---
 
+## 2026-12-20 · Research: closed calls move to a Past tab
+
+**Changed.** Deadlines now lists only calls still open, soonest first. Closed calls and ones whose
+deadline has passed sit in a new Past tab beside Binned, most recent first. Binned is unchanged.
+**Verified.** `npm run typecheck`.
+
+---
+
 ## 2026-12-20 · Activity: a 7th tab for everything going out, with who changed what
 
 **Added.** A seventh tab, Activity (⌘7, lime), beside Events. One list of every application and every
