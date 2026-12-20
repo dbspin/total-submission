@@ -14,7 +14,9 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 under a "Results for …" bar with a Clear search link. The radar, places, tabs, notes and the add boxes
 are hidden until the search is cleared. Search still looks everywhere, ignoring the profile filter.
 **Verified.** `npm run typecheck`; looked at `/research?q=…` with sample data.
-=======
+
+---
+
 ## 2026-12-20 · Shared projects (phase 1): work on one project with someone else
 
 **Added.** A project, or a single application not under any project, can be shared through its own folder in iCloud Drive or Dropbox, so two people
@@ -43,7 +45,6 @@ between Macs can matter when two people edit within seconds of each other.
 **Verified.** `npm run smoke:shared` (two throwaway data folders and one shared folder: join, the
 other project staying private, quiet merges, a held clash on both sides, a choice both ways, a deletion,
 a web link, stopping). Typecheck.
->>>>>>> origin/master
 
 ---
 
