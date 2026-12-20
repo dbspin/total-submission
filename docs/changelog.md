@@ -8,6 +8,25 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-20 · Direct sync between two apps: the connection (not wired up yet)
+
+**Added.** `server/shared/peer.ts`: two copies of the app find each other on the public Hyperswarm network
+from a shared secret and exchange update files over an encrypted direct connection, using the update-file
+code for the merge, clashes and Activity. Nothing in the app calls it yet, so nothing you see changes. The
+next change adds the invite code, key pairing, background reconnecting and the Share and Join screens.
+
+**Changed.** New dependency `hyperswarm` (MIT; native parts `udx-native` and `sodium-native`, which ship
+prebuilt files). `next.config.ts` keeps them out of the bundle, and `scripts/build-macos-app.sh` copies the
+prebuilds for the build's own architecture into the app so they can be signed with it.
+
+**Verified.** `npm run peer:check`: two separate processes on throwaway data folders found each other over
+the real network in a few seconds, B joined A's project, and edits made while apart merged on the next
+connection. A built server with the prebuilds copied in loads the module; without them it fails, which is
+why the build step exists. Not yet tried: two different networks, a signed and notarized build, or a
+strict router.
+
+---
+
 ## 2026-12-20 · Share by update file
 
 **Added.** A way to share a project or application with no folder, no account and no server. **Share by

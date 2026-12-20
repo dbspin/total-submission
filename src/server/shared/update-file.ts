@@ -108,7 +108,7 @@ export function buildUpdate(spaceId: string): BuiltUpdate {
   };
 }
 
-export type AcceptResult = ActionResult & { href?: string; joined?: boolean };
+export type AcceptResult = ActionResult & { href?: string; joined?: boolean; spaceId?: string };
 
 function parseUpdate(bytes: Buffer): UpdateBundle | string {
   if (bytes.length === 0) return "That file is empty.";
@@ -139,7 +139,11 @@ function parseUpdate(bytes: Buffer): UpdateBundle | string {
 export function acceptUpdate(bytes: Buffer): AcceptResult {
   const parsed = parseUpdate(bytes);
   if (typeof parsed === "string") return { ok: false, message: parsed };
-  const bundle = parsed;
+  const result = acceptBundle(parsed);
+  return result.ok ? { ...result, spaceId: parsed.space.id } : result;
+}
+
+function acceptBundle(bundle: UpdateBundle): AcceptResult {
   const me = deviceIdentity();
   if (bundle.from.id === me.id) return { ok: false, message: "That update was made on this Mac." };
 
