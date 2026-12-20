@@ -5,6 +5,7 @@ import { ArrowLeft, Camera, Trash2 } from "lucide-react";
 import { CheckHelp, DraftHelp } from "@/components/ai-apply";
 import { AnswerField } from "@/components/answer-field";
 import { FilePanel } from "@/components/file-panel";
+import { SharedProjectPanel } from "@/components/shared-project-panel";
 import { OriginalPreview } from "@/components/original-preview";
 import { cn } from "@/lib/utils";
 import { formatDate } from "@/server/format";
@@ -40,8 +41,15 @@ const REQUIREMENT_STATUSES = [
   { value: "not_applicable", label: "Not needed" },
 ];
 
-export default async function ApplicationPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ApplicationPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ shared?: string }>;
+}) {
   const { id } = await params;
+  const { shared } = await searchParams;
   const detail = getApplication(id);
   if (!detail) notFound();
 
@@ -267,6 +275,8 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
 
         <aside className="space-y-4">
           {ai ? <CheckHelp to={ai} applicationId={application.id} /> : null}
+
+          <SharedProjectPanel projectId={application.id} title={application.title} message={shared} kind="application" />
 
           <section className="card p-4">
             <div className="flex items-center justify-between gap-2">

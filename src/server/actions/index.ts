@@ -97,3 +97,10 @@ export {
   loadSampleDataAction,
   clearSampleDataAction,
 } from "./profile";
+export {
+  startSharingAction,
+  joinSharedProjectAction,
+  syncSharedNowAction,
+  stopSharingAction,
+  resolveSharedConflictAction,
+} from "./shared";

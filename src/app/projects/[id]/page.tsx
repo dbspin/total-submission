@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowUpRight, Link2, X } from "lucide-react";
 import { AutoFileInput } from "@/components/auto-file-input";
 import { DeleteProjectButton } from "@/components/delete-project-button";
 import { FilePanel } from "@/components/file-panel";
+import { SharedProjectPanel } from "@/components/shared-project-panel";
 import { ProjectTypeFields } from "@/components/project-type-fields";
 import { cn } from "@/lib/utils";
 import { formatDate } from "@/server/format";
@@ -97,11 +98,11 @@ export default async function ProjectPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ fetched?: string }>;
+  searchParams: Promise<{ fetched?: string; shared?: string }>;
 }) {
   const fmt = getFormatPrefs();
   const { id } = await params;
-  const { fetched } = await searchParams;
+  const { fetched, shared } = await searchParams;
   const project = getProject(id);
   if (!project) notFound();
 
@@ -474,6 +475,8 @@ export default async function ProjectPage({
               </ul>
             </section>
           ) : null}
+
+          <SharedProjectPanel projectId={project.id} title={project.title} message={shared} />
 
           <section className="card p-4">
             <h2 className="font-serif text-sm font-semibold text-ink">Suggestions</h2>

@@ -53,7 +53,7 @@ export const SYNC_VERSION = 2;
 /** Largest attached file the sync folder will carry (bigger ones stay on their own Mac). */
 const MAX_BLOB_BYTES = 200 * 1024 * 1024;
 
-type Row = Record<string, unknown>;
+export type Row = Record<string, unknown>;
 
 export type SyncSnapshot = {
   format: typeof SYNC_FORMAT;
@@ -259,7 +259,7 @@ const NATURAL_KEY: Record<SyncedTable, (row: Row) => string> = {
   files: (row) => [row.owner_type, row.owner_id, norm(row.title), row.sha256 ?? ""].join("|"),
 };
 
-function columnsOf(table: string): Set<string> {
+export function columnsOf(table: string): Set<string> {
   const rows = getSqlite().prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
   return new Set(rows.map((row) => row.name));
 }
@@ -310,7 +310,18 @@ function insideFilesDir(file: string): boolean {
  * Merges one computer's snapshot into this database, in one transaction.
  * Exported for the smoke test; normal callers use `runSync`.
  */
-export function mergeSnapshot(snapshot: SyncSnapshot): MergeCounts {
+export type MergeOptions = {
+  /**
+   * Shared projects: called when a row exists on both sides and the other side's
+   * copy is about to be considered. Returning true leaves the row alone (a clash
+   * that someone has to decide).
+   */
+  holdBack?: (table: SyncedTable, local: Row, remote: Row) => boolean;
+  /** Shared projects only ever match by id: two unrelated notes with the same title are not one note. */
+  matchByNaturalKey?: boolean;
+};
+
+export function mergeSnapshot(snapshot: SyncSnapshot, options: MergeOptions = {}): MergeCounts {
   const sqlite = getSqlite();
   const counts: MergeCounts = { added: 0, updated: 0, deleted: 0, matched: 0 };
 
@@ -447,7 +458,7 @@ export function mergeSnapshot(snapshot: SyncSnapshot): MergeCounts {
         }
 
         let localId = localIdFor(table, remoteId);
-        if (!localId) {
+        if (!localId && options.matchByNaturalKey !== false) {
           const candidate = naturalIndex.get(NATURAL_KEY[table](row));
           if (candidate && !claimed.has(candidate)) {
             localId = candidate;
@@ -459,6 +470,7 @@ export function mergeSnapshot(snapshot: SyncSnapshot): MergeCounts {
         if (localId) {
           claimed.add(localId);
           const local = sqlite.prepare(`SELECT * FROM ${table} WHERE id = ?`).get(localId) as Row;
+          if (options.holdBack?.(table, local, remote)) continue;
           if (Number(row.updated_at ?? 0) <= Number(local.updated_at ?? 0)) continue;
 
           // An attachment that has not arrived yet must not unlink the one already here.
@@ -560,7 +572,7 @@ export function mergeSnapshot(snapshot: SyncSnapshot): MergeCounts {
 /* ------------------------------------------------------------------ */
 
 /** Asks iCloud to download a file it has evicted; picked up on the next pass. */
-function requestICloudDownload(file: string): void {
+export function requestICloudDownload(file: string): void {
   if (process.platform !== "darwin") return;
   try {
     const child = spawn("brctl", ["download", file], { stdio: "ignore", detached: true });
@@ -571,7 +583,7 @@ function requestICloudDownload(file: string): void {
   }
 }
 
-function writeAtomically(file: string, content: string | Buffer): void {
+export function writeAtomically(file: string, content: string | Buffer): void {
   const tmp = path.join(path.dirname(file), `.${path.basename(file)}.${process.pid}.tmp`);
   writeFileSync(tmp, content);
   renameSync(tmp, file);
@@ -590,7 +602,10 @@ const sha256Of = (bytes: Buffer): string => createHash("sha256").update(bytes).d
  * Named by content, so the same bytes are never written twice and two Macs
  * can never disagree about a name. Existing copies are left alone.
  */
-export function exportFileBytes(folder: string): { copied: number; skipped: number } {
+export function exportFileBytes(
+  folder: string,
+  only?: Set<string>,
+): { copied: number; skipped: number } {
   const dir = path.join(folder, "files");
   let copied = 0;
   let skipped = 0;
@@ -599,6 +614,7 @@ export function exportFileBytes(folder: string): { copied: number; skipped: numb
     .all() as Array<{ sha256: string; storage_path: string }>;
   for (const row of rows) {
     if (!SHA.test(row.sha256)) continue;
+    if (only && !only.has(row.sha256)) continue;
     const target = path.join(dir, row.sha256);
     if (existsSync(target) || existsSync(path.join(dir, `.${row.sha256}.icloud`))) continue;
     try {
