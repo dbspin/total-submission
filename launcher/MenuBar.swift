@@ -961,9 +961,9 @@ final class MainWindow: NSObject, NSWindowDelegate, WKNavigationDelegate, WKUIDe
             _ = add(m, "Back", #selector(MainWindow.goBack(_:)), "[")
             _ = add(m, "Forward", #selector(MainWindow.goForward(_:)), "]")
             m.addItem(.separator())
-            // ⌘1–⌘6 go through /nav/N, which picks the Nth tab that is not hidden
+            // ⌘1–⌘7 go through /nav/N, which picks the Nth tab that is not hidden
             // in Settings → Your profile, so the numbers match the keys on screen.
-            for index in 1...6 {
+            for index in 1...7 {
                 let item = add(m, "Tab \(index)", #selector(MainWindow.goTo(_:)), "\(index)")
                 item.representedObject = "/nav/\(index)"
             }

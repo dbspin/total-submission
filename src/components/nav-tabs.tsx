@@ -12,6 +12,7 @@ const TABS = [
   { href: "/jobs", label: "Jobs", section: "jobs", hint: "Roles on arts and general job boards" },
   { href: "/apply", label: "Apply", section: "apply", hint: "Applications and submission packs" },
   { href: "/events", label: "Events", section: "events", hint: "Things to do in Dublin and Berlin" },
+  { href: "/activity", label: "Activity", section: "activity", hint: "Everything sent, being prepared or shared, and who changed what" },
 ] as const;
 
 /**
