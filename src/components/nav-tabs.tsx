@@ -40,7 +40,7 @@ export function NavTabs({ hidden = [] }: { hidden?: readonly string[] }) {
             aria-current={active ? "page" : undefined}
             data-tip={`${tab.hint} (⌘${index + 1})`}
             className={cn(
-              "group flex h-9 items-center gap-2 rounded-md px-3 font-mono text-[12px] lowercase tracking-wide transition-[transform,box-shadow,background-color,color] duration-75",
+              "group flex h-9 shrink-0 items-center gap-1.5 rounded-md px-2 min-[1400px]:gap-2 min-[1400px]:px-3 font-mono text-[12px] lowercase tracking-wide transition-[transform,box-shadow,background-color,color] duration-75",
               active
                 ? "translate-y-px bg-ink text-paper shadow-none"
                 : "bg-surface text-ink-soft shadow-[0_2px_0_0_var(--color-line-strong)] hover:text-ink active:translate-y-0.5 active:shadow-none",
@@ -55,7 +55,7 @@ export function NavTabs({ hidden = [] }: { hidden?: readonly string[] }) {
                   : "bg-line group-hover:bg-[var(--section-color)]",
               )}
             />
-            <span className={cn("text-[10px]", active ? "text-paper/60" : "text-ink-faint")}>
+            <span className={cn("text-[10px] min-[1180px]:hidden min-[1400px]:inline", active ? "text-paper/60" : "text-ink-faint")}>
               {String(index + 1).padStart(2, "0")}
             </span>
             {tab.label}

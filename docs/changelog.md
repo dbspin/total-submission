@@ -8,6 +8,16 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-20 · Header buttons no longer cut off
+
+**Why.** In the Mac app's 1280px window the Notifications and Settings buttons ran off the right edge.
+
+**Fixed.**
+- The header stays on one row from 1180px: tighter section keys (channel numbers return from 1400px) and a
+  search box that shrinks to fit. Narrower than that, the section keys drop to a second row.
+
+**Verified.** Typecheck and production build; screenshots at 720, 1000, 1180, 1280 and 1440px.
+
 ## 2026-12-20 · Settings restyle, saving as you click, quieter notifications
 
 **Why.** Settings looked unlike the rest of the app, choices were lost unless a Save button further down was

@@ -53,7 +53,7 @@ export function SearchField() {
         const query = value.trim();
         router.push(query ? `${scope.path}?q=${encodeURIComponent(query)}` : scope.path);
       }}
-      className="group relative flex items-center"
+      className="group relative flex w-64 min-w-24 shrink items-center focus-within:w-72"
     >
       <Search
         aria-hidden
@@ -68,7 +68,7 @@ export function SearchField() {
         placeholder={`Search ${scope.noun}`}
         aria-label={`Search ${scope.noun}`}
         data-tip={`Search ${scope.noun} on this tab (⌘K)`}
-        className="h-9 w-56 rounded-md border border-line-strong bg-surface pl-8 pr-14 font-mono text-[12.5px] text-ink placeholder:lowercase placeholder:text-ink-faint focus:w-72 focus:outline-none sm:w-64"
+        className="h-9 w-full min-w-0 rounded-md border border-line-strong bg-surface pl-8 pr-14 font-mono text-[12.5px] text-ink placeholder:lowercase placeholder:text-ink-faint focus:outline-none"
       />
       <kbd className="pointer-events-none absolute right-2 hidden rounded-sm border border-line-strong bg-paper-deep px-1.5 py-0.5 font-mono text-[10px] text-ink-faint sm:block">
         ⌘K
