@@ -7,6 +7,7 @@ import { Plus } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { DeleteProjectButton } from "@/components/delete-project-button";
+import { SharedInvites } from "@/components/shared-invites";
 import { ProjectMarks } from "@/components/project-marks";
 import { RememberProjectsView } from "@/components/remember-projects-view";
 import { PROJECTS_VIEW_COOKIE } from "@/lib/projects-view";
@@ -42,7 +43,7 @@ const fieldClass =
 export default async function ProjectsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ stage?: string; category?: string; view?: string; q?: string }>;
+  searchParams: Promise<{ stage?: string; category?: string; view?: string; q?: string; shared?: string }>;
 }) {
   const fmt = getFormatPrefs();
   const params = await searchParams;
@@ -102,6 +103,7 @@ export default async function ProjectsPage({
 
   return (
     <div className="space-y-8">
+      <SharedInvites message={params.shared} back="/projects" />
       <RememberProjectsView category={category?.key ?? "all"} view={listView ? "list" : "cards"} />
       <header className="max-w-2xl">
         <p className="eyebrow" data-section="projects" />

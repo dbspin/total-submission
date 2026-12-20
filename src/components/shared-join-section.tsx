@@ -2,7 +2,7 @@ import { ExternalLink } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { joinSharedProjectAction } from "@/server/actions";
-import { findSpaceFolders, listSpaces } from "@/server/shared/space";
+import { findSpaceFolders, listSpaces, pendingInvites } from "@/server/shared/space";
 import { buttonClass, inputClass, labelClass, primaryButtonClass } from "@/components/settings-ui";
 
 /**
@@ -12,17 +12,16 @@ import { buttonClass, inputClass, labelClass, primaryButtonClass } from "@/compo
  */
 export function SharedJoinSection({ params }: { params: { shared?: string; shared_link?: string } }) {
   const spaces = listSpaces();
-  // Folders already on this Mac that hold a shared project. Only worth scanning after a web link.
-  const nearby = params.shared_link ? findSpaceFolders() : [];
+  // Folders already on this Mac that hold a shared project: accepting the invitation is the only step before Join.
+  const nearby = params.shared_link ? findSpaceFolders() : pendingInvites();
 
   return (
     <section id="shared" className="card p-5 lg:col-span-2">
       <h2 className="font-serif text-sm font-semibold text-ink">Join a shared project or application</h2>
       <p className="mt-1 max-w-xl text-[11.5px] leading-relaxed text-ink-faint">
-        Work on one project, or one application, with someone else, each in your own copy of the app. They share it
-        from its page; you paste the shared folder&rsquo;s location here (or its web link) and it
-        appears in Projects or Apply. Only that one travels, and the folder is kept in step by iCloud Drive,
-        Dropbox or similar. No server, and your database never leaves this Mac.
+        When someone shares a project or application with you, accept their iCloud Drive or Dropbox invitation. It
+        shows up here, and in Projects, with a Join button. Only that one project travels. No server, and your
+        database never leaves this Mac.
       </p>
 
       {params.shared ? (
@@ -48,7 +47,13 @@ export function SharedJoinSection({ params }: { params: { shared?: string; share
         </div>
       ) : null}
 
-      <form action={joinSharedProjectAction} className="mt-4 flex flex-wrap items-end gap-3">
+      {nearby.length === 0 && !params.shared_link ? (
+        <p className="mt-3 text-[12px] text-ink-faint">Nothing waiting. Once you accept an invitation it appears here within a minute.</p>
+      ) : null}
+
+      <details className="mt-3" open={Boolean(params.shared_link)}>
+      <summary className="cursor-pointer text-[11.5px] text-ink-faint">It isn&rsquo;t showing? Paste the folder or its link</summary>
+      <form action={joinSharedProjectAction} className="mt-3 flex flex-wrap items-end gap-3">
         <div className="min-w-64 flex-[2]">
           <label htmlFor="shared_folder" className={labelClass}>
             Shared folder location, or its link
@@ -72,6 +77,7 @@ export function SharedJoinSection({ params }: { params: { shared?: string; share
           Join
         </button>
       </form>
+      </details>
 
       {nearby.length > 0 ? (
         <ul className="mt-3 space-y-1.5">

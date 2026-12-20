@@ -4,6 +4,7 @@ import { fmtDate } from "@/lib/locale";
 import { getFormatPrefs } from "@/server/format";
 import {
   resolveSharedConflictAction,
+  revealSharedFolderAction,
   startSharingAction,
   stopSharingAction,
   syncSharedNowAction,
@@ -11,10 +12,13 @@ import {
 import {
   lastSpaceResult,
   openConflicts,
+  invitationText,
+  shareProvider,
   spaceForProject,
-  suggestedSharedFolder,
 } from "@/server/shared/space";
+import { deviceIdentity } from "@/server/sync/engine";
 import { cn } from "@/lib/utils";
+import { CopyButton } from "@/components/copy-button";
 import { buttonClass, inputClass, labelClass, primaryButtonClass } from "@/components/settings-ui";
 
 function when(value: string | number): string {
@@ -42,6 +46,8 @@ export function SharedProjectPanel({
   const space = spaceForProject(projectId);
   const result = space ? lastSpaceResult(space.id) : null;
   const conflicts = space ? openConflicts(space.id) : [];
+  const provider = shareProvider();
+  const nobodyYet = space ? !result || result.members.length === 0 : false;
 
   return (
     <section id="shared" className="card p-4">
@@ -57,30 +63,58 @@ export function SharedProjectPanel({
         <>
           <p className="mt-1 text-[11.5px] leading-relaxed text-ink-faint">
             {kind === "application"
-              ? "Work on this application with someone else, whether or not it belongs to a project. Pick a new, empty folder inside iCloud Drive or Dropbox. The application, its checklist, answers and attached files are kept in it; nothing else on this Mac is."
-              : "Work on this project with someone else. Pick a new, empty folder inside iCloud Drive or Dropbox. The project, its submissions, applications with their checklists and answers, notes and attached files are kept in it; nothing else on this Mac is."}{" "}
-            Then share that folder with the other person in Finder and send them the link. They join from Settings.
+              ? "Work on this application with someone else. Its checklist, answers and attached files are shared; nothing else on this Mac is."
+              : "Work on this project with someone else. The project, its submissions, applications with their checklists and answers, notes and attached files are shared; nothing else on this Mac is."}{" "}
+            {provider
+              ? `One click makes a folder for it in ${provider.name} and shows you what to send.`
+              : "Choose a folder that iCloud Drive or Dropbox keeps in step."}
           </p>
           <form action={startSharingAction} className="mt-3 space-y-2">
             <input type="hidden" name="project_id" value={projectId} />
             <input type="hidden" name="kind" value={kind} />
-            <label htmlFor="share_folder" className={labelClass}>
-              Folder
-            </label>
-            <input
-              id="share_folder"
-              name="folder"
-              type="text"
-              spellCheck={false}
-              autoCorrect="off"
-              autoCapitalize="off"
-              defaultValue={suggestedSharedFolder(title)}
-              className={cn(inputClass, "font-mono text-[11.5px]")}
-            />
-            <button type="submit" data-tip="Create the folder and start keeping this project in it" className={primaryButtonClass}>
-              Start sharing
+            {provider ? null : (
+              <>
+                <label htmlFor="share_folder" className={labelClass}>
+                  Folder
+                </label>
+                <input
+                  id="share_folder"
+                  name="folder"
+                  type="text"
+                  spellCheck={false}
+                  autoCorrect="off"
+                  autoCapitalize="off"
+                  placeholder="/Users/you/Dropbox/Shared project"
+                  className={cn(inputClass, "font-mono text-[11.5px]")}
+                />
+              </>
+            )}
+            <button type="submit" data-tip="Make the folder and start sharing" className={primaryButtonClass}>
+              Share with someone
             </button>
           </form>
+          {provider ? (
+            <details className="mt-2 text-[11.5px] text-ink-faint">
+              <summary className="cursor-pointer">Use a different folder</summary>
+              <form action={startSharingAction} className="mt-2 flex gap-2">
+                <input type="hidden" name="project_id" value={projectId} />
+                <input type="hidden" name="kind" value={kind} />
+                <input
+                  name="folder"
+                  type="text"
+                  aria-label="Folder"
+                  spellCheck={false}
+                  autoCorrect="off"
+                  autoCapitalize="off"
+                  placeholder="A new, empty folder inside iCloud Drive or Dropbox"
+                  className={cn(inputClass, "font-mono text-[11.5px]")}
+                />
+                <button type="submit" className={buttonClass}>
+                  Share
+                </button>
+              </form>
+            </details>
+          ) : null}
         </>
       ) : (
         <>
@@ -165,10 +199,42 @@ export function SharedProjectPanel({
               </button>
             </form>
           </div>
-          <p className="mt-2 text-[11px] leading-relaxed text-ink-faint">
-            To add someone, share the folder above with them in Finder (iCloud Drive or Dropbox: Share →
-            Share Folder). They paste its location or link in Settings → Join a shared project.
-          </p>
+          <details open={nobodyYet} className="mt-3 rounded-lg border border-line bg-surface px-3 py-2.5">
+            <summary className="cursor-pointer text-[12.5px] font-medium text-ink">
+              {nobodyYet ? "Next: invite the other person" : "Invite someone else"}
+            </summary>
+            <ol className="mt-2 list-decimal space-y-1 pl-4 text-[12px] leading-relaxed text-ink-soft">
+              <li>
+                Click <strong>Show folder</strong>. In Finder, right-click the folder, choose Share, then Share Folder
+                (iCloud Drive) or Share (Dropbox). Pick Messages or Mail and the person.
+              </li>
+              <li>
+                <strong>Copy the note</strong> below into that message so they know what to do.
+              </li>
+              <li>They accept, open Total Submission, and click Join on the banner in Projects. That is all.</li>
+            </ol>
+            <textarea
+              readOnly
+              rows={7}
+              value={invitationText(title, deviceIdentity().name)}
+              aria-label="Message to send"
+              className={cn(inputClass, "mt-2 text-[12px]")}
+            />
+            <div className="mt-2 flex gap-2">
+              <form action={revealSharedFolderAction}>
+                <input type="hidden" name="project_id" value={projectId} />
+                <input type="hidden" name="kind" value={kind} />
+                <button type="submit" data-tip="Open the folder in Finder so you can share it" className={buttonClass}>
+                  Show folder
+                </button>
+              </form>
+              <CopyButton text={invitationText(title, deviceIdentity().name)} label="Copy the note" />
+            </div>
+            <p className="mt-2 text-[11px] leading-relaxed text-ink-faint">
+              The app can&rsquo;t send the invitation itself: iCloud Drive and Dropbox only let you share a folder from
+              Finder, with your own account.
+            </p>
+          </details>
         </>
       )}
     </section>
