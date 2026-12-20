@@ -211,7 +211,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       },
       {
         term: "Answer bank",
-        text: "Your stored answers: bios, project descriptions, statements. Insert one into a checklist answer instead of writing it again.",
+        text: "Your stored answers: bios, project descriptions, statements. Insert one into a checklist answer instead of writing it again, or open it on the Answer bank page and press Copy. Documents such as your CV can be kept there too: add one on the Answer bank page, or press the bookmark on an attached file, then use Add from answer bank inside any application.",
       },
       {
         term: "Snapshots",

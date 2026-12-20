@@ -1,8 +1,13 @@
-import { Download, Trash2 } from "lucide-react";
+import { BookmarkPlus, Download, Trash2 } from "lucide-react";
 
 import { AutoFileInput } from "@/components/auto-file-input";
 import { cn } from "@/lib/utils";
-import { deleteFileAction, uploadFileAction } from "@/server/actions";
+import {
+  attachBankFileAction,
+  deleteFileAction,
+  keepInBankAction,
+  uploadFileAction,
+} from "@/server/actions";
 import type { FileRecord } from "@/server/db/schema";
 
 const KINDS = [
@@ -10,6 +15,7 @@ const KINDS = [
   { value: "treatment", label: "Treatment" },
   { value: "budget", label: "Budget" },
   { value: "letter", label: "Letter" },
+  { value: "cv", label: "CV" },
   { value: "proof", label: "Proof / certificate" },
   { value: "image", label: "Image" },
   { value: "other", label: "Other" },
@@ -33,11 +39,18 @@ export function FilePanel({
   ownerId,
   files,
   heading = "Files",
+  bankFiles,
+  defaultKind = "other",
+  emptyText = "Nothing attached yet.",
 }: {
-  ownerType: "project" | "application";
+  ownerType: "project" | "application" | "bank";
   ownerId: string;
   files: FileRecord[];
   heading?: string;
+  /** On an application: the answer bank's documents, offered for re-use. */
+  bankFiles?: FileRecord[];
+  defaultKind?: string;
+  emptyText?: string;
 }) {
   return (
     <section className="card p-4">
@@ -51,7 +64,7 @@ export function FilePanel({
         <input type="hidden" name="ownerId" value={ownerId} />
         <select
           name="kind"
-          defaultValue="other"
+          defaultValue={defaultKind}
           aria-label="File kind"
           className="rounded-md border border-line bg-surface px-2 py-1 text-[12px] text-ink focus:border-line-strong focus:outline-none"
         >
@@ -70,8 +83,32 @@ export function FilePanel({
         />
       </form>
 
+      {bankFiles && bankFiles.length > 0 ? (
+        <form action={attachBankFileAction} className="mt-2 flex flex-wrap items-center gap-2">
+          <input type="hidden" name="applicationId" value={ownerId} />
+          <select
+            name="fileId"
+            aria-label="Document from the answer bank"
+            data-tip="A copy of the chosen document is attached here; the bank keeps its own"
+            className="min-w-0 flex-1 rounded-md border border-line bg-surface px-2 py-1 text-[12px] text-ink focus:border-line-strong focus:outline-none"
+          >
+            {bankFiles.map((file) => (
+              <option key={file.id} value={file.id}>
+                {file.title}
+              </option>
+            ))}
+          </select>
+          <button
+            type="submit"
+            className="rounded-md border border-line bg-surface px-2.5 py-1 text-[12px] text-ink-soft transition-colors hover:text-ink"
+          >
+            Add from answer bank
+          </button>
+        </form>
+      ) : null}
+
       {files.length === 0 ? (
-        <p className="mt-3 text-[12px] text-ink-faint">Nothing attached yet.</p>
+        <p className="mt-3 text-[12px] text-ink-faint">{emptyText}</p>
       ) : (
         <ul className="mt-3 space-y-1.5">
           {files.map((file) => (
@@ -91,6 +128,19 @@ export function FilePanel({
                 {file.kind}
                 {file.version > 1 ? ` · v${file.version}` : ""} · {humanSize(file.sizeBytes)}
               </span>
+              {ownerType !== "bank" ? (
+                <form action={keepInBankAction}>
+                  <input type="hidden" name="fileId" value={file.id} />
+                  <button
+                    data-tip="Keep a copy in the answer bank to re-use on other applications"
+                    type="submit"
+                    aria-label={`Keep ${file.title} in the answer bank`}
+                    className="grid size-6 place-items-center rounded text-ink-faint transition-colors hover:bg-surface hover:text-ink"
+                  >
+                    <BookmarkPlus className="size-3.5" />
+                  </button>
+                </form>
+              ) : null}
               <form action={deleteFileAction}>
                 <input type="hidden" name="id" value={file.id} />
                 <input type="hidden" name="ownerType" value={ownerType} />

@@ -18,6 +18,9 @@ import {
   unlinkProjectFromOpportunity,
   updateProject,
   type FileKind,
+  BANK_OWNER_ID,
+  copyFileTo,
+  getFile,
   type FileOwnerType,
 } from "../projects/service";
 import { PROJECT_FORMATS, PROJECT_STAGES } from "../projects/constants";
@@ -91,15 +94,17 @@ const FILE_KINDS = [
   "proof",
   "image",
   "link",
+  "cv",
   "other",
 ] as const;
 
-const FILE_OWNERS = ["project", "application", "opportunity", "note"] as const;
+const FILE_OWNERS = ["project", "application", "opportunity", "note", "bank"] as const;
 
 /** Upload target depends on the owner, so the right page is revalidated. */
 function revalidateOwner(ownerType: string, ownerId: string): void {
   if (ownerType === "project") revalidatePath(`/projects/${ownerId}`);
   if (ownerType === "application") revalidatePath(`/apply/${ownerId}`);
+  if (ownerType === "bank") revalidatePath("/apply/answers");
   revalidatePath("/projects");
   revalidatePath("/apply");
 }
@@ -111,6 +116,7 @@ export async function uploadFileAction(formData: FormData): Promise<void> {
   const file = formData.get("file");
 
   if (!(FILE_OWNERS as readonly string[]).includes(ownerType) || !ownerId) return;
+  if (ownerType === "bank" && ownerId !== BANK_OWNER_ID) return;
   if (!(file instanceof File) || file.size === 0) return;
 
   await saveFile(
@@ -121,6 +127,30 @@ export async function uploadFileAction(formData: FormData): Promise<void> {
   );
 
   revalidateOwner(ownerType, ownerId);
+}
+
+/** Re-uses a document from the answer bank on an application: a copy lands in its attached files. */
+export async function attachBankFileAction(formData: FormData): Promise<void> {
+  const fileId = String(formData.get("fileId") ?? "");
+  const applicationId = String(formData.get("applicationId") ?? "");
+  if (!fileId || !applicationId) return;
+  const source = getFile(fileId);
+  if (!source || source.ownerType !== "bank") return;
+
+  copyFileTo(fileId, "application", applicationId);
+  revalidateOwner("application", applicationId);
+}
+
+/** Keeps an attached file in the answer bank so the next application can re-use it. */
+export async function keepInBankAction(formData: FormData): Promise<void> {
+  const fileId = String(formData.get("fileId") ?? "");
+  const source = fileId ? getFile(fileId) : null;
+  if (!source || source.ownerType === "bank") return;
+
+  copyFileTo(fileId, "bank", BANK_OWNER_ID);
+  revalidatePath("/apply/answers");
+  if (source.ownerType === "application") revalidatePath(`/apply/${source.ownerId}`);
+  if (source.ownerType === "project") revalidatePath(`/projects/${source.ownerId}`);
 }
 
 export async function deleteFileAction(formData: FormData): Promise<void> {

@@ -10,7 +10,7 @@ import { createApplicationFromJob, takeSnapshot } from "../src/server/applicatio
 import { deleteAnswer, getAnswer, listAnswers, saveAnswer } from "../src/server/applications/answers";
 import { closeDb, getDb } from "../src/server/db";
 import { applications, jobs } from "../src/server/db/schema";
-import { deleteFile, listFiles, saveBytes } from "../src/server/projects/service";
+import { BANK_OWNER_ID, copyFileTo, deleteFile, listFiles, saveBytes } from "../src/server/projects/service";
 
 const keep = process.argv.includes("--keep");
 
@@ -39,6 +39,11 @@ const applicationId = createApplicationFromJob(job.id);
 if (!applicationId) throw new Error("could not create application");
 
 saveBytes("application", applicationId, "CV.pdf", "application/pdf", Buffer.from("%PDF-1.4 smoke test"));
+const bankDoc = copyFileTo(listFiles("application", applicationId)[0].id, "bank", BANK_OWNER_ID);
+if (!bankDoc || listFiles("bank", BANK_OWNER_ID).length < 1) throw new Error("bank copy failed");
+const reused = copyFileTo(bankDoc, "application", applicationId);
+if (!reused || listFiles("application", applicationId).length !== 2) throw new Error("re-use failed");
+deleteFile(bankDoc);
 const hash = takeSnapshot(applicationId, "m3 smoke");
 
 console.log("application:", applicationId);

@@ -43,6 +43,8 @@ export {
   deleteProjectAction,
   uploadFileAction,
   deleteFileAction,
+  attachBankFileAction,
+  keepInBankAction,
   addSubmissionAction,
   deleteSubmissionAction,
   linkOpportunityAction,

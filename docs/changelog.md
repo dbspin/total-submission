@@ -8,6 +8,21 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-20 · Answer bank: keep documents such as a CV and re-use them
+
+**Added.** The Answer bank page has a Documents shelf. Upload a CV (or anything you send more than once)
+once; on any application, Attached files now offers "Add from answer bank", which puts a copy in that
+application. A bookmark button on any attached file keeps a copy in the bank the other way round. Copies
+are independent, so deleting one never breaks another, and a submission snapshot still records exactly
+the file that went out. A new "CV" kind is offered in the file picker.
+
+**Changed.** Saved answers are now a compact list (label, words used, limit). Open one to edit it, and press Copy to put its text on the clipboard.
+
+**How it works.** No migration: bank documents are `files` rows with `owner_type = 'bank'` and the fixed
+owner `library`. Sync carries them like other attached files (record plus bytes by hash).
+
+**Verified.** `npm run typecheck`, `npm run check`.
+
 ## 2026-12-20 · Activity: a 7th tab for everything going out, with who changed what
 
 **Added.** A seventh tab, Activity (⌘7, lime), beside Events. One list of every application and every

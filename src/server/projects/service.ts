@@ -342,8 +342,21 @@ export function saveFile(
   })();
 }
 
-export type FileOwnerType = "project" | "application" | "opportunity" | "note";
-export type FileKind = "script" | "treatment" | "budget" | "letter" | "proof" | "image" | "link" | "other";
+/** "bank" is the answer bank's document shelf: CVs and the like, kept once and re-used. */
+export type FileOwnerType = "project" | "application" | "opportunity" | "note" | "bank";
+export type FileKind =
+  | "script"
+  | "treatment"
+  | "budget"
+  | "letter"
+  | "proof"
+  | "image"
+  | "link"
+  | "cv"
+  | "other";
+
+/** Every answer bank document has this owner, so sync can carry them without a parent row. */
+export const BANK_OWNER_ID = "library";
 
 /** Shared by uploads and by tests that don't have a File object. */
 export function saveBytes(
@@ -415,6 +428,25 @@ export function readFileBytes(id: string): Buffer | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * Puts a copy of a stored file under another owner (bank to application, or back).
+ * The bytes are copied, so deleting one copy never breaks the other. Returns null if the
+ * source is missing from disk.
+ */
+export function copyFileTo(fileId: string, ownerType: FileOwnerType, ownerId: string): string | null {
+  const record = getFile(fileId);
+  const bytes = record ? readFileBytes(fileId) : null;
+  if (!record || !bytes) return null;
+  return saveBytes(
+    ownerType,
+    ownerId,
+    record.title,
+    record.mime ?? "application/octet-stream",
+    bytes,
+    record.kind as FileKind,
+  );
 }
 
 /** Removes the record and the bytes. Versions are not chained, so this is final. */
