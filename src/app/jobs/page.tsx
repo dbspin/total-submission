@@ -89,7 +89,7 @@ export default async function JobsPage({
     ? searchJobs(q)
     : listJobs({ country, city, category, minScore, allScores: showAll, starredOnly });
 
-  const facets = jobCountryFacets({ category });
+  const facets = jobCountryFacets({ category, minScore: showAll ? undefined : minScore });
   const places = jobCityCounts(PLACES.map((place) => place.city), minScore);
   const categories = resolveCategories(settings["jobs.categories"]);
   const stats = jobStats(minScore);
@@ -195,7 +195,7 @@ export default async function JobsPage({
             <Chip href={href({ category: "all" })} active={category === "all"} subtle>
               Every kind
             </Chip>
-            {categories.map((entry) => (
+            {categories.filter((entry) => entry.enabled).map((entry) => (
               <Chip
                 key={entry.id}
                 href={href({ category: entry.id })}

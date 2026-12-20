@@ -80,6 +80,32 @@ check(
   Object.values(DEFAULT_SETTINGS).every((value) => typeof value === "string"),
 );
 
+// A built-in source that moved is corrected on an existing install.
+{
+  const { ensureSeedData } = await import("../src/server/db/seed");
+  const { sources } = await import("../src/server/db/schema");
+  const read = () => getDb().select().from(sources).where(eq(sources.id, "coimisiun-na-mean")).get();
+  getDb().update(sources).set({ url: "https://www.cnam.ie/", disciplines: ["tv"] }).where(eq(sources.id, "coimisiun-na-mean")).run();
+  ensureSeedData(getDb());
+  check("Sound & Vision source gets the new address and radio tag", !!read()?.url.includes("sound-vision") && !!read()?.disciplines.includes("radio"));
+  getDb().update(sources).set({ url: "https://example.org/mine" }).where(eq(sources.id, "coimisiun-na-mean")).run();
+  ensureSeedData(getDb());
+  check("a changed address is left alone", read()?.url === "https://example.org/mine");
+}
+
+// Only switched-on job categories and chosen countries are listed.
+{
+  const { loadMatchConfig, scoreJob } = await import("../src/server/jobs/match");
+  setSetting("jobs.locations", "IE");
+  setSetting("jobs.categories", JSON.stringify([{ id: "development_production", enabled: false }]));
+  const config = loadMatchConfig();
+  const score = (title: string, country = "IE") => scoreJob({ title, country, boardFocus: "arts" }, config).score;
+  check("a switched-off role is hidden, even on an arts board", score("Assistant Producer") === 0);
+  check("a role in no category is hidden", score("Box Office Assistant") === 0);
+  check("a switched-on role is listed", score("Script Editor") >= 40);
+  check("a role in a country not chosen is hidden", score("Script Editor", "GE") === 0);
+}
+
 closeDb();
 if (failures > 0) {
   console.error(`\n${failures} check(s) failed`);

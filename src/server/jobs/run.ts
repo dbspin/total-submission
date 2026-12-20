@@ -375,9 +375,18 @@ export async function refreshAllJobBoards(
         .where(and(eq(sources.kind, "job_board"), eq(sources.enabled, true)))
         .all();
 
+  // The scheduled check reads only what can produce a listed job: a board in a
+  // chosen country (or a place the person added), with at least one category on.
+  const wanted = wantedCountries();
+  const anyCategory = loadMatchConfig().entries.length > 0;
+
   const results: JobRunResult[] = [];
   for (const source of rows) {
     if (!source.adapterKey) continue;
+    if (!options.sourceId) {
+      if (!anyCategory) continue;
+      if (!source.configJson?.place && !wanted.has(source.country ?? "IE")) continue;
+    }
     results.push(await runJobBoard(source, options));
   }
   return results;

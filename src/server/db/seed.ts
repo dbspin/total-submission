@@ -1,4 +1,4 @@
-import { count, eq } from "drizzle-orm";
+import { and, count, eq } from "drizzle-orm";
 
 import type { DB } from "./index";
 import { seedTemplates } from "../applications/templates";
@@ -24,6 +24,24 @@ function hasLegacyCategoryShape(value: string | undefined): boolean {
 }
 
 /**
+ * Built-in sources whose shipped details changed. Seeding never overwrites a
+ * row, so an existing install is corrected here, and only while the row still
+ * has the address it shipped with.
+ */
+const MOVED_SOURCES = [{ id: "coimisiun-na-mean", from: "https://www.cnam.ie/" }];
+
+function updateMovedSources(db: DB): void {
+  for (const { id, from } of MOVED_SOURCES) {
+    const next = buildSeedRows().find((row) => row.id === id);
+    if (!next) continue;
+    db.update(sources)
+      .set({ url: next.url, disciplines: next.disciplines, description: next.description })
+      .where(and(eq(sources.id, id), eq(sources.url, from)))
+      .run();
+  }
+}
+
+/**
  * First-run seeding, and safe upgrades.
  *
  * Runs inside the server so an installed copy — which has no dev scripts
@@ -37,6 +55,8 @@ export function ensureSeedData(db: DB): void {
   for (const row of buildSeedRows()) {
     db.insert(sources).values(row).onConflictDoNothing().run();
   }
+
+  updateMovedSources(db);
 
   // Boards gain new filter keys over time (e.g. Berlin-only, arts-only). Merge
   // new defaults underneath whatever is stored, so an existing install picks

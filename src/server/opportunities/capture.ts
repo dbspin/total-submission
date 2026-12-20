@@ -79,6 +79,7 @@ const DISCIPLINES: Discipline[] = [
   "theatre",
   "visual",
   "music",
+  "radio",
   "multidisciplinary",
 ];
 

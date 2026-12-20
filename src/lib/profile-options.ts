@@ -10,7 +10,7 @@ export const FOCUS_AREAS = [
     id: "film",
     label: "Film & screen",
     blurb: "Features, shorts, documentary, TV and animation",
-    disciplines: ["film", "tv", "documentary", "animation"],
+    disciplines: ["film", "tv", "documentary", "animation", "radio"],
     jobCategories: [
       "screenwriting",
       "directing",
@@ -25,7 +25,7 @@ export const FOCUS_AREAS = [
     id: "writing",
     label: "Writing",
     blurb: "Fiction, poetry, non-fiction and literary magazines",
-    disciplines: ["literature", "poetry", "fiction", "nonfiction"],
+    disciplines: ["literature", "poetry", "fiction", "nonfiction", "radio"],
     jobCategories: ["screenwriting", "teaching"],
   },
   {
@@ -39,7 +39,7 @@ export const FOCUS_AREAS = [
     id: "theatre",
     label: "Theatre & performance",
     blurb: "Plays, dance, live art and performance",
-    disciplines: ["theatre"],
+    disciplines: ["theatre", "radio"],
     jobCategories: [
       "directing",
       "development_production",
@@ -50,8 +50,8 @@ export const FOCUS_AREAS = [
   {
     id: "music",
     label: "Music & sound",
-    blurb: "Composition, sound art and recording",
-    disciplines: ["music"],
+    blurb: "Composition, sound art, radio and recording",
+    disciplines: ["music", "radio"],
     jobCategories: ["sound", "teaching"],
   },
 ] as const satisfies ReadonlyArray<{

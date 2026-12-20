@@ -172,9 +172,16 @@ const FORMAT_DISCIPLINES: Record<ProjectFormat, string[]> = {
   nonfiction_book: ["nonfiction", "literature"],
   play: ["theatre"],
   screenplay: ["film"],
-  radio: ["tv", "literature"],
+  radio: ["radio", "literature"],
   poem: ["poetry", "literature"],
   experimental: ["film"],
+  painting: ["visual"],
+  drawing_print: ["visual"],
+  sculpture: ["visual"],
+  photography: ["visual"],
+  installation: ["visual"],
+  moving_image: ["visual", "film"],
+  mixed_media: ["visual"],
   other: [],
 };
 

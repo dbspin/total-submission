@@ -43,7 +43,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       },
       {
         term: "Checks run by themselves",
-        text: "While the app is open, deadlines, job boards and event listings are checked in the background. Settings → Background checks shows when each last ran.",
+        text: "While the app is open, deadlines, job boards and event listings are checked in the background, and only for your art forms, countries and job categories. Settings → Background checks shows when each last ran.",
       },
       {
         term: "Your data stays here",
@@ -136,9 +136,9 @@ export const HELP_TOPICS: HelpTopic[] = [
     label: "Projects",
     section: "projects",
     title: "Projects: the work itself",
-    intro: "Each film, book, script, play or story you're working on, with its stage, files and history.",
+    intro: "Each film, book, script, play, radio piece or artwork you're working on, with its stage, files and history.",
     items: [
-      { term: "Kind of work", text: "The toggle at the top switches between All, Film, Writing, Stage & audio and Other. The stage keys and cards below follow it." },
+      { term: "Kind of work", text: "The toggle at the top switches between All, Film, Writing, Stage, Audio, Fine art and Other. The stage keys and cards below follow it." },
       { term: "Cards and List", text: "Projects open as cards by default. List shows the same projects as a table with counts of applications, submissions and schemes." },
       { term: "Only a number as a title", text: "Some imports (Submittable) give only a number such as 2270. Those are listed at the top with a box to type the real title; press Enter and the submissions stay with it." },
       { term: "Delete a project", text: "The bin button on a card, a table row or inside the project asks first. Deleting removes the project with its submissions, files and scheme links. Applications and research notes stay, no longer tied to a project. It can't be undone, and importing from Submittable or FilmFreeway again won't bring it back. Adding a project with the same title yourself clears that." },
@@ -164,7 +164,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     section: "jobs",
     title: "Jobs: paid work",
     intro:
-      "Postings from six arts and general job boards in Ireland, the UK, Germany and Georgia, plus any job feed you add under My places (use the “+ place” chip after the place keys), each scored against your job search settings.",
+      "Postings from six arts and general job boards in Ireland, the UK, Germany and Georgia, plus any job feed you add under My places (use the “+ place” chip after the place keys), each scored against your job search settings. Only roles in a category you have switched on, in a country you chose, are listed.",
     items: [
       { term: "Score", text: "How well a role matches your keywords and places. Rest the pointer on it to see why." },
       { term: "Country and city keys", text: "Narrow the list to one place. Everywhere shows them all." },

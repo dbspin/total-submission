@@ -8,6 +8,49 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-20 · Jobs and feed checks follow what you've switched on
+
+**Why.** Producer roles kept showing with Development & production switched off: an arts-board advert scored 55 with no
+category at all, above the threshold of 40.
+
+**Changed.**
+- A job is listed only if it fits a switched-on category, names no switched-off role in its title, and is in a chosen
+  country (or is remote, with remote on). The list is shorter; "Every posting" still shows the rest. Starred jobs stay.
+- Scheduled checks skip funding sources outside your art forms and countries, job boards outside your job countries
+  (all of them if no category is on) and event listings outside your countries.
+- Stored jobs are re-ranked when the app starts. Jobs page category keys show only switched-on categories.
+  No setting is changed.
+
+**Verified.** Typecheck, build, smoke tests including new checks in `smoke:settings`, and a re-ranking of a copy of a
+real database.
+
+---
+
+## 2026-12-20 · Stage and Audio split, Fine art, radio and fine art funders
+
+**Why.** Radio work and fine art had no proper home among projects, and Research had almost nothing for either.
+
+**Changed.**
+- Projects: the "Stage & audio" toggle is now two, **Stage** and **Audio**, plus a new **Fine art** category with formats
+  Painting, Drawing / print, Sculpture, Photography, Installation, Artists' moving image and Mixed media.
+  No stored project changes: the old format keys are untouched and there is no schema migration.
+- New art-form tag `radio`, included in the Film, Writing, Theatre and Music focus areas. Radio projects now match on
+  `radio` and `literature` (before: `tv` and `literature`).
+- Sound & Vision source points at its real page. Existing installs are corrected unless the address was changed
+  (`updateMovedSources` in `db/seed.ts`).
+
+**Added.**
+- Sources: HearSay, Whickers Podcast Pitch, NRW Audioförderung, Karl-Sczuka-Preis; Golden Fleece, Visual Artists
+  Ireland, RHA Annual, Temple Bar Gallery + Studios; Stiftung Kunstfonds, Berlin Senate visual arts, Krull Stiftung,
+  Künstlerhaus Bethanien, Akademie Schloss Solitude, Künstlerdorf Schöppingen. These are links, not scraped feeds.
+- Six hand-checked calls (read 2026-12-20), with deadlines where the funder's page states one.
+
+**Verified.** Typecheck, production build, smoke tests (`smoke:applications` needs harvested jobs and did not run),
+and the Projects and Research pages on a throwaway data folder. Every new address loaded on 2026-12-20
+(visualartists.ie refuses scripts, so it was opened in a browser).
+
+---
+
 ## 2026-12-19 · A small celebration when you mark something submitted
 
 **Why.** Sending things out is the hard part; it deserves a nod. Previewed as variant C ("tick burst and bell") and picked.
