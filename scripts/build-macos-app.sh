@@ -108,6 +108,19 @@ cp -R "$ROOT/.next/static" "$RESOURCES/app/.next/static"
 if [ -d "$ROOT/public" ]; then
   cp -R "$ROOT/public" "$RESOURCES/app/public"
 fi
+# Direct sync (hyperswarm) loads prebuilt native code by a run-time lookup that
+# the build's file tracing cannot see, so copy this Mac's prebuilds in by hand.
+# Only the one architecture: the other platforms' files are dead weight and
+# would be signed for nothing.
+for pkg in udx-native sodium-native; do
+  src="$ROOT/node_modules/$pkg/prebuilds/darwin-$NODE_ARCH"
+  if [ ! -d "$src" ]; then
+    echo "Missing $pkg prebuild for darwin-$NODE_ARCH" >&2
+    exit 1
+  fi
+  mkdir -p "$RESOURCES/app/node_modules/$pkg/prebuilds"
+  cp -R "$src" "$RESOURCES/app/node_modules/$pkg/prebuilds/"
+done
 # Migrations are read from disk at startup; make sure they are there even if
 # the build's file tracing ever stops picking them up.
 rm -rf "$RESOURCES/app/drizzle"

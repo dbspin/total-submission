@@ -235,7 +235,15 @@ that carries `space.json`, `member-<id>.json` and `files/` to the other Mac is a
 Activity run on the mailbox unchanged. The **update file** (`shared/update-file.ts`, `.tsshare`, gzipped JSON
 of `space.json`, one member file and the attached files) is the first transport: `buildUpdate` makes this
 Mac's, `acceptUpdate` writes the other side into the mailbox (creating it and joining if the space is new)
-and runs `syncSpace`. `/api/share/update` serves both ends. The direct connection is the next.
+and runs `syncSpace`. `/api/share/update` serves both ends. The **direct connection**
+(`shared/peer.ts`, Hyperswarm) is the second: both apps join a topic derived from a secret on the public
+Hyperswarm DHT, hole-punch, and swap update files over an encrypted stream ("send mine, take yours in, send
+mine again if that changed it"). `serveSpace` and `joinWithSecret` are the two entry points. Not built yet:
+the invite code and key pairing, background reconnecting, and any UI. `npm run peer:check` runs two
+processes through the real network (so it is not part of `npm run check`). Native code: `hyperswarm` and its
+native packages are in `serverExternalPackages`, and `build-macos-app.sh` copies the `udx-native` and
+`sodium-native` prebuilds for the build's architecture into the app, because the build's file tracing misses
+them (without that the server fails with "Cannot find addon").
 Covered by `npm run smoke:shared` and `npm run smoke:mailbox`.
 
 ## 7. Scheduling
