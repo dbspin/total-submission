@@ -59,8 +59,13 @@ type SpaceSnapshot = Omit<SyncSnapshot, "format"> & {
   resolutions: Array<{ table: SyncedTable; id: string; at: number }>;
 };
 
+export type SpaceKind = "project" | "application";
+
 export type SharedSpace = {
   id: string;
+  /** "project": a project and everything under it. "application": one application with its checklist, answers and files. */
+  kind: SpaceKind;
+  /** The project's or the application's id (the field keeps its first name). */
   projectId: string;
   name: string;
   folder: string;
@@ -101,6 +106,7 @@ const KIND: Record<SyncedTable, string> = {
 
 type SpaceRow = {
   id: string;
+  kind: string;
   project_id: string;
   name: string;
   folder: string;
@@ -113,6 +119,7 @@ function toSpace(row: SpaceRow | undefined): SharedSpace | null {
   if (!row) return null;
   return {
     id: row.id,
+    kind: row.kind === "application" ? "application" : "project",
     projectId: row.project_id,
     name: row.name,
     folder: row.folder,
@@ -125,6 +132,9 @@ function toSpace(row: SpaceRow | undefined): SharedSpace | null {
 export function spaceForProject(projectId: string): SharedSpace | null {
   return toSpace(getSqlite().prepare(`SELECT * FROM shared_spaces WHERE project_id = ?`).get(projectId) as SpaceRow | undefined);
 }
+
+/** Same lookup for an application id: ids are unique across both kinds. */
+export const spaceForApplication = spaceForProject;
 
 export function spaceById(id: string): SharedSpace | null {
   return toSpace(getSqlite().prepare(`SELECT * FROM shared_spaces WHERE id = ?`).get(id) as SpaceRow | undefined);
@@ -237,16 +247,17 @@ export function findSpaceFolders(): Array<{ folder: string; name: string }> {
 /* Start sharing, join, stop                                           */
 /* ------------------------------------------------------------------ */
 
-export type ActionResult = { ok: boolean; message: string; projectId?: string };
+export type ActionResult = { ok: boolean; message: string; projectId?: string; kind?: SpaceKind };
 
-export function startSharing(projectId: string, rawFolder: string): ActionResult {
+export function startSharing(projectId: string, rawFolder: string, kind: SpaceKind = "project"): ActionResult {
   const sqlite = getSqlite();
-  const project = sqlite.prepare(`SELECT id, title FROM projects WHERE id = ?`).get(projectId) as
-    | { id: string; title: string }
-    | undefined;
-  if (!project) return { ok: false, message: "That project no longer exists." };
-  if (project.id.startsWith("sample-")) return { ok: false, message: "Sample projects can't be shared." };
-  if (spaceForProject(projectId)) return { ok: false, message: "This project is already shared." };
+  const project = sqlite
+    .prepare(`SELECT id, title FROM ${kind === "application" ? "applications" : "projects"} WHERE id = ?`)
+    .get(projectId) as { id: string; title: string } | undefined;
+  const noun = kind === "application" ? "application" : "project";
+  if (!project) return { ok: false, message: `That ${noun} no longer exists.` };
+  if (project.id.startsWith("sample-")) return { ok: false, message: `Sample ${noun}s can't be shared.` };
+  if (spaceForProject(projectId)) return { ok: false, message: `This ${noun} is already shared.` };
 
   const parsed = parseJoinInput(rawFolder);
   if (parsed.kind === "bad") return { ok: false, message: parsed.reason };
@@ -270,18 +281,18 @@ export function startSharing(projectId: string, rawFolder: string): ActionResult
     } else {
       writeAtomically(
         marker,
-        JSON.stringify({ format: SPACE_FORMAT, version: 1, id, projectId, name: project.title, createdAt: new Date().toISOString() }, null, 2),
+        JSON.stringify({ format: SPACE_FORMAT, version: 1, id, kind, projectId, name: project.title, createdAt: new Date().toISOString() }, null, 2),
       );
     }
     sqlite
-      .prepare(`INSERT INTO shared_spaces (id, project_id, name, folder) VALUES (?, ?, ?, ?)`)
-      .run(id, projectId, project.title, folder);
+      .prepare(`INSERT INTO shared_spaces (id, kind, project_id, name, folder) VALUES (?, ?, ?, ?, ?)`)
+      .run(id, kind, projectId, project.title, folder);
   } catch (error) {
     return { ok: false, message: `Couldn't set up that folder: ${error instanceof Error ? error.message : String(error)}` };
   }
 
   const result = syncSpace(spaceForProject(projectId)!.id);
-  return { ok: result.ok, message: result.ok ? `Sharing started. Now share the folder with the other person.` : result.message, projectId };
+  return { ok: result.ok, message: result.ok ? `Sharing started. Now share the folder with the other person.` : result.message, projectId, kind };
 }
 
 export type JoinResult = ActionResult & { link?: string; folders?: Array<{ folder: string; name: string }> };
@@ -321,7 +332,7 @@ export function joinSpace(raw: string): JoinResult {
     return { ok: false, message: "That folder isn't a shared project (no space.json in it). Is it the one that was shared with you?" };
   }
 
-  let info: { id?: string; projectId?: string; name?: string; format?: string };
+  let info: { id?: string; kind?: string; projectId?: string; name?: string; format?: string };
   try {
     info = JSON.parse(readFileSync(marker, "utf8"));
   } catch {
@@ -331,25 +342,28 @@ export function joinSpace(raw: string): JoinResult {
     return { ok: false, message: "That folder isn't a shared project from this app." };
   }
   if (spaceById(info.id)) return { ok: false, message: "You've already joined this one.", projectId: info.projectId };
-  if (spaceForProject(info.projectId)) return { ok: false, message: "A project with this identity is already shared from this Mac." };
+  if (spaceForProject(info.projectId)) return { ok: false, message: "This is already shared from this Mac." };
+  const kind: SpaceKind = info.kind === "application" ? "application" : "project";
 
   const sqlite = getSqlite();
   sqlite
-    .prepare(`INSERT INTO shared_spaces (id, project_id, name, folder) VALUES (?, ?, ?, ?)`)
-    .run(info.id, info.projectId, info.name ?? path.basename(folder), folder);
+    .prepare(`INSERT INTO shared_spaces (id, kind, project_id, name, folder) VALUES (?, ?, ?, ?, ?)`)
+    .run(info.id, kind, info.projectId, info.name ?? path.basename(folder), folder);
   const result = syncSpace(info.id);
 
-  const arrived = sqlite.prepare(`SELECT 1 FROM projects WHERE id = ?`).get(info.projectId);
+  const arrived = sqlite
+    .prepare(`SELECT 1 FROM ${kind === "application" ? "applications" : "projects"} WHERE id = ?`)
+    .get(info.projectId);
   if (!arrived) {
     sqlite.prepare(`DELETE FROM shared_spaces WHERE id = ?`).run(info.id);
     return {
       ok: false,
       message: result.ok
-        ? "The folder has no project in it yet. The other person's app writes it on its next sync; try again in a few minutes."
+        ? "The folder has nothing in it yet. The other person's app writes it on its next sync; try again in a few minutes."
         : result.message,
     };
   }
-  return { ok: true, message: `Joined "${info.name ?? "the project"}".`, projectId: info.projectId };
+  return { ok: true, message: `Joined "${info.name ?? "the project"}".`, projectId: info.projectId, kind };
 }
 
 /** Stops sharing from this Mac. The project and everything in it stay; the folder is not touched. */
@@ -372,8 +386,22 @@ export function stopSharing(projectId: string): void {
 const NOT_SAMPLE_APP = `COALESCE(opportunity_id, job_id, '') NOT LIKE 'sample-%'`;
 
 /** Everything that belongs to the project: the rows that travel. */
-export function scopeRows(projectId: string): Record<SyncedTable, Row[]> {
+export function scopeRows(kind: SpaceKind, projectId: string): Record<SyncedTable, Row[]> {
   const sqlite = getSqlite();
+  if (kind === "application") {
+    const one = (sql: string) => sqlite.prepare(sql).all(projectId) as Row[];
+    return {
+      projects: [],
+      project_submissions: [],
+      applications: one(`SELECT * FROM applications WHERE id = ? AND id NOT LIKE 'sample-%' AND ${NOT_SAMPLE_APP}`),
+      application_requirements: one(
+        `SELECT * FROM application_requirements WHERE application_id IN (SELECT id FROM applications WHERE id = ? AND ${NOT_SAMPLE_APP}) ORDER BY id`,
+      ),
+      research_notes: [],
+      answer_bank: [],
+      files: one(`SELECT * FROM files WHERE owner_type = 'application' AND owner_id = ? ORDER BY id`),
+    };
+  }
   const all = (sql: string, ...args: unknown[]) => sqlite.prepare(sql).all(...args) as Row[];
   const apps = `SELECT id FROM applications WHERE project_id = ? AND ${NOT_SAMPLE_APP}`;
   return {
@@ -400,24 +428,21 @@ export function scopeRows(projectId: string): Record<SyncedTable, Row[]> {
 
 function buildSpaceSnapshot(space: SharedSpace): SpaceSnapshot {
   const sqlite = getSqlite();
-  const tables = scopeRows(space.projectId);
+  const tables = scopeRows(space.kind, space.projectId);
 
-  const opportunities = sqlite
-    .prepare(
-      `SELECT * FROM opportunities WHERE id NOT LIKE 'sample-%' AND id IN (
-         SELECT opportunity_id FROM applications WHERE project_id = ? AND opportunity_id IS NOT NULL
-         UNION SELECT opportunity_id FROM research_notes WHERE project_id = ? AND opportunity_id IS NOT NULL
-       ) ORDER BY id`,
-    )
-    .all(space.projectId, space.projectId) as Row[];
-  const jobs = sqlite
-    .prepare(
-      `SELECT * FROM jobs WHERE id NOT LIKE 'sample-%' AND id IN (
-         SELECT job_id FROM applications WHERE project_id = ? AND job_id IS NOT NULL
-         UNION SELECT job_id FROM research_notes WHERE project_id = ? AND job_id IS NOT NULL
-       ) ORDER BY id`,
-    )
-    .all(space.projectId, space.projectId) as Row[];
+  // The funding calls and adverts the shared applications and notes point at.
+  const pointedAt = (column: "opportunity_id" | "job_id") =>
+    [...tables.applications, ...tables.research_notes]
+      .map((row) => row[column])
+      .filter((value): value is string => typeof value === "string" && !value.startsWith("sample-"));
+  const fetchByIds = (table: "opportunities" | "jobs", ids: string[]) =>
+    ids.length === 0
+      ? []
+      : (sqlite
+          .prepare(`SELECT * FROM ${table} WHERE id IN (${ids.map(() => "?").join(",")}) ORDER BY id`)
+          .all(...ids) as Row[]);
+  const opportunities = fetchByIds("opportunities", pointedAt("opportunity_id"));
+  const jobs = fetchByIds("jobs", pointedAt("job_id"));
 
   const tombstones = (
     sqlite
@@ -575,7 +600,7 @@ function markSeen(space: SharedSpace, member: SpaceSnapshot): void {
 function noteOwnRows(space: SharedSpace): void {
   const sqlite = getSqlite();
   const put = sqlite.prepare(`INSERT OR IGNORE INTO shared_base (space_id, table_name, row_id, updated_at) VALUES (?, ?, ?, 0)`);
-  const rows = scopeRows(space.projectId);
+  const rows = scopeRows(space.kind, space.projectId);
   sqlite.transaction(() => {
     for (const table of SYNCED_TABLES) for (const row of rows[table]) put.run(space.id, table, String(row.id));
   })();
@@ -658,7 +683,7 @@ export function syncSpace(spaceId: string): SpaceSyncResult {
     try {
       importFileBytes(space.folder);
       const shas = new Set(
-        scopeRows(space.projectId)
+        scopeRows(space.kind, space.projectId)
           .files.map((row) => row.sha256)
           .filter((sha): sha is string => typeof sha === "string"),
       );

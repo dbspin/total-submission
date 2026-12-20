@@ -17,11 +17,11 @@ export function SharedJoinSection({ params }: { params: { shared?: string; share
 
   return (
     <section id="shared" className="card p-5 lg:col-span-2">
-      <h2 className="font-serif text-sm font-semibold text-ink">Join a shared project</h2>
+      <h2 className="font-serif text-sm font-semibold text-ink">Join a shared project or application</h2>
       <p className="mt-1 max-w-xl text-[11.5px] leading-relaxed text-ink-faint">
-        Work on one project with someone else, each in your own copy of the app. They share the project
-        from its page; you paste the shared folder&rsquo;s location here (or its web link) and the project
-        appears in Projects. Only that project travels, and the folder is kept in step by iCloud Drive,
+        Work on one project, or one application, with someone else, each in your own copy of the app. They share it
+        from its page; you paste the shared folder&rsquo;s location here (or its web link) and it
+        appears in Projects or Apply. Only that one travels, and the folder is kept in step by iCloud Drive,
         Dropbox or similar. No server, and your database never leaves this Mac.
       </p>
 

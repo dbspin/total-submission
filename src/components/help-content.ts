@@ -320,9 +320,9 @@ export const HELP_TOPICS: HelpTopic[] = [
     intro:
       "Two people, each in their own copy of the app, can work on one project through a folder that iCloud Drive, Dropbox or similar keeps in step. There is no server, and your database never goes in the folder.",
     items: [
-      { term: "Start", text: "Open the project and use Share this project: pick a new, empty folder inside iCloud Drive or Dropbox. Then share that folder with the other person in Finder." },
+      { term: "Start", text: "Open the project (or an application, if it isn't under a project) and use Share this project / application: pick a new, empty folder inside iCloud Drive or Dropbox. Then share that folder with the other person in Finder." },
       { term: "Join", text: "Settings → Join a shared project. Paste the folder's location, or drag it from Finder onto the box. A web link can't be read by the app: open it, accept the folder, wait for it to appear on your Mac, then paste its location or pick it from the list the app finds." },
-      { term: "What travels", text: "The project, its submissions, its applications with their checklists and answers, its notes and its attached files. Your other projects, your answer bank, settings and keys stay on your Mac." },
+      { term: "What travels", text: "A project: its submissions, its applications with their checklists and answers, its notes and its attached files. An application shared on its own: its checklist, answers and attached files. Your other projects, your answer bank, settings and keys stay on your Mac." },
       { term: "If you both changed the same thing", text: "Nothing is overwritten. The project page lists it with both versions side by side and you choose Keep mine or Use theirs. Your choice reaches the other person, who isn't asked again. Changes to different things merge quietly." },
       { term: "Timing", text: "Every two minutes, or straight away with Sync now. It can be a few minutes behind if the folder service is slow." },
       { term: "Stop", text: "Stop sharing on the project page. The project, its data and the folder stay as they are." },

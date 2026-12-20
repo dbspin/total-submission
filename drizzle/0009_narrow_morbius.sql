@@ -24,6 +24,7 @@ CREATE TABLE `shared_conflicts` (
 CREATE UNIQUE INDEX `shared_conflicts_row_idx` ON `shared_conflicts` (`space_id`,`table_name`,`row_id`);--> statement-breakpoint
 CREATE TABLE `shared_spaces` (
 	`id` text PRIMARY KEY NOT NULL,
+	`kind` text DEFAULT 'project' NOT NULL,
 	`project_id` text NOT NULL,
 	`name` text NOT NULL,
 	`folder` text NOT NULL,

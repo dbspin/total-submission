@@ -869,6 +869,9 @@ export const sharedSpaces = sqliteTable(
   "shared_spaces",
   {
     id: text("id").primaryKey(),
+    /** "project" or "application". */
+    kind: text("kind").notNull().default("project"),
+    /** The project's or the application's id. */
     projectId: text("project_id").notNull(),
     name: text("name").notNull(),
     folder: text("folder").notNull(),

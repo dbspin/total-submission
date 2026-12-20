@@ -31,11 +31,14 @@ export function SharedProjectPanel({
   projectId,
   title,
   message,
+  kind = "project",
 }: {
   projectId: string;
   title: string;
   message?: string;
+  kind?: "project" | "application";
 }) {
+  const noun = kind === "application" ? "application" : "project";
   const space = spaceForProject(projectId);
   const result = space ? lastSpaceResult(space.id) : null;
   const conflicts = space ? openConflicts(space.id) : [];
@@ -43,7 +46,7 @@ export function SharedProjectPanel({
   return (
     <section id="shared" className="card p-4">
       <h2 className="flex items-center gap-1.5 font-serif text-sm font-semibold text-ink">
-        <Users className="size-3.5" /> {space ? "Shared project" : "Share this project"}
+        <Users className="size-3.5" /> {space ? `Shared ${noun}` : `Share this ${noun}`}
       </h2>
 
       {message ? (
@@ -53,13 +56,14 @@ export function SharedProjectPanel({
       {!space ? (
         <>
           <p className="mt-1 text-[11.5px] leading-relaxed text-ink-faint">
-            Work on this project with someone else. Pick a new, empty folder inside iCloud Drive or
-            Dropbox. The project, its submissions, applications, answers, notes and attached files are
-            kept in it; nothing else on this Mac is. Then share that folder with the other person in
-            Finder and send them the link. They join from Settings.
+            {kind === "application"
+              ? "Work on this application with someone else, whether or not it belongs to a project. Pick a new, empty folder inside iCloud Drive or Dropbox. The application, its checklist, answers and attached files are kept in it; nothing else on this Mac is."
+              : "Work on this project with someone else. Pick a new, empty folder inside iCloud Drive or Dropbox. The project, its submissions, applications with their checklists and answers, notes and attached files are kept in it; nothing else on this Mac is."}{" "}
+            Then share that folder with the other person in Finder and send them the link. They join from Settings.
           </p>
           <form action={startSharingAction} className="mt-3 space-y-2">
             <input type="hidden" name="project_id" value={projectId} />
+            <input type="hidden" name="kind" value={kind} />
             <label htmlFor="share_folder" className={labelClass}>
               Folder
             </label>
@@ -111,6 +115,7 @@ export function SharedProjectPanel({
                   </dl>
                   <form action={resolveSharedConflictAction} className="flex gap-2">
                     <input type="hidden" name="project_id" value={projectId} />
+            <input type="hidden" name="kind" value={kind} />
                     <input type="hidden" name="conflict_id" value={conflict.id} />
                     <button type="submit" name="choice" value="mine" data-tip="Keep what you wrote. They get it on their next sync" className={buttonClass}>
                       Keep mine
@@ -147,12 +152,14 @@ export function SharedProjectPanel({
           <div className="mt-3 flex gap-2">
             <form action={syncSharedNowAction}>
               <input type="hidden" name="project_id" value={projectId} />
+            <input type="hidden" name="kind" value={kind} />
               <button type="submit" data-tip="Swap changes now instead of waiting up to two minutes" className={buttonClass}>
                 Sync now
               </button>
             </form>
             <form action={stopSharingAction}>
               <input type="hidden" name="project_id" value={projectId} />
+            <input type="hidden" name="kind" value={kind} />
               <button type="submit" data-tip="Stop sharing from this Mac. Nothing is deleted here or in the folder" className={buttonClass}>
                 Stop sharing
               </button>

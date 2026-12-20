@@ -23,6 +23,9 @@ async function steps() {
   const { getSqlite, closeDb } = await import("../src/server/db");
   const { createProject, addSubmission } = await import("../src/server/projects/service");
   const space = await import("../src/server/shared/space");
+  const { createApplicationFromOpportunity } = await import("../src/server/applications/service");
+  const { getDb } = await import("../src/server/db");
+  const schema = await import("../src/server/db/schema");
 
   const SPACE = process.env.SPACE!;
   const sql = getSqlite();
@@ -39,7 +42,38 @@ async function steps() {
     sql
       .prepare(`INSERT INTO research_notes (id, title, body_md, project_id, tags, pinned, created_at, updated_at) VALUES (?, 'Casting', 'to do', ?, '[]', 0, ?, ?)`)
       .run("note-2", id, now() - 5000, now() - 5000);
+    // Two applications: one under the project, one on its own.
+    for (const [call, label, answer, parent] of [
+      ["Harbour Bursary", "Artist statement", "A draft", id],
+      ["Lone Award", "Budget", "v1", null],
+    ] as const) {
+      const opportunityId = crypto.randomUUID();
+      getDb()
+        .insert(schema.opportunities)
+        .values({ id: opportunityId, sourceId: "arts-council-ie", title: call, url: `https://example.org/${label}`, status: "open" })
+        .run();
+      const applicationId = createApplicationFromOpportunity(opportunityId)!;
+      if (parent) sql.prepare(`UPDATE applications SET project_id = ?, updated_at = ? WHERE id = ?`).run(parent, now(), applicationId);
+      sql
+        .prepare(`INSERT INTO application_requirements (id, application_id, label, answer_markdown, updated_at) VALUES (?, ?, ?, ?, ?)`)
+        .run(crypto.randomUUID(), applicationId, label, answer, now() - 5000);
+    }
     return id;
+  });
+  step("a:share-lone-app", () => {
+    const app = one(`SELECT id FROM applications WHERE project_id IS NULL`) as { id: string };
+    return space.startSharing(app.id, process.env.SPACE2!, "application");
+  });
+  step("b:join-app", () => space.joinSpace(process.env.SPACE2!));
+  step("apps", () => ({
+    apps: sql.prepare(`SELECT a.title, a.project_id IS NOT NULL AS under_project FROM applications a ORDER BY a.title`).all(),
+    answers: sql.prepare(`SELECT label, answer_markdown FROM application_requirements WHERE answer_markdown IS NOT NULL ORDER BY label`).all(),
+  }));
+  step("b:edit-answers", () => {
+    sql.prepare(`UPDATE application_requirements SET answer_markdown = answer_markdown || ' + B', updated_at = ?`).run(now() + 20);
+  });
+  step("a:edit-budget", () => {
+    sql.prepare(`UPDATE application_requirements SET answer_markdown = 'A budget', updated_at = ? WHERE label = 'Budget'`).run(now() + 30);
   });
   step("a:share", () => space.startSharing((one(`SELECT id FROM projects WHERE title = 'Joint film'`) as { id: string }).id, SPACE));
   step("b:join", () => space.joinSpace(SPACE));
@@ -107,11 +141,12 @@ function main() {
   const root = mkdtempSync(path.join(os.tmpdir(), "ts-shared-"));
   const dirs = { A: path.join(root, "A"), B: path.join(root, "B") };
   const folder = path.join(root, "space");
+  const folder2 = path.join(root, "space-app");
   let failures = 0;
 
   const run = (mac: "A" | "B", name: string) => {
     const out = execFileSync(process.execPath, [...process.execArgv, process.argv[1], "--step", name], {
-      env: { ...process.env, TOTAL_SUBMISSION_DATA_DIR: dirs[mac], SPACE: folder },
+      env: { ...process.env, TOTAL_SUBMISSION_DATA_DIR: dirs[mac], SPACE: folder, SPACE2: folder2 },
       encoding: "utf8",
     });
     return JSON.parse(out.trim().split("\n").pop() || "null");
@@ -185,6 +220,26 @@ function main() {
     const b5 = run("B", "state");
     check("both end on the same text with nothing open", a5.notes[0].body_md === b5.notes[0].body_md && a5.open === 0 && b5.open === 0, { a5, b5 });
 
+    // Applications: one under the project travels with it; one on its own has its own folder.
+    run("A", "sync");
+    const apps = run("B", "apps");
+    check("the project's application arrives with its answer", apps.apps.length === 1 && apps.apps[0].title && apps.answers.length === 1 && apps.answers[0].answer_markdown === "A draft", apps);
+    const lone = run("A", "a:share-lone-app");
+    check("a standalone application can be shared", lone.ok === true && lone.kind === "application", lone);
+    const joinedApp = run("B", "b:join-app");
+    check("and joined", joinedApp.ok === true && joinedApp.kind === "application", joinedApp);
+    const apps2 = run("B", "apps");
+    check("it arrives with its checklist and answer, not tied to a project", apps2.apps.length === 2 && apps2.answers.length === 2 && apps2.apps.some((a: { under_project: number }) => a.under_project === 0), apps2);
+    check("only that application came, not the project's other items", run("B", "state").notes.length === 2);
+    run("B", "b:edit-answers");
+    run("A", "a:edit-budget");
+    settle();
+    const apps3 = run("A", "apps");
+    const budget = apps3.answers.find((a: { label: string }) => a.label === "Budget");
+    const statement = apps3.answers.find((a: { label: string }) => a.label === "Artist statement");
+    check("an edited answer on the project's application reaches the other side", statement.answer_markdown === "A draft + B", apps3);
+    check("a clash on a standalone application's answer is held, not overwritten", budget.answer_markdown === "A budget" && run("A", "state").open >= 1, apps3);
+
     // Deletion.
     run("A", "a:delete-sub");
     settle();
@@ -192,7 +247,7 @@ function main() {
     check("A's private project never reached B", run("B", "state").projects.every((p: { title: string }) => p.title !== "Private novel"));
 
     const stopped = run("B", "b:stop");
-    check("stopping sharing keeps the project", stopped.spaces === 0 && stopped.project === true, stopped);
+    check("stopping sharing keeps the project", stopped.spaces === 1 && stopped.project === true, stopped);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

@@ -10,7 +10,7 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ## 2026-12-20 · Shared projects (phase 1): work on one project with someone else
 
-**Added.** A project can be shared through its own folder in iCloud Drive or Dropbox, so two people
+**Added.** A project, or a single application not under any project, can be shared through its own folder in iCloud Drive or Dropbox, so two people
 can work on it in separate copies of the app. The project page has Share this project (pick a new,
 empty folder) and, once shared, the folder, who last wrote, Sync now, Stop sharing and a list of clashes.
 Settings → Join a shared project takes a pasted folder location (quotes, `~`, backslashed spaces and
@@ -28,7 +28,7 @@ Edits to different things merge without a question.
 
 **Changed.** `mergeSnapshot` takes options (hold a row back, turn off matching by title) and
 `exportFileBytes` can be limited to some files. Device sync is unchanged. New migration `0009` adds
-`shared_spaces`, `shared_base`, `shared_conflicts`.
+`shared_spaces` (with `kind`: project or application), `shared_base`, `shared_conflicts`. The application page has the same Share panel.
 
 **Not yet.** The Activity panel (who changed what, when) is the next change. Clock differences
 between Macs can matter when two people edit within seconds of each other.

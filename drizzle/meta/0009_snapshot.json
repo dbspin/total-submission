@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "5da189da-075d-47b8-855b-626c1f5fbb60",
+  "id": "f61575cb-6c60-4cdf-baad-9ad47f28b16f",
   "prevId": "882bdcba-36b2-4036-a3b9-7c3e432fe82a",
   "tables": {
     "answer_bank": {
@@ -2818,6 +2818,14 @@
           "primaryKey": true,
           "notNull": true,
           "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'project'"
         },
         "project_id": {
           "name": "project_id",
