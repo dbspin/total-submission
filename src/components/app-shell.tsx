@@ -30,22 +30,25 @@ export function AppShell({
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="sticky top-0 z-30 border-b border-ink bg-paper/90 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-[1400px] items-center gap-5 px-5">
+        {/* One row from 1180px (the app window opens at 1280); narrower, the section keys drop to a second row. */}
+        <div className="mx-auto flex min-h-16 max-w-[1400px] flex-wrap items-center gap-x-3 gap-y-2 px-5 py-2 min-[1180px]:flex-nowrap">
           <Link
             href="/focus"
-            className="group flex items-center gap-2.5"
+            className="group flex shrink-0 items-center gap-2.5"
             aria-label="Total Submission — home"
             data-tip="Back to Focus"
           >
             <Wordmark />
           </Link>
 
-          <NavTabs hidden={hidden} />
+          <div className="order-last flex w-full min-w-0 overflow-x-auto min-[1180px]:order-none min-[1180px]:w-auto min-[1180px]:shrink-0 min-[1180px]:overflow-visible">
+            <NavTabs hidden={hidden} />
+          </div>
 
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-2">
             <LookSwitch look={look} />
 
-            <Suspense fallback={<div className="h-9 w-56" />}>
+            <Suspense fallback={<div className="h-9 w-56 min-w-0" />}>
               <SearchField />
             </Suspense>
 
@@ -56,7 +59,7 @@ export function AppShell({
               data-section="inbox"
               aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
               data-tip={unread > 0 ? `Notifications: ${unread} unread` : "Notifications: deadlines and news"}
-              className="relative grid size-9 place-items-center rounded-full border border-ink bg-surface text-ink transition-transform active:translate-y-0.5"
+              className="relative grid size-9 shrink-0 place-items-center rounded-full border border-ink bg-surface text-ink transition-transform active:translate-y-0.5"
             >
               <Bell className="size-4" />
               {unread > 0 ? (
@@ -71,7 +74,7 @@ export function AppShell({
               data-section="settings"
               aria-label="Settings"
               data-tip="Settings (⌘,)"
-              className="group grid size-9 place-items-center rounded-full border border-ink bg-surface transition-transform active:translate-y-0.5"
+              className="group grid size-9 shrink-0 place-items-center rounded-full border border-ink bg-surface transition-transform active:translate-y-0.5"
             >
               <Knob />
             </Link>
@@ -166,7 +169,7 @@ function Knob() {
 function LookSwitch({ look }: { look: "field" | "loud" }) {
   const loud = look === "loud";
   return (
-    <form action={setLookAction}>
+    <form action={setLookAction} className="shrink-0">
       <input type="hidden" name="look" value={loud ? "field" : "loud"} />
       <button
         type="submit"

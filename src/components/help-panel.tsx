@@ -60,7 +60,7 @@ export function HelpButton() {
         aria-label="Help: how this app works"
         aria-haspopup="dialog"
         data-tip="How this works (press ?)"
-        className="help-key grid size-9 place-items-center rounded-full border border-ink bg-surface font-mono text-[15px] font-bold text-ink transition-transform active:translate-y-0.5"
+        className="help-key grid size-9 shrink-0 place-items-center rounded-full border border-ink bg-surface font-mono text-[15px] font-bold text-ink transition-transform active:translate-y-0.5"
       >
         ?
       </button>
