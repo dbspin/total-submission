@@ -807,7 +807,7 @@ export function notesForJob(jobId: string): ResearchNote[] {
     .all();
 }
 
-export function jobCountryFacets(filters: { category?: string } = {}): Array<{
+export function jobCountryFacets(filters: { category?: string; minScore?: number } = {}): Array<{
   country: string;
   total: number;
 }> {
@@ -815,6 +815,7 @@ export function jobCountryFacets(filters: { category?: string } = {}): Array<{
   if (filters.category && filters.category !== "all") {
     clauses.push(eq(jobs.categoryKey, filters.category));
   }
+  if (filters.minScore !== undefined) clauses.push(gte(jobs.matchScore, filters.minScore));
 
   return getDb()
     .select({ country: jobs.country, total: sql<number>`count(*)` })

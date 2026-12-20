@@ -242,13 +242,14 @@ export function parseCategories(json: string | null | undefined): JobCategory[] 
   return resolveCategories(json);
 }
 
-/** Flattens the enabled categories into one lookup of term → category id. */
+/** Flattens the enabled (or switched-off) categories into one lookup of term → category id. */
 export function buildTermIndex(
   categories: JobCategory[],
+  { enabled = true }: { enabled?: boolean } = {},
 ): Array<{ term: string; categoryId: string; label: string }> {
   const index: Array<{ term: string; categoryId: string; label: string }> = [];
   for (const category of categories) {
-    if (!category.enabled) continue;
+    if (category.enabled !== enabled) continue;
     for (const terms of Object.values(category.terms)) {
       for (const term of terms ?? []) {
         index.push({ term: term.toLowerCase(), categoryId: category.id, label: category.label });

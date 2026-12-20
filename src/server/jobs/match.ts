@@ -15,8 +15,8 @@ import { buildTermIndex, parseCategories, type JobCategory } from "./categories"
  *
  * Two principles keep precision usable:
  *  - exclusion terms kill corporate titles that happen to contain "director";
- *   - curated arts boards get a relevance prior, because everything on them is
- *     in the sector by definition.
+ *   - only categories the person has switched on, in countries they chose, are
+ *     listed; curated arts boards get a relevance prior on top of that.
  */
 
 export type MatchInput = {
@@ -37,6 +37,8 @@ export type MatchResult = {
 export type MatchConfig = {
   categories: JobCategory[];
   entries: Array<{ term: string; categoryId: string; label: string }>;
+  /** Terms of switched-off categories: a title naming one of these roles is hidden. */
+  offEntries: Array<{ term: string; categoryId: string; label: string }>;
   locations: Set<string>;
   includeRemote: boolean;
   excludeTerms: string[];
@@ -56,6 +58,7 @@ export function loadMatchConfig(): MatchConfig {
   return {
     categories,
     entries: buildTermIndex(categories),
+    offEntries: buildTermIndex(categories, { enabled: false }),
     locations: new Set([
       ...getSetting("jobs.locations", "IE,GB,DE,GE")
         .split(",")
@@ -79,11 +82,12 @@ function daysAgo(value: Date, now: Date): number {
  * Bands:
  *   title keyword hit      +40  (+5 per extra distinct category, cap +10)
  *   description-only hit   +20
- *   arts-sector board      +25  (and 30 even with no keyword hit)
+ *   arts-sector board      +25  (only on top of a keyword hit)
  *   location               +20  (remote +15 instead)
  *   posted within 7 days   +10
  *
- * A general-board posting with no keyword hit scores 0 and never surfaces.
+ * A posting that fits no switched-on category, names a switched-off role in its
+ * title, or is in a country not chosen scores 0.
  */
 export function scoreJob(input: MatchInput, config: MatchConfig, now = new Date()): MatchResult {
   const title = input.title.toLowerCase();
@@ -101,6 +105,19 @@ export function scoreJob(input: MatchInput, config: MatchConfig, now = new Date(
     if (!title.includes(entry.term)) continue;
     if (titleCategories.some((hit) => hit.categoryId === entry.categoryId)) continue;
     titleCategories.push(entry);
+  }
+
+  if (titleCategories.length === 0) {
+    const off = config.offEntries.find((entry) => title.includes(entry.term));
+    if (off) {
+      return { score: 0, reasons: [`Switched off — ${off.label}`], categoryKey: null };
+    }
+  }
+
+  const country = (input.country ?? "OTHER").toUpperCase();
+  const inCountry = config.locations.has(country);
+  if (!inCountry && !(input.remote && config.includeRemote)) {
+    return { score: 0, reasons: ["Outside your job countries"], categoryKey: null };
   }
 
   let bodyCategory: { categoryId: string; label: string; term: string } | null = null;
@@ -142,8 +159,8 @@ export function scoreJob(input: MatchInput, config: MatchConfig, now = new Date(
     categoryKey = bodyCategory.categoryId;
     score += 20;
     reasons.push(`Description mentions “${bodyCategory.term}” — ${bodyCategory.label}`);
-  } else if (!isArtsBoard) {
-    return { score: 0, reasons: ["No category keyword in the title"], categoryKey: null };
+  } else {
+    return { score: 0, reasons: ["Fits none of your job categories"], categoryKey: null };
   }
 
   if (isArtsBoard) {
@@ -151,8 +168,7 @@ export function scoreJob(input: MatchInput, config: MatchConfig, now = new Date(
     reasons.push("Arts-sector board");
   }
 
-  const country = (input.country ?? "OTHER").toUpperCase();
-  if (config.locations.has(country)) {
+  if (inCountry) {
     score += 20;
     reasons.push(`Location: ${COUNTRY_LABELS[country] ?? countryLabel(country)}`);
   } else if (input.remote && config.includeRemote) {
@@ -196,6 +212,7 @@ export function rescoreAllJobs(): { scored: number; changed: number; matched: nu
       postedAt: jobs.postedAt,
       boardFocus: jobs.boardFocus,
       matchScore: jobs.matchScore,
+      categoryKey: jobs.categoryKey,
     })
     .from(jobs)
     .where(eq(jobs.archived, false))
@@ -211,7 +228,7 @@ export function rescoreAllJobs(): { scored: number; changed: number; matched: nu
       now,
     );
     if (result.score >= minScore) matched += 1;
-    if (result.score === row.matchScore) continue;
+    if (result.score === row.matchScore && result.categoryKey === row.categoryKey) continue;
 
     db.update(jobs)
       .set({

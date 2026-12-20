@@ -180,6 +180,14 @@ export function startScheduler(): void {
     }
   };
 
+  // Stored postings are re-ranked on boot, so an update to the matching rules
+  // shows at once instead of at the next board check.
+  try {
+    rescoreAllJobs();
+  } catch (error) {
+    console.error(`[jobs] re-ranking failed: ${error instanceof Error ? error.message : error}`);
+  }
+
   // Catch up immediately on boot, then poll. Polling is a few indexed reads.
   setTimeout(tick, 2_000);
   const timer = setInterval(tick, MINUTE);

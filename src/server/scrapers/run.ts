@@ -5,6 +5,7 @@ import { and, eq, lt, ne } from "drizzle-orm";
 import { getDb } from "../db";
 import { opportunities, scrapeRuns, sources, type Source } from "../db/schema";
 import { notify } from "../notify";
+import { profileScope, sourceInScope } from "../profile";
 import { getAdapter } from "./registry";
 import type { ScrapedOpportunity } from "./types";
 
@@ -290,9 +291,12 @@ export async function refreshAllSources(
         )
         .all();
 
+  // Only sources for the person's art forms and countries are read.
+  const scope = profileScope();
   const results: SourceRunResult[] = [];
   for (const source of rows) {
     if (!source.adapterKey) continue;
+    if (!options.sourceId && !sourceInScope(scope, source)) continue;
     results.push(await runSource(source, options));
   }
   return results;

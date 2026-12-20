@@ -43,7 +43,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       },
       {
         term: "Checks run by themselves",
-        text: "While the app is open, deadlines, job boards and event listings are checked in the background. Settings → Background checks shows when each last ran.",
+        text: "While the app is open, deadlines, job boards and event listings are checked in the background, and only for your art forms, countries and job categories. Settings → Background checks shows when each last ran.",
       },
       {
         term: "Your data stays here",
@@ -164,7 +164,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     section: "jobs",
     title: "Jobs: paid work",
     intro:
-      "Postings from six arts and general job boards in Ireland, the UK, Germany and Georgia, plus any job feed you add under My places (use the “+ place” chip after the place keys), each scored against your job search settings.",
+      "Postings from six arts and general job boards in Ireland, the UK, Germany and Georgia, plus any job feed you add under My places (use the “+ place” chip after the place keys), each scored against your job search settings. Only roles in a category you have switched on, in a country you chose, are listed.",
     items: [
       { term: "Score", text: "How well a role matches your keywords and places. Rest the pointer on it to see why." },
       { term: "Country and city keys", text: "Narrow the list to one place. Everywhere shows them all." },

@@ -93,6 +93,19 @@ check(
   check("a changed address is left alone", read()?.url === "https://example.org/mine");
 }
 
+// Only switched-on job categories and chosen countries are listed.
+{
+  const { loadMatchConfig, scoreJob } = await import("../src/server/jobs/match");
+  setSetting("jobs.locations", "IE");
+  setSetting("jobs.categories", JSON.stringify([{ id: "development_production", enabled: false }]));
+  const config = loadMatchConfig();
+  const score = (title: string, country = "IE") => scoreJob({ title, country, boardFocus: "arts" }, config).score;
+  check("a switched-off role is hidden, even on an arts board", score("Assistant Producer") === 0);
+  check("a role in no category is hidden", score("Box Office Assistant") === 0);
+  check("a switched-on role is listed", score("Script Editor") >= 40);
+  check("a role in a country not chosen is hidden", score("Script Editor", "GE") === 0);
+}
+
 closeDb();
 if (failures > 0) {
   console.error(`\n${failures} check(s) failed`);

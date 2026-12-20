@@ -2,6 +2,7 @@ import { and, eq, isNotNull, lt, or, sql } from "drizzle-orm";
 
 import { getDb } from "../db";
 import { notifyPlaceFeedBroke } from "../places/health";
+import { profileScope, sourceInScope } from "../profile";
 import { events, scrapeRuns, sources, type EventCity, type Source } from "../db/schema";
 import { fetchDocument } from "../scrapers/http";
 import { robotsAllows } from "../scrapers/robots";
@@ -336,9 +337,12 @@ export async function refreshAllEventSources(
         .where(and(eq(sources.kind, "event_listing"), eq(sources.enabled, true)))
         .all();
 
+  // Listings in countries the person didn't choose are not read.
+  const { countries } = profileScope();
   const results: EventRunResult[] = [];
   for (const source of rows) {
     if (!source.adapterKey) continue;
+    if (!options.sourceId && !sourceInScope({ disciplines: null, countries }, source)) continue;
     results.push(await runEventSource(source, options));
   }
   return results;

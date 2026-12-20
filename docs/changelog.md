@@ -8,6 +8,24 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-20 · Jobs and feed checks follow what you've switched on
+
+**Why.** Producer roles kept showing with Development & production switched off: an arts-board advert scored 55 with no
+category at all, above the threshold of 40.
+
+**Changed.**
+- A job is listed only if it fits a switched-on category, names no switched-off role in its title, and is in a chosen
+  country (or is remote, with remote on). The list is shorter; "Every posting" still shows the rest. Starred jobs stay.
+- Scheduled checks skip funding sources outside your art forms and countries, job boards outside your job countries
+  (all of them if no category is on) and event listings outside your countries.
+- Stored jobs are re-ranked when the app starts. Jobs page category keys show only switched-on categories.
+  No setting is changed.
+
+**Verified.** Typecheck, build, smoke tests including new checks in `smoke:settings`, and a re-ranking of a copy of a
+real database.
+
+---
+
 ## 2026-12-20 · Stage and Audio split, Fine art, radio and fine art funders
 
 **Why.** Radio work and fine art had no proper home among projects, and Research had almost nothing for either.
