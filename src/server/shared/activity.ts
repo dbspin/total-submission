@@ -350,3 +350,13 @@ export function restoreChange(entryId: string): { ok: boolean; message: string; 
   })();
   return { ok: true, message: "Put back. It reaches the other people on the next sync.", spaceId: parsed.spaceId };
 }
+
+/** Removes one line from the Changes list. Only the list: the item itself and what was shared are untouched. */
+export function removeActivityEntry(entryId: string): void {
+  getSqlite().prepare(`DELETE FROM activity_log WHERE id = ?`).run(entryId);
+}
+
+/** Empties the Changes list. The next sync logs only what changes from here on. */
+export function clearActivity(): void {
+  getSqlite().prepare(`DELETE FROM activity_log`).run();
+}

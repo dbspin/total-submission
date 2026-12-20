@@ -45,6 +45,7 @@ export {
   saveAnswerAction,
   deleteAnswerAction,
   insertAnswerAction,
+  deleteApplicationAction,
 } from "./applications";
 export {
   createProjectAction,
@@ -118,6 +119,8 @@ export {
 } from "./shared";
 export {
   markActivitySeenAction,
+  removeActivityEntryAction,
+  clearActivityAction,
   restoreChangeAction,
   syncSharedAllAction,
   saveActivityNameAction,
