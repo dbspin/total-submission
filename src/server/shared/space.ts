@@ -517,6 +517,8 @@ export function stopSharing(projectId: string): void {
     sqlite.prepare(`DELETE FROM shared_spaces WHERE id = ?`).run(space.id);
   })();
   setSetting(`shared.result.${space.id}`, "");
+  setSetting(`shared.peer_secret.${space.id}`, "");
+  setSetting(`shared.invite_secret.${space.id}`, "");
   setSetting(`shared.logged.${space.id}`, "");
 }
 

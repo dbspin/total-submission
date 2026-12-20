@@ -238,9 +238,16 @@ Mac's, `acceptUpdate` writes the other side into the mailbox (creating it and jo
 and runs `syncSpace`. `/api/share/update` serves both ends. The **direct connection**
 (`shared/peer.ts`, Hyperswarm) is the second: both apps join a topic derived from a secret on the public
 Hyperswarm DHT, hole-punch, and swap update files over an encrypted stream ("send mine, take yours in, send
-mine again if that changed it"). `serveSpace` and `joinWithSecret` are the two entry points. Not built yet:
-the invite code and key pairing, background reconnecting, and any UI. `npm run peer:check` runs two
-processes through the real network (so it is not part of `npm run check`). Native code: `hyperswarm` and its
+mine again if that changed it"). Nobody is let in on the topic alone: each side proves it knows a secret
+(an HMAC over two fresh nonces). Two secrets: the **invite code** (`TS-` + 20 characters of a 32-letter
+alphabet, 100 bits, single use, a day), whose proof earns a **pair secret** (32 random bytes, kept per space in
+the setting `shared.peer_secret.<space id>`, never synced because of "secret" in the name) that is the only way
+back in afterwards. `createInvite`, `joinByCode`, `peerTick` (the `shared-direct` job runs it every minute:
+joins the topics of every pair secret and open invite, leaves gone ones, pushes new changes, and leaves the
+network entirely when nothing is shared this way) and `peerStatus` are the API. A file for a space the proven
+secret doesn't cover is refused before it is opened. Stopping sharing forgets both secrets. State lives on
+`globalThis` because the scheduler and the route handlers are separate module graphs. `npm run peer:check`
+runs two processes through the real network (so it is not part of `npm run check`). Native code: `hyperswarm` and its
 native packages are in `serverExternalPackages`, and `build-macos-app.sh` copies the `udx-native` and
 `sodium-native` prebuilds for the build's architecture into the app, because the build's file tracing misses
 them (without that the server fails with "Cannot find addon").

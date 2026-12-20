@@ -113,6 +113,9 @@ export {
 export {
   startSharingAction,
   startSharingMailboxAction,
+  startSharingCodeAction,
+  newShareCodeAction,
+  joinByCodeAction,
   revealSharedFolderAction,
   joinSharedProjectAction,
   syncSharedNowAction,

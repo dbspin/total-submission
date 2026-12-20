@@ -108,6 +108,12 @@ export function buildUpdate(spaceId: string): BuiltUpdate {
   };
 }
 
+/** The space an update file belongs to, without taking it in; null if it isn't one. */
+export function updateSpaceId(bytes: Buffer): string | null {
+  const parsed = parseUpdate(bytes);
+  return typeof parsed === "string" ? null : parsed.space.id;
+}
+
 export type AcceptResult = ActionResult & { href?: string; joined?: boolean; spaceId?: string };
 
 function parseUpdate(bytes: Buffer): UpdateBundle | string {

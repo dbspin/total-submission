@@ -7,6 +7,8 @@ import {
   revealSharedFolderAction,
   startSharingAction,
   startSharingMailboxAction,
+  startSharingCodeAction,
+  newShareCodeAction,
   stopSharingAction,
   syncSharedNowAction,
 } from "@/server/actions";
@@ -22,6 +24,7 @@ import { deviceIdentity } from "@/server/sync/engine";
 import { cn } from "@/lib/utils";
 import { CopyButton } from "@/components/copy-button";
 import { OpenUpdateButton } from "@/components/open-update-button";
+import { inviteFor, peerStatus } from "@/server/shared/peer";
 import { buttonClass, inputClass, labelClass, primaryButtonClass } from "@/components/settings-ui";
 
 function when(value: string | number): string {
@@ -52,6 +55,8 @@ export function SharedProjectPanel({
   const provider = shareProvider();
   const nobodyYet = space ? !result || result.members.length === 0 : false;
   const mailbox = space ? isMailbox(space) : false;
+  const invite = space && mailbox ? inviteFor(space.id) : null;
+  const direct = space && mailbox ? peerStatus(space.id) : null;
 
   return (
     <section id="shared" className="card p-4">
@@ -73,7 +78,18 @@ export function SharedProjectPanel({
               ? `One click makes a folder for it in ${provider.name} and shows you what to send.`
               : "Choose a folder that iCloud Drive or Dropbox keeps in step."}
           </p>
-          <form action={startSharingAction} className="mt-3 space-y-2">
+          <form action={startSharingCodeAction} className="mt-3 space-y-2">
+            <input type="hidden" name="project_id" value={projectId} />
+            <input type="hidden" name="kind" value={kind} />
+            <button
+              type="submit"
+              data-tip="Makes a one-time code. You send it, they paste it in their app, and the two apps connect directly: no folder, no account. Both apps need to be open"
+              className={primaryButtonClass}
+            >
+              Share with a code
+            </button>
+          </form>
+          <form action={startSharingAction} className="mt-2 space-y-2">
             <input type="hidden" name="project_id" value={projectId} />
             <input type="hidden" name="kind" value={kind} />
             {provider ? null : (
@@ -93,8 +109,8 @@ export function SharedProjectPanel({
                 />
               </>
             )}
-            <button type="submit" data-tip="Make the folder and start sharing" className={primaryButtonClass}>
-              Share with someone
+            <button type="submit" data-tip="Make the folder and start sharing" className={buttonClass}>
+              Share through an iCloud folder instead
             </button>
           </form>
           <form action={startSharingMailboxAction} className="mt-2 flex flex-wrap items-center gap-2">
@@ -136,7 +152,7 @@ export function SharedProjectPanel({
         <>
           {mailbox ? (
             <p className="mt-1 text-[11.5px] leading-relaxed text-ink-faint">
-              Shared by update file: you send a small file, and they send one back. No folder is involved.
+              No folder involved. Changes travel directly between the two apps when both are open, or as update files.
             </p>
           ) : (
             <p className="mt-1 break-all font-mono text-[11px] text-ink-faint">{space.folder}</p>
@@ -231,11 +247,45 @@ export function SharedProjectPanel({
             </form>
           </div>
           {mailbox ? (
-            <p className="mt-3 rounded-lg border border-line bg-surface px-3 py-2.5 text-[12px] leading-relaxed text-ink-soft">
-              {nobodyYet
-                ? "Next: press Send update, then send the file to the other person. When they open it, they join; press Open an update when they send theirs back."
-                : "To catch up, send your update and open theirs, whenever suits you."}
-            </p>
+            <div className="mt-3 space-y-2 rounded-lg border border-line bg-surface px-3 py-2.5 text-[12px] leading-relaxed text-ink-soft">
+              {invite ? (
+                <>
+                  <p className="text-ink">
+                    Send this code to the other person. They paste it under Projects → Have a share code (or Settings →
+                    Join).
+                  </p>
+                  <p className="flex flex-wrap items-center gap-2">
+                    <code className="rounded-md border border-line-strong bg-paper px-2 py-1 font-mono text-[13px] tracking-wide text-ink">
+                      {invite.code}
+                    </code>
+                    <CopyButton text={invite.code} label="Copy the code" />
+                  </p>
+                  <p className="text-[11px] text-ink-faint">
+                    It works once and for a day. Your app has to stay open and online while they join.
+                  </p>
+                </>
+              ) : null}
+              {direct?.paired ? (
+                <p>
+                  {direct.connected > 0
+                    ? `Connected now${direct.lastExchangeAt ? `, last exchange ${when(direct.lastExchangeAt)}` : ""}. `
+                    : "Paired. "}
+                  Changes sync by themselves whenever both apps are open.
+                </p>
+              ) : !invite ? (
+                <p>Not connected to anyone yet. Make a code to invite someone, or use an update file below.</p>
+              ) : null}
+              <form action={newShareCodeAction}>
+                <input type="hidden" name="project_id" value={projectId} />
+                <input type="hidden" name="kind" value={kind} />
+                <button type="submit" data-tip="Make a fresh one-time code, for another person or if the first one wasn't used" className={buttonClass}>
+                  {invite ? "Make a new code" : "Invite someone with a code"}
+                </button>
+              </form>
+              <p className="text-[11px] text-ink-faint">
+                No connection (strict network, or they are away)? Send an update file instead and they open it later.
+              </p>
+            </div>
           ) : (
           <details open={nobodyYet} className="mt-3 rounded-lg border border-line bg-surface px-3 py-2.5">
             <summary className="cursor-pointer text-[12.5px] font-medium text-ink">

@@ -8,6 +8,35 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-20 · Share with a code
+
+**Added.** The simplest way to share a project or application: **Share with a code** shows a code like
+`TS-7AAT-APN4-ZEQF-YVJT-TTYH` to send by Messages or Mail. The other person pastes it under **Projects → Have a
+share code** (or Settings → Join a shared project) and the two apps connect directly, with no folder, account or
+server of ours, and merge with the usual rules. The code works once and for a day. After that the two apps
+reconnect by themselves, with no code, whenever both are open, and changes arrive within a couple of minutes
+(a background job checks every minute). The panel shows the code, whether you are connected and when you last
+exchanged. **Make a new code** invites another person. **Stop sharing** forgets the pairing. Update files and
+iCloud folders remain as alternatives, and the update file is the answer on networks that block direct
+connections or when the other person is away.
+
+**How it stays safe.** Finding each other uses the public Hyperswarm network; the connection itself is
+encrypted. Nobody is let in on the topic alone: each side proves it knows the code, then the long pair secret,
+with a challenge-response, and a file for any other space is refused before it is opened. The network is joined
+only while something is shared this way. The pair secret is a setting with "secret" in its name, so it never
+syncs between your own Macs.
+
+**Verified.** `npm run peer:check` (two processes, real network): a wrong code finds nobody, a mangled one is
+refused, B joins A's project with the code, the code is then used up and a second try fails, and later the two
+reconnect with no code and edits made apart meet in the middle. In two running copies of the app: share with a
+code, paste it in lowercase with spaces (accepted), join, land on the project, then an edit made on one side
+reached the other in about two minutes with no click. `npm run check` passes.
+
+**Not yet tried.** Two different networks, a router that blocks direct connections, a signed and notarized
+build, and the code coming through Messages with its dashes mangled (spaces and case are forgiven).
+
+---
+
 ## 2026-12-20 · Events: dismiss button; IFI, Light House and Yorck films
 
 **Added.** A small × beside each event hides it on this computer. A dismissed event stays gone when its

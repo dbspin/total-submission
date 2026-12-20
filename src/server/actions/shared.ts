@@ -9,10 +9,12 @@ import {
   resolveConflict,
   startSharing,
   startSharingMailbox,
+  spaceForProject as spaceFor,
   stopSharing,
   syncSpace,
   spaceForProject,
 } from "../shared/space";
+import { createInvite, joinByCode, peerTick } from "../shared/peer";
 
 const kindOf = (formData: FormData): "project" | "application" =>
   formData.get("kind") === "application" ? "application" : "project";
@@ -43,6 +45,38 @@ export async function startSharingMailboxAction(formData: FormData): Promise<voi
   const kind = kindOf(formData);
   const result = startSharingMailbox(projectId, kind);
   done(projectId, result.ok ? "Sharing started. Use Send update to make the file to send them." : result.message, kind);
+}
+
+/** Project page → Share with a code: no folder; a one-time code to send, and the apps connect directly. */
+export async function startSharingCodeAction(formData: FormData): Promise<void> {
+  const projectId = String(formData.get("project_id") ?? "");
+  const kind = kindOf(formData);
+  const result = startSharingMailbox(projectId, kind);
+  const space = result.ok ? spaceFor(projectId) : null;
+  if (space) createInvite(space.id);
+  done(projectId, result.ok ? "Sharing started. Send them the code below." : result.message, kind);
+}
+
+/** A new single-use code, for another person or when the first one went unused. */
+export async function newShareCodeAction(formData: FormData): Promise<void> {
+  const projectId = String(formData.get("project_id") ?? "");
+  const space = spaceFor(projectId);
+  if (space) createInvite(space.id);
+  done(projectId, space ? "Here is a new code." : "This isn't shared.", kindOf(formData));
+}
+
+/** Projects or Settings → Have a share code. Waits for the other app to answer. */
+export async function joinByCodeAction(formData: FormData): Promise<void> {
+  const result = await joinByCode(String(formData.get("code") ?? ""));
+  peerTick();
+  if (result.ok && result.projectId) done(result.projectId, result.message, result.kind);
+  const back = String(formData.get("back") ?? "");
+  if (back === "/projects") {
+    revalidatePath("/projects");
+    redirect(`/projects?shared=${encodeURIComponent(result.message.slice(0, 300))}`);
+  }
+  revalidatePath("/settings");
+  redirect(`/settings?shared=${encodeURIComponent(result.message.slice(0, 400))}#shared`);
 }
 
 /** Settings → Join a shared project. `folder` is a pasted location, a picked folder, or a web link. */

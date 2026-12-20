@@ -4,6 +4,7 @@ declare module "hyperswarm" {
     constructor(options?: Record<string, unknown>);
     on(event: "connection", fn: (conn: Connection, info: { client: boolean }) => void): void;
     join(topic: Buffer, options?: { server?: boolean; client?: boolean }): { flushed(): Promise<void> };
+    leave(topic: Buffer): Promise<void>;
     destroy(): Promise<void>;
   }
 }

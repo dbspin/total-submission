@@ -7,6 +7,7 @@ import { Plus } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { DeleteProjectButton } from "@/components/delete-project-button";
+import { JoinByCodeForm } from "@/components/join-by-code-form";
 import { SharedInvites } from "@/components/shared-invites";
 import { ProjectMarks } from "@/components/project-marks";
 import { RememberProjectsView } from "@/components/remember-projects-view";
@@ -104,6 +105,7 @@ export default async function ProjectsPage({
   return (
     <div className="space-y-8">
       <SharedInvites message={params.shared} back="/projects" />
+      <JoinByCodeForm back="/projects" compact />
       <RememberProjectsView category={category?.key ?? "all"} view={listView ? "list" : "cards"} />
       <header className="max-w-2xl">
         <p className="eyebrow" data-section="projects" />
