@@ -12,6 +12,7 @@ import { archivePastEvents, refreshAllEventSources } from "../events/run";
 import { sweepDeadlines, sweepApplications } from "./deadline-sweep";
 import { runSync } from "../sync/engine";
 import { syncAllSpaces } from "../shared/space";
+import { peerTick } from "../shared/peer";
 import { sweepTodoReminders } from "../todo/service";
 import { sendDailyNudge } from "../focus/service";
 import { flushDesktopNotifications, notify } from "../notify";
@@ -90,6 +91,15 @@ export const JOBS: JobDefinition[] = [
       const result = runSync();
       if (!result.ok) throw new Error(result.message);
       return result.message;
+    },
+  },
+  {
+    name: "shared-direct",
+    label: "Keep direct connections to shared projects up",
+    everyMs: MINUTE,
+    run: async () => {
+      peerTick();
+      return "ok";
     },
   },
   {
