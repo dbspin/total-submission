@@ -25,6 +25,29 @@ Settings and welcome wording that called Events a tab were updated.
 **How.** `npm run smoke:todo` (ordering, one notification per reminder, re-fire after a move, archived
 and done stay quiet, restart, not synced), typecheck, and a look at the page in loud and calm, light and
 dark, at 1280px.
+## 2026-12-20 · Sharing in one click
+
+**Changed.** Sharing a project or application is now one button, Share with someone. The app makes the
+folder itself in iCloud Drive (Dropbox if there is no iCloud Drive), opens it in Finder, and writes the
+note to send ("accept the folder, open the app, click Join") with a Copy button. The folder picker is
+only asked for when neither is found, or under Use a different folder. On the other Mac, accepting the
+invitation is the only manual step: Projects and Settings look for shared folders that have arrived and show
+"… was shared with you" with a Join button. Pasting a location or link is still there, folded away.
+
+**Limits.** iCloud Drive and Dropbox only invite someone from Finder (right-click, Share), with your own
+account, so that one step stays manual. The app can't read a web link, so it finds the folder on disk
+once it has been accepted.
+
+**Verified.** Typecheck, `npm run check`, `smoke:shared`, and a pass through the running app.
+## 2026-12-20 · Fixed: Projects forgot its filter on return
+
+**Fixed.** The remembered Projects filter and layout never restored. The cookie name was exported from
+a client component, so the server read it as a reference, not the text, and never found the cookie;
+the bare `/projects` page then overwrote the saved choice with All. The name now lives in
+`src/lib/projects-view.ts`.
+
+**Verified.** In the running app on sample data: Film + List, open a project, return by the sidebar
+and by the back link: Film + List restored. Choosing All is remembered too. Typecheck passes.
 
 ---
 

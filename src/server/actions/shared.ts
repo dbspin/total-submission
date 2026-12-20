@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import {
+  revealFolder,
   joinSpace,
   resolveConflict,
   startSharing,
@@ -39,6 +40,11 @@ export async function startSharingAction(formData: FormData): Promise<void> {
 export async function joinSharedProjectAction(formData: FormData): Promise<void> {
   const result = joinSpace(String(formData.get("folder") ?? ""));
   if (result.ok && result.projectId) done(result.projectId, result.message, result.kind);
+  const back = String(formData.get("back") ?? "");
+  if (back === "/projects" && !result.link) {
+    revalidatePath("/projects");
+    redirect(`/projects?shared=${encodeURIComponent(result.message.slice(0, 300))}`);
+  }
   const extra = result.link ? `&shared_link=${encodeURIComponent(result.link)}` : "";
   revalidatePath("/settings");
   redirect(`/settings?shared=${encodeURIComponent(result.message.slice(0, 400))}${extra}#shared`);
@@ -62,4 +68,12 @@ export async function resolveSharedConflictAction(formData: FormData): Promise<v
   const choice = formData.get("choice") === "theirs" ? "theirs" : "mine";
   const result = resolveConflict(String(formData.get("conflict_id") ?? ""), choice);
   done(projectId, result.message, kindOf(formData));
+}
+
+/** Opens the shared folder in Finder, where the person right-clicks it and shares it. */
+export async function revealSharedFolderAction(formData: FormData): Promise<void> {
+  const projectId = String(formData.get("project_id") ?? "");
+  const space = spaceForProject(projectId);
+  if (space) revealFolder(space.folder);
+  done(projectId, space ? "Opened the folder in Finder." : "This project isn't shared.", kindOf(formData));
 }
