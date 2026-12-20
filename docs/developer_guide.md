@@ -10,7 +10,7 @@ Read the recipe that matches your change, follow the verification ladder, update
 ```bash
 npm install
 npm run db:reset          # migrate + seed a fresh ./data/app.db (dev only)
-npm run dev               # http://127.0.0.1:4317   ← stop the installed app first
+npm run dev               # http://localhost:4317   ← stop the installed app first
 ```
 
 | Need | Command |
