@@ -104,3 +104,9 @@ export {
   stopSharingAction,
   resolveSharedConflictAction,
 } from "./shared";
+export {
+  markActivitySeenAction,
+  restoreChangeAction,
+  syncSharedAllAction,
+  saveActivityNameAction,
+} from "./activity";

@@ -16,6 +16,33 @@ deadline has passed sit in a new Past tab beside Binned, most recent first. Binn
 
 ---
 
+## 2026-12-20 · Activity: a 7th tab for everything going out, with who changed what
+
+**Added.** A seventh tab, Activity (⌘7, lime), beside Events. One list of every application and every
+submission logged on a project: Preparing (soonest next step first), Submitted, Decided, with progress,
+dates, a "shared · with Sam" tag and any clashes waiting. Filter chips: everything, preparing,
+submitted, decided, shared. A side panel lists what is shared with whom and holds the name other people
+see beside your changes (the same name Sync gives this Mac). Under it, Changes: who edited, added,
+deleted, ticked off or settled a clash on anything shared, and when. Changes by other people since you
+last looked are highlighted; Mark seen clears them. Restore on an edit or a settled clash puts the earlier
+values back as a new edit that travels on the next sync.
+
+**How the log works.** Nothing extra travels. Before each sync this Mac compares the shared rows with
+how they looked when last logged (those are its own edits), and again after merging each person's file
+(those are theirs). The first sync only takes a baseline, so joining does not list everything as new.
+The log lives in `activity_log` / `shared_logged` (migration `0010`) and starts from when you started
+sharing or joined. Restore cannot bring back a deleted item.
+
+**Changed.** Mac menu ⌘1 to ⌘7 (needs the new build of the launcher to show Tab 7). `SectionId`, the nav
+route, help and `topicForPath` know about `activity`. New colour token `--color-lime`.
+
+**Verified.** `npm run smoke:shared` now also checks the join is logged without a flood, edits are
+credited by name, a clash is logged with the replaced version and Restore puts it back (once), a deletion is
+logged, and the Activity list tags shared items. Typecheck. Screenshots at 1280px in loud and calm, light
+and dark: all seven keys fit on one row.
+
+---
+
 ## 2026-12-20 · Research search replaces the page, like Jobs
 
 **Changed.** Searching in Research now shows only the results (matching calls, then matching sources)

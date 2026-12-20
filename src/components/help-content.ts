@@ -223,6 +223,21 @@ export const HELP_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: "activity",
+    label: "Activity",
+    section: "activity",
+    title: "Activity: everything going out",
+    intro: "One list of every application and submission, whether you are still preparing it, have sent it, or heard back, with what you share with other people and who changed what.",
+    items: [
+      { term: "The list", text: "Preparing (soonest next step first), Submitted (waiting to hear) and Decided. Applications and the submissions logged on your projects are in the same list. Filter to one stage, or to Shared. Click a row to open it." },
+      { term: "Shared", text: "A tag shows what is shared and with whom. Share a project or application from its own page. Settings → Join a shared project is where someone else joins." },
+      { term: "Changes", text: "Who changed what, and when, on anything shared: edited, added, deleted, ticked off. It starts from the moment you started sharing or joined, and is kept on this Mac." },
+      { term: "New", text: "Changes by other people since you last looked are highlighted. Mark seen clears them." },
+      { term: "Restore", text: "On an edit, or on a settled clash, puts the earlier values back as a new edit of yours. It reaches the others on the next sync. It can't bring back something that was deleted." },
+      { term: "Your name", text: "The box under Shared with others is the name people see beside your changes. It is the same name Sync gives this Mac." },
+    ],
+  },
+  {
     id: "events",
     label: "Events",
     section: "events",
@@ -397,7 +412,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     title: "The Mac app",
     intro: "The app runs in its own window and keeps going in the background when the window is closed, like most Mac apps. Click its Dock icon to bring the window back.",
     items: [
-      { term: "⌘1 – ⌘6", text: "Jump between the sections, numbered as on the keys at the top. If you hide Jobs or Events, the rest are renumbered." },
+      { term: "⌘1 – ⌘7", text: "Jump between the sections, numbered as on the keys at the top. If you hide Jobs or Events, the rest are renumbered." },
       { term: "⌘[ and ⌘]", text: "Go back and forward." },
       { term: "⌘,", text: "Open Settings." },
       { term: "⌘K", text: "Search the current tab (Focus and Settings too)." },
@@ -437,7 +452,7 @@ export const HELP_TOPICS: HelpTopic[] = [
 /** Which topic the panel opens on for a given page. */
 export function topicForPath(pathname: string): string {
   const first = pathname.split("/")[1] ?? "";
-  if (["focus", "research", "projects", "jobs", "apply", "events", "settings"].includes(first)) return first;
+  if (["focus", "research", "projects", "jobs", "apply", "events", "activity", "settings"].includes(first)) return first;
   if (first === "notifications") return "inbox";
   return "start";
 }

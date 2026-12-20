@@ -23,6 +23,9 @@ async function steps() {
   const { getSqlite, closeDb } = await import("../src/server/db");
   const { createProject, addSubmission } = await import("../src/server/projects/service");
   const space = await import("../src/server/shared/space");
+  const activity = await import("../src/server/shared/activity");
+  const { listPipeline } = await import("../src/server/activity/pipeline");
+  const { setSetting } = await import("../src/server/settings");
   const { createApplicationFromOpportunity } = await import("../src/server/applications/service");
   const { getDb } = await import("../src/server/db");
   const schema = await import("../src/server/db/schema");
@@ -32,6 +35,16 @@ async function steps() {
   const one = (query: string, ...args: unknown[]) => sql.prepare(query).get(...args) as Record<string, unknown> | undefined;
   const now = () => Date.now();
 
+  step("name", () => setSetting("sync.device_name", process.env.WHO!));
+  step("log", () =>
+    activity.recentActivity(200).map((e) => ({ id: e.id, who: e.mine ? "You" : e.member, action: e.action, table: e.table, label: e.label, fields: e.fields, canRestore: e.canRestore, restored: e.restoredAt !== null })),
+  );
+  step("restore-resolved", () => {
+    const entry = activity.recentActivity(200).find((e) => e.action === "resolved" && e.canRestore);
+    return entry ? activity.restoreChange(entry.id) : { ok: false, message: "no entry" };
+  });
+  step("note1", () => (one(`SELECT body_md FROM research_notes WHERE id = 'note-1'`) as { body_md: string }).body_md);
+  step("pipeline", () => listPipeline().map((i) => ({ title: i.title, kind: i.kind, stage: i.stage, shared: i.sharedWith })));
   step("a:create", () => {
     const id = createProject({ title: "Joint film", format: "feature", logline: "first" });
     createProject({ title: "Private novel", format: "novel", logline: "mine only" });
@@ -146,7 +159,7 @@ function main() {
 
   const run = (mac: "A" | "B", name: string) => {
     const out = execFileSync(process.execPath, [...process.execArgv, process.argv[1], "--step", name], {
-      env: { ...process.env, TOTAL_SUBMISSION_DATA_DIR: dirs[mac], SPACE: folder, SPACE2: folder2 },
+      env: { ...process.env, TOTAL_SUBMISSION_DATA_DIR: dirs[mac], SPACE: folder, SPACE2: folder2, WHO: mac === "A" ? "Alex" : "Sam" },
       encoding: "utf8",
     });
     return JSON.parse(out.trim().split("\n").pop() || "null");
@@ -163,6 +176,8 @@ function main() {
   };
 
   try {
+    run("A", "name");
+    run("B", "name");
     run("A", "a:create");
     const shared = run("A", "a:share");
     check("A starts sharing", shared.ok === true, shared);
@@ -178,6 +193,9 @@ function main() {
     check("its notes and submission arrived", b1.notes.length === 2 && b1.subs === 1, b1);
     check("joining twice is refused politely", /already joined/i.test(run("B", "b:join-again")));
 
+    const startLog = run("B", "log");
+    check("joining is logged, and the arrival of everything is not", startLog.length === 1 && startLog[0].action === "joined", startLog);
+
     // Different things edited on each side: no questions.
     run("A", "a:edit-logline");
     run("B", "b:edit-note2");
@@ -186,6 +204,11 @@ function main() {
     const b2 = run("B", "state");
     check("edits to different things merge both ways", a2.projects[0].logline === "second, from A" && b2.projects[0].logline === "second, from A" && a2.notes[1].body_md === "cast found, from B" && b2.notes[1].body_md === "cast found, from B", { a2, b2 });
     check("and nothing was held", a2.open === 0 && b2.open === 0, { a2, b2 });
+    const bLog = run("B", "log");
+    check("B's log credits Alex with the project edit, by name", bLog.some((e: { who: string; action: string; table: string; fields: string[] }) => e.who === "Alex" && e.action === "edited" && e.table === "projects" && e.fields.includes("logline")), bLog);
+    check("and B's own edit as \"You\"", bLog.some((e: { who: string; table: string }) => e.who === "You" && e.table === "research_notes"), bLog);
+    const aLog = run("A", "log");
+    check("A's log credits Sam with the note edit", aLog.some((e: { who: string; table: string }) => e.who === "Sam" && e.table === "research_notes"), aLog);
 
     // The same note edited on both sides.
     run("A", "a:edit-note1");
@@ -206,6 +229,16 @@ function main() {
     const a4 = run("A", "state");
     const b4 = run("B", "state");
     check("A follows B's choice, and nothing is left open", a4.notes[0].body_md === "B rewrote the budget" && b4.notes[0].body_md === "B rewrote the budget" && a4.open === 0 && b4.open === 0, { a4, b4 });
+
+    const settledLog = run("B", "log");
+    check("a settled clash is logged with the replaced version kept", settledLog.some((e: { action: string; canRestore: boolean }) => e.action === "resolved" && e.canRestore), settledLog);
+    const restored = run("B", "restore-resolved");
+    check("Restore puts the replaced version back", restored.ok === true && run("B", "note1") === "A rewrote the budget", restored);
+    run("A", "sync");
+    run("B", "sync");
+    run("A", "sync");
+    check("and it reaches the other person", run("A", "note1") === "A rewrote the budget", run("A", "note1"));
+    check("a restore can't be done twice", run("B", "restore-resolved").ok === false);
 
     // Another clash, settled the other way.
     run("A", "a:edit-note1-later");
@@ -244,6 +277,9 @@ function main() {
     run("A", "a:delete-sub");
     settle();
     check("a deletion travels", run("B", "state").subs === 0);
+    check("and is in the log", run("B", "log").some((e: { action: string; who: string }) => e.action === "deleted" && e.who === "Alex"));
+    const pipe = run("B", "pipeline");
+    check("the activity list has the shared applications, tagged with who they are shared with", pipe.length >= 2 && pipe.every((i: { shared: string[] | null }) => Array.isArray(i.shared)) && pipe.some((i: { shared: string[] }) => i.shared.includes("Alex")), pipe);
     check("A's private project never reached B", run("B", "state").projects.every((p: { title: string }) => p.title !== "Private novel"));
 
     const stopped = run("B", "b:stop");
