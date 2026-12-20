@@ -299,7 +299,7 @@ export function WelcomeWizard({
           </fieldset>
         ) : null}
         <p className="text-[12px] leading-relaxed text-ink-faint">
-          The Events tab lists things on in Dublin and Berlin, and in any city
+          Events (the calendar icon at the top) lists things on in Dublin and Berlin, and in any city
           you add. Your country isn't here? Finish setup, then add it under
           Settings → My places or import a pack someone shared.
         </p>

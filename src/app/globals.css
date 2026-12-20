@@ -293,6 +293,9 @@ html {
 [data-section="activity"] {
   --section-color: var(--color-lime);
 }
+[data-section="todo"] {
+  --section-color: var(--color-cobalt);
+}
 [data-section="settings"] {
   --section-color: var(--color-ink);
 }
@@ -477,7 +480,8 @@ html {
   transform: none;
 }
 
-[data-look="loud"] nav[aria-label="Sections"] a[aria-current="page"][data-section="projects"] {
+[data-look="loud"] nav[aria-label="Sections"] a[aria-current="page"][data-section="projects"],
+[data-look="loud"] nav[aria-label="Sections"] a[aria-current="page"][data-section="todo"] {
   color: #fff;
 }
 
@@ -490,7 +494,8 @@ html {
   box-shadow: none;
 }
 
-[data-look="loud"] nav[aria-label="Sections"] a[aria-current="page"][data-section="projects"] .led {
+[data-look="loud"] nav[aria-label="Sections"] a[aria-current="page"][data-section="projects"] .led,
+[data-look="loud"] nav[aria-label="Sections"] a[aria-current="page"][data-section="todo"] .led {
   background: #fff;
 }
 
@@ -558,11 +563,13 @@ html {
 [data-look="loud"] main header:has([data-section="research"]) {
   --band: var(--color-accent);
 }
-[data-look="loud"] main header:has([data-section="projects"]) {
+[data-look="loud"] main header:has([data-section="projects"]),
+[data-look="loud"] main header:has([data-section="todo"]) {
   --band: var(--color-cobalt);
   --color-ink-soft: #f0f3ff;
 }
-[data-look="loud"] main header:has([data-section="projects"]) h1 {
+[data-look="loud"] main header:has([data-section="projects"]) h1,
+[data-look="loud"] main header:has([data-section="todo"]) h1 {
   color: #fff;
 }
 [data-look="loud"] main header:has([data-section="jobs"]) {
@@ -986,7 +993,8 @@ html[data-mode="dark"][data-look="loud"] main header:has(.eyebrow) {
   --card-hi: #ffffff;
 }
 
-html[data-mode="dark"][data-look="loud"] main header:has([data-section="projects"]) {
+html[data-mode="dark"][data-look="loud"] main header:has([data-section="projects"]),
+html[data-mode="dark"][data-look="loud"] main header:has([data-section="todo"]) {
   --color-ink-soft: #f0f3ff;
 }
 

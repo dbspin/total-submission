@@ -30,6 +30,7 @@
     "smoke:settings": "tsx scripts/settings-carryover-smoke.ts",
     "smoke:format": "tsx scripts/format-smoke.ts",
     "smoke:celebration": "tsx scripts/celebration-smoke.ts",
+    "smoke:todo": "tsx scripts/todo-smoke.ts",
     "smoke:ai": "tsx scripts/ai-smoke.ts",
     "ai:check": "tsx scripts/ai-check.ts",
     "scrape": "tsx scripts/scrape.ts",

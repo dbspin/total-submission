@@ -21,7 +21,7 @@ const KIND_LABELS: Record<EventKind, string> = {
 
 const SCORE_BANDS = [20, 30, 40, 50, 60, 70];
 
-/** Settings → Events: what the Events tab leaves out and what counts as a pick. */
+/** Settings → Events: what the Events page leaves out and what counts as a pick. */
 export function EventsSection() {
   const settings = getSettings();
   const prefs = loadEventPrefs();
@@ -31,7 +31,7 @@ export function EventsSection() {
     <section id="events" className="card scroll-mt-24 p-5 lg:col-span-2" data-section="events">
       <h2 className="font-serif text-sm font-semibold text-ink">Events</h2>
       <p className="mt-1 max-w-2xl text-[12px] leading-relaxed text-ink-soft">
-        What the <Link href="/events" className="underline">Events</Link> tab shows. Every event gets a
+        What the <Link href="/events" className="underline">Events</Link> page (the calendar icon at the top) shows. Every event gets a
         score: fine art and underground culture, free and cheap entry, and art-focused listings push it up;
         arenas, musicals and tourist fare pull it down. Picks are the events at or above your threshold.
       </p>

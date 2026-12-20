@@ -1412,6 +1412,8 @@ export const DEFAULT_SETTINGS: Record<string, string> = {
   // The Mac app looks for a newer version about once a week and only tells you; it never installs by itself.
   "updates.auto_check": "true",
   "deadline.reminder_days": "30,14,7,3,1",
+  // To do tab: the free-text scratch pad. Never synced, never sent anywhere.
+  "todo.scratch": "",
 
   // Events tab: listings for Dublin and Berlin are read twice a day.
   "events.enabled": "true",

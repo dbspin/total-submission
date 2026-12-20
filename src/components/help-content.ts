@@ -32,14 +32,15 @@ export const HELP_TOPICS: HelpTopic[] = [
       { term: "03 Projects", text: "Your films, books, scripts and stories, with their files and where they've been sent." },
       { term: "04 Jobs", text: "Paid roles from six job boards, scored against what you're looking for." },
       { term: "05 Apply", text: "Every application you've started, with its checklist, from first step to result." },
-      { term: "06 Events", text: "Cheap, art and underground things to do in Dublin and Berlin." },
+      { term: "06 To do", text: "Tasks with optional reminders, notes and a scratch pad, for the small things that don't belong anywhere else." },
+      { term: "Events", text: "Cheap, art and underground things to do in Dublin and Berlin. It sits behind the calendar icon at the top right, beside Help and Notifications." },
       {
         term: "Money and dates",
         text: "Settings → Money and dates sets the symbol on amounts (euro, pound, dollar or your own) and whether dates are written day first or month first. Both start from this computer's language. Amounts are only labelled, never converted, and what you already saved doesn't change.",
       },
       {
         term: "Your profile",
-        text: "What you make, whether you want jobs and where you apply. The first time the app opens it asks; change it any time in Settings → Your profile. It decides which calls show in Research and Focus, and hides Jobs or Events if they don't fit. The remaining sections are renumbered from 1, so ⌘1, ⌘2… still match the keys.",
+        text: "What you make, whether you want jobs and where you apply. The first time the app opens it asks; change it any time in Settings → Your profile. It decides which calls show in Research and Focus, and hides Jobs, or the Events icon, if they don't fit. The remaining sections are renumbered from 1, so ⌘1, ⌘2… still match the keys.",
       },
       {
         term: "Checks run by themselves",
@@ -238,11 +239,27 @@ export const HELP_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: "todo",
+    label: "To do",
+    section: "todo",
+    title: "To do: tasks, notes and a scratch pad",
+    intro: "A small place for what doesn't belong on a project or an application. It stays on this Mac and is never sent anywhere.",
+    items: [
+      { term: "Add a task", text: "Type it and press Add. Give it a time under Remind me if you want a nudge; leave that empty for a plain to-do." },
+      { term: "Reminders", text: "When a time arrives, a reminder appears in Notifications (the bell), and as a Mac notification if you turned those on in Settings → Notifications. The Mac checks once a minute while the app is running, so a reminder missed while the Mac slept arrives when it wakes." },
+      { term: "Snooze", text: "1 hour, Tomorrow or Next week move the reminder later and it fires again at the new time. Changing the time on the task does the same." },
+      { term: "Tick off", text: "The square on the left marks a task done. Done lists the finished ones: Restore puts one back, Clear hides it." },
+      { term: "Notes", text: "A title and some text, kept until you archive them. Edit one in place; it saves as you type. Archived notes can be restored." },
+      { term: "Scratch pad", text: "One free-text space for anything half-formed. It saves as you type and is kept until you change it." },
+      { term: "Delete", text: "The bin on a task deletes it for good. Notes are archived first, so nothing goes by accident." },
+    ],
+  },
+  {
     id: "events",
     label: "Events",
     section: "events",
     title: "Events: out and about",
-    intro: "Fine art, underground and cheap nights out in Dublin, Berlin and any city you add under My places, from public listings checked twice a day.",
+    intro: "Fine art, underground and cheap nights out in Dublin, Berlin and any city you add under My places, from public listings checked twice a day. Open it with the calendar icon at the top right, beside Help and Notifications; it is not in the section keys.",
     items: [
       { term: "Picks or Every event", text: "Picks are the ones that score well for your tastes. Every event shows the lot." },
       { term: "City keys", text: "Show one city or all. Add a city with the “+ place” chip after the city keys (or in Settings → My places); it appears here when it has an event feed. An iCalendar (.ics) feed gives real dates; an RSS feed does not, so its items sit under Everything. Event links without a feed are listed at the bottom." },
@@ -412,7 +429,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     title: "The Mac app",
     intro: "The app runs in its own window and keeps going in the background when the window is closed, like most Mac apps. Click its Dock icon to bring the window back.",
     items: [
-      { term: "⌘1 – ⌘7", text: "Jump between the sections, numbered as on the keys at the top. If you hide Jobs or Events, the rest are renumbered." },
+      { term: "⌘1 – ⌘7", text: "Jump between the sections, numbered as on the keys at the top. If you hide Jobs, the rest are renumbered. Events has no number: it is the calendar icon at the top right." },
       { term: "⌘[ and ⌘]", text: "Go back and forward." },
       { term: "⌘,", text: "Open Settings." },
       { term: "⌘K", text: "Search the current tab (Focus and Settings too)." },
@@ -452,7 +469,7 @@ export const HELP_TOPICS: HelpTopic[] = [
 /** Which topic the panel opens on for a given page. */
 export function topicForPath(pathname: string): string {
   const first = pathname.split("/")[1] ?? "";
-  if (["focus", "research", "projects", "jobs", "apply", "events", "activity", "settings"].includes(first)) return first;
+  if (["focus", "research", "projects", "jobs", "apply", "todo", "events", "activity", "settings"].includes(first)) return first;
   if (first === "notifications") return "inbox";
   return "start";
 }

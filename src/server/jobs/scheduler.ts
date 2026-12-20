@@ -12,6 +12,7 @@ import { archivePastEvents, refreshAllEventSources } from "../events/run";
 import { sweepDeadlines, sweepApplications } from "./deadline-sweep";
 import { runSync } from "../sync/engine";
 import { syncAllSpaces } from "../shared/space";
+import { sweepTodoReminders } from "../todo/service";
 import { sendDailyNudge } from "../focus/service";
 import { flushDesktopNotifications, notify } from "../notify";
 
@@ -47,6 +48,12 @@ export const JOBS: JobDefinition[] = [
       const apps = sweepApplications();
       return `${checked} upcoming, ${created} reminders raised · ${apps.checked} applications, ${apps.created} reminders`;
     },
+  },
+  {
+    name: "todo-reminders",
+    label: "Raise due To do reminders",
+    everyMs: MINUTE,
+    run: async () => `${sweepTodoReminders().created} reminders raised`,
   },
   {
     name: "jobs",
