@@ -8,7 +8,7 @@ Read in this order: **architecture** (shape) → **components** (ownership and c
 | `architecture.md` | Topology, processes, storage, data model, pipelines, scheduling, the AI path, non-goals | current |
 | `components.md` | Every route, server module and React component; state model; action wire contracts; data types | current |
 | `developer_guide.md` | Setup, verification ladder, extension recipes, invariants, known traps, definition of done | current |
-| `changelog.md` | Every behaviour change with reason and how it was verified | current |
+| `changelog.md` | Every behaviour change with reason and how it was verified (older: `changelog-archive.md`) | current |
 | `PLAN-ui-pass-1.md` | Tab-by-tab interface pass: binned deadlines, council funding sources, project overview and writing stages, Berlin/arts job filters, notification deep links, AI provider choice, crew categories | done |
 | `PLAN-ui-pass-2.md` | Jobs default to category matches, Dublin/Berlin place chips, provider keys editable in Settings | done |
 

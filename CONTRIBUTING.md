@@ -24,8 +24,7 @@ Node 20+ and a Mac with the Xcode Command Line Tools:
 npm install
 npm run db:reset    # makes a fresh LOCAL database. Deletes any existing one: don't run it on real data
 npm run dev         # http://localhost:4317
-npm run typecheck
-npm run smoke       # and the other smoke:* scripts for what you touched
+npm run check       # typecheck and every offline test, on throwaway data
 ```
 
 See [docs/developer_guide.md](docs/developer_guide.md) for recipes and the checks to run before a

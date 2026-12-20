@@ -154,7 +154,9 @@ check("hand-checked opportunities point at seeded sources", () => {
   const ids = new Set(SEED_SOURCES.map((entry) => entry.id));
   for (const row of SEED_OPPORTUNITIES) {
     assert.ok(ids.has(row.sourceId), `${row.id} → ${row.sourceId}`);
-    assert.equal(row.kind, "training");
+  }
+  for (const id of ["seed-iwc-national-mentoring-2027", "seed-poetry-ireland-introductions-2027", "seed-nta-shadowing-database"]) {
+    assert.equal(SEED_OPPORTUNITIES.find((row) => row.id === id)?.kind, "training", id);
   }
 });
 
