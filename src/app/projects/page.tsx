@@ -5,8 +5,9 @@ import { Plus } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { DeleteProjectButton } from "@/components/delete-project-button";
+import { ProjectMarks } from "@/components/project-marks";
 import { createProjectAction, deleteProjectAction, renameProjectAction } from "@/server/actions";
-import { projectOverview } from "@/server/queries";
+import { projectMarks, projectOverview } from "@/server/queries";
 import { listProjects, projectDeletionImpact, submissionsForProject } from "@/server/projects/service";
 import {
   PROJECT_CATEGORIES,
@@ -16,6 +17,7 @@ import {
   PROJECT_STAGE_LABELS,
   categoryOfFormat,
   isBareNumberTitle,
+  hasBudgetTarget,
 } from "@/server/projects/constants";
 
 export const dynamic = "force-dynamic";
@@ -44,6 +46,7 @@ export default async function ProjectsPage({
   const category = PROJECT_CATEGORIES.find((c) => c.key === params.category) ?? null;
   const listView = params.view === "list";
   const allProjects = listProjects();
+  const marks = projectMarks();
   const q = params.q?.trim() ?? "";
   const needle = q.toLowerCase();
   const inCategory = (format: string) => !category || categoryOfFormat(format) === category.key;
@@ -248,7 +251,8 @@ export default async function ProjectsPage({
                   <td className="px-3 py-2">
                     <Link href={`/projects/${row.id}`} className="text-ink hover:underline">
                       {row.title}
-                    </Link>
+                    </Link>{" "}
+                    <ProjectMarks mark={marks.get(row.id)} />
                   </td>
                   <td className="px-3 py-2 text-ink-soft">
                     {FORMAT_LABELS[row.format] ?? row.format}
@@ -309,9 +313,10 @@ export default async function ProjectsPage({
                 </p>
                 <p className="mt-auto text-[10.5px] uppercase tracking-wide text-ink-faint">
                   {FORMAT_LABELS[project.format] ?? project.format}
-                  {project.budgetTarget
+                  {project.budgetTarget && hasBudgetTarget(project.format)
                     ? ` · ${fmtMoney(project.budgetTarget, fmt)}`
-                    : ""}
+                    : ""}{" "}
+                  <ProjectMarks mark={marks.get(project.id)} />
                 </p>
               </Link>
               <DeleteProjectButton

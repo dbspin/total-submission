@@ -8,6 +8,24 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-20 · Project page: files add themselves, one box for sends
+
+**Changed.**
+- Choosing a file on a project or application adds it straight away; the Add button is gone. Pick the
+  file kind first. Choosing a saved IMDb page does the same.
+- Writing projects (novel, short stories, non-fiction book, poetry collection, poem) show no budget
+  target. A stored amount is kept.
+- Applications and Submissions on a project are one box. The stored data and sync format are unchanged.
+
+**Added.**
+- Projects cards and list show a paperclip for attached files and an hourglass for a submission or
+  submitted application awaiting a reply.
+
+**Fixed.**
+- “Record a submission” did nothing: the form and the action disagreed on two field names.
+
+**Verified.** Typecheck, production build, project smoke test, and the project page in a browser.
+
 ## 2026-12-20 · Optional AI help with applications, with any provider
 
 **Why.** To draft answers from the person's own earlier text and catch problems before sending, using

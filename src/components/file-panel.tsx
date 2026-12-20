@@ -1,5 +1,6 @@
-import { Download, Paperclip, Trash2 } from "lucide-react";
+import { Download, Trash2 } from "lucide-react";
 
+import { AutoFileInput } from "@/components/auto-file-input";
 import { cn } from "@/lib/utils";
 import { deleteFileAction, uploadFileAction } from "@/server/actions";
 import type { FileRecord } from "@/server/db/schema";
@@ -48,12 +49,6 @@ export function FilePanel({
       <form action={uploadFileAction} className="mt-3 flex flex-wrap items-center gap-2">
         <input type="hidden" name="ownerType" value={ownerType} />
         <input type="hidden" name="ownerId" value={ownerId} />
-        <input
-          type="file"
-          name="file"
-          required
-          className="min-w-0 flex-1 text-[12px] text-ink-soft file:mr-2 file:rounded-md file:border file:border-line file:bg-surface file:px-2 file:py-1 file:text-[12px] file:text-ink-soft"
-        />
         <select
           name="kind"
           defaultValue="other"
@@ -66,13 +61,13 @@ export function FilePanel({
             </option>
           ))}
         </select>
-        <button
-          data-tip="Attach a file. Uploading one with the same name adds a new version"
-          type="submit"
-          className="flex items-center gap-1 rounded-md border border-line bg-surface px-2.5 py-1 text-[12px] text-ink-soft transition-colors hover:border-line-strong hover:text-ink"
-        >
-          <Paperclip className="size-3.5" /> Add
-        </button>
+        <AutoFileInput
+          name="file"
+          required
+          aria-label="Add a file"
+          data-tip="Choose a file to add it. One with the same name is kept as a new version"
+          className="min-w-0 flex-1 text-[12px] text-ink-soft file:mr-2 file:rounded-md file:border file:border-line file:bg-surface file:px-2 file:py-1 file:text-[12px] file:text-ink-soft"
+        />
       </form>
 
       {files.length === 0 ? (

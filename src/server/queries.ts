@@ -552,6 +552,26 @@ export function projectOverview(): ProjectOverviewRow[] {
     .all();
 }
 
+export type ProjectMark = { files: number; awaiting: number };
+
+/**
+ * Per project: files attached to it, and sends still waiting for a reply. A send
+ * is a recorded submission or a submitted application, counted the same way as
+ * "awaiting" on the project's own page.
+ */
+export function projectMarks(): Map<string, ProjectMark> {
+  const rows = getDb()
+    .select({
+      id: projects.id,
+      files: sql<number>`(select count(*) from files f where f.owner_type = 'project' and f.owner_id = projects.id)`,
+      awaiting: sql<number>`(select count(*) from project_submissions s where s.project_id = projects.id and s.status in ('sent','no_response'))
+        + (select count(*) from applications a where a.project_id = projects.id and a.status in ('submitted','under_review'))`,
+    })
+    .from(projects)
+    .all();
+  return new Map(rows.map(({ id, ...mark }) => [id, mark]));
+}
+
 /* ------------------------------------------------------------------ */
 /* Applications                                                        */
 /* ------------------------------------------------------------------ */
