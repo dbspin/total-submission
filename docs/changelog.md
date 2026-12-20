@@ -22,6 +22,16 @@ at the next sync), and an open clash on a deleted application is dropped.
 **Verified.** `scripts/applications-smoke.ts` deletes an application and checks nothing is left behind.
 New `npm run smoke:delete-application` (cascade, tombstones, sample rows never travel, clash cleanup, sharing
 impact). Typecheck.
+## 2026-12-20 · Shared spaces can live in an app-owned mailbox
+
+**Added.** Groundwork for sharing without an iCloud or Dropbox folder. A shared project or application can
+now use a folder the app owns (`<data>/shared/<space id>`, called a mailbox) with the same layout as a
+synced folder, and `adoptSpace` joins from files already on this Mac. Nothing in the app uses it yet, so
+nothing you see changes. Sharing through a synced folder behaves exactly as before.
+
+**Verified.** New `npm run smoke:mailbox` (two throwaway data folders, files copied between mailboxes):
+start with no folder, join, an edit crossing, a clash held, the choice following. `smoke:shared` unchanged
+and passing. Typecheck.
 
 ---
 

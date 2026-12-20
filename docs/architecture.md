@@ -228,7 +228,11 @@ time the other side's copy matched; changed on both sides and different means a 
 `shared_conflicts`, untouched until chosen. A choice writes the row with a fresh `updated_at` and the
 member file lists it under `resolutions`, so the other side applies it instead of asking. Tombstones
 travel only for rows in `shared_base`. Not covered: answer bank (global), activity log (next).
-Covered by `npm run smoke:shared`.
+A space's folder need not be a synced one: a **mailbox** is a folder the app owns at
+`<data>/shared/<space id>` with the same layout (`startSharingMailbox`, `adoptSpace`, `isMailbox`). Anything
+that carries `space.json`, `member-<id>.json` and `files/` to the other Mac is a transport; merge, clashes and
+Activity run on the mailbox unchanged. The update file and the direct connection are transports.
+Covered by `npm run smoke:shared` and `npm run smoke:mailbox`.
 
 ## 7. Scheduling
 
