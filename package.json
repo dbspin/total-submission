@@ -26,6 +26,7 @@
     "smoke:share": "tsx scripts/share-smoke.ts",
     "smoke:cast-crew": "tsx scripts/cast-crew-smoke.ts",
     "smoke:delete-project": "tsx scripts/delete-project-smoke.ts",
+    "smoke:delete-application": "tsx scripts/delete-application-smoke.ts",
     "smoke:sample": "tsx scripts/sample-smoke.ts",
     "smoke:places": "tsx scripts/places-smoke.ts",
     "smoke:settings": "tsx scripts/settings-carryover-smoke.ts",

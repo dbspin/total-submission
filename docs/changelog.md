@@ -8,6 +8,20 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-20 · Delete applications; clear the Activity list
+
+**Added.** A bin on each application card in Apply, on the application's own page and on its row in
+Activity. It asks first and says what goes with it (checklist, snapshots, attached files); the funding call
+or job stays, and a shared application stops being shared on this Mac. In Activity, a × on each change line
+and a Clear button empty the history list only, never the items. Nothing is renamed or migrated: the delete
+leaves the usual sync tombstone, so a synced Mac removes it too.
+
+The dialog also says when an application is shared through its project (the deletion then reaches the others
+at the next sync), and an open clash on a deleted application is dropped.
+
+**Verified.** `scripts/applications-smoke.ts` deletes an application and checks nothing is left behind.
+New `npm run smoke:delete-application` (cascade, tombstones, sample rows never travel, clash cleanup, sharing
+impact). Typecheck.
 ## 2026-12-20 · Share by update file
 
 **Added.** A way to share a project or application with no folder, no account and no server. **Share by

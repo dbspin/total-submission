@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 
 import {
   createApplicationFromJob,
+  deleteApplication,
   createApplicationFromOpportunity,
   takeSnapshot,
 } from "../applications/service";
@@ -215,4 +216,14 @@ export async function insertAnswerAction(formData: FormData): Promise<void> {
     .run();
 
   if (applicationId) revalidatePath(`/apply/${applicationId}`);
+}
+
+export async function deleteApplicationAction(formData: FormData): Promise<void> {
+  const id = String(formData.get("id") ?? "");
+  const back = String(formData.get("back") ?? "/apply");
+  if (id) deleteApplication(id);
+  revalidatePath("/apply");
+  revalidatePath("/activity");
+  revalidatePath("/focus");
+  redirect(back === "/activity" ? "/activity" : "/apply");
 }
