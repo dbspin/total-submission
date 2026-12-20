@@ -8,6 +8,27 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-20 · Optional AI help with applications, with any provider
+
+**Why.** To draft answers from the person's own earlier text and catch problems before sending, using
+whichever AI service they have a key for, without AI appearing for anyone who has none.
+
+**Added.**
+- Providers: Anthropic (direct, official SDK) and a custom OpenAI-compatible service (base URL, model, key),
+  beside opencode and OpenRouter.
+- **Draft with AI** on an answer box and **Check with AI** on an application. Each names where the text goes
+  before anything is sent, and neither saves or submits by itself.
+- An optional key entry at the end of first-run setup.
+
+**Changed.**
+- Every AI control, and its help text, is hidden until a key has been added. Before that, Settings shows one
+  closed line to add a key.
+- Each provider keeps its own base URL as well as its model, so a key is never sent to another's address.
+- Calls with no reported price are estimated, so the monthly cap holds. A cap of 0 now stops all calls.
+
+**Verified.** Typecheck, production build and `npm run smoke:ai` against a stand-in service. No real provider
+was called.
+
 ## 2026-12-20 · Submittable “Completed” is not an acceptance
 
 **Why.** A story showed as accepted when it had been rejected: its Submittable status was “completed”.

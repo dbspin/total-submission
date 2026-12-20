@@ -22,6 +22,7 @@ import { countryLabel } from "@/lib/places";
 import { AddPlaceShortcut } from "@/components/add-place-shortcut";
 import { loadPlaces } from "@/server/places/store";
 import { EVERYTHING, describeScope, loadProfile, profileScope, scopeIsNarrowed } from "@/server/profile";
+import { aiReady } from "@/server/llm/client";
 
 export const dynamic = "force-dynamic";
 
@@ -66,6 +67,7 @@ export default async function ResearchPage({
   }>;
 }) {
   const fmt = getFormatPrefs();
+  const ai = aiReady();
   const params = await searchParams;
   const q = params.q?.trim() ?? "";
   const kind = isSourceKind(params.kind) ? params.kind : "all";
@@ -418,33 +420,35 @@ export default async function ResearchPage({
         </section>
       ) : null}
 
-      <section className="card border-dashed p-4">
-        <h2 className="font-serif text-sm font-semibold text-ink">Manually Add funding source</h2>
-        <p className="mt-1 text-[12px] leading-relaxed text-ink-faint">
-          For a page with no adapter — a county council scheme, a new prize, a one-off call. The page
-          is fetched, read once and cached; the same URL is never parsed twice.
-        </p>
-        <form action={captureUrlAction} className="mt-3 flex flex-wrap items-center gap-2">
-          <input
-            name="url"
-            type="url"
-            required
-            placeholder="https://www.example.ie/funding"
-            className="min-w-0 flex-1 rounded-md border border-line bg-surface px-2.5 py-1.5 text-[13px] text-ink placeholder:text-ink-faint focus:border-line-strong focus:outline-none"
-          />
-          <button
-            data-tip="Reads this page once and adds its call to Research (one small AI call)"
-            type="submit"
-            className="rounded-md bg-accent px-3 py-1.5 text-[12.5px] font-medium text-ink transition-colors hover:bg-accent-strong"
-          >
-            Add
-          </button>
-        </form>
-        <p className="mt-2 text-[11px] leading-relaxed text-ink-faint">
-          Uses one small model call (a fraction of a cent), capped monthly in Settings. With no API key
-          configured this will tell you what to add rather than fail silently.
-        </p>
-      </section>
+      {ai ? (
+        <section className="card border-dashed p-4">
+          <h2 className="font-serif text-sm font-semibold text-ink">Manually Add funding source</h2>
+          <p className="mt-1 text-[12px] leading-relaxed text-ink-faint">
+            For a page with no adapter — a county council scheme, a new prize, a one-off call. The page
+            is fetched, read once and cached; the same URL is never parsed twice.
+          </p>
+          <form action={captureUrlAction} className="mt-3 flex flex-wrap items-center gap-2">
+            <input
+              name="url"
+              type="url"
+              required
+              placeholder="https://www.example.ie/funding"
+              className="min-w-0 flex-1 rounded-md border border-line bg-surface px-2.5 py-1.5 text-[13px] text-ink placeholder:text-ink-faint focus:border-line-strong focus:outline-none"
+            />
+            <button
+              data-tip="Reads this page once and adds its call to Research (one small AI call)"
+              type="submit"
+              className="rounded-md bg-accent px-3 py-1.5 text-[12.5px] font-medium text-ink transition-colors hover:bg-accent-strong"
+            >
+              Add
+            </button>
+          </form>
+          <p className="mt-2 text-[11px] leading-relaxed text-ink-faint">
+            This page's text will be sent to {ai.label} ({ai.host}) to be read. One small model call,
+            capped monthly in Settings.
+          </p>
+        </section>
+      ) : null}
     </div>
   );
 }

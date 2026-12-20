@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Camera, Trash2 } from "lucide-react";
 
+import { CheckHelp, DraftHelp } from "@/components/ai-apply";
 import { AnswerField } from "@/components/answer-field";
 import { FilePanel } from "@/components/file-panel";
 import { OriginalPreview } from "@/components/original-preview";
@@ -15,6 +16,7 @@ import {
   updateRequirementAction,
 } from "@/server/actions";
 import { listAnswers } from "@/server/applications/answers";
+import { aiReady } from "@/server/llm/client";
 import { getApplication } from "@/server/queries";
 import { listFiles } from "@/server/projects/service";
 
@@ -46,6 +48,7 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
   const { application, requirements, snapshots, job, opportunity } = detail;
   const attached = listFiles("application", id);
   const answers = listAnswers();
+  const ai = aiReady();
   const done = requirements.filter((row) => row.status === "done").length;
   const isJob = application.subjectKind === "job";
 
@@ -154,7 +157,7 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
           </h2>
           <ul className="space-y-2">
             {requirements.map((requirement) => (
-              <li key={requirement.id} className="card p-4">
+              <li key={requirement.id} id={`requirement-${requirement.id}`} className="card p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="font-serif text-[14px] font-semibold text-ink">
@@ -190,6 +193,8 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
 
                   {requirement.kind === "form_field" || requirement.answerMarkdown ? (
                     <AnswerField
+                      // Remount when the saved text changes (Insert, sync).
+                      key={requirement.answerMarkdown ?? ""}
                       name="answer"
                       defaultValue={requirement.answerMarkdown ?? ""}
                       wordLimit={requirement.wordLimit}
@@ -217,6 +222,15 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
                     </button>
                   </div>
                 </form>
+
+                {ai && (requirement.kind === "form_field" || requirement.answerMarkdown) ? (
+                  <DraftHelp
+                    to={ai}
+                    applicationId={application.id}
+                    requirementId={requirement.id}
+                    answers={answers.map(({ id, label, words }) => ({ id, label, words }))}
+                  />
+                ) : null}
 
                 {answers.length > 0 ? (
                   <form
@@ -252,6 +266,8 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
         </section>
 
         <aside className="space-y-4">
+          {ai ? <CheckHelp to={ai} applicationId={application.id} /> : null}
+
           <section className="card p-4">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-serif text-sm font-semibold text-ink">Snapshots</h2>

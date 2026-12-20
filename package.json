@@ -28,6 +28,7 @@
     "smoke:settings": "tsx scripts/settings-carryover-smoke.ts",
     "smoke:format": "tsx scripts/format-smoke.ts",
     "smoke:celebration": "tsx scripts/celebration-smoke.ts",
+    "smoke:ai": "tsx scripts/ai-smoke.ts",
     "ai:check": "tsx scripts/ai-check.ts",
     "scrape": "tsx scripts/scrape.ts",
     "scrape:dry": "tsx scripts/scrape-dry.ts",
@@ -47,6 +48,7 @@
     "import:festivals": "tsx scripts/import-festival-strategy.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0",
     "better-sqlite3": "^12.4.1",
     "cheerio": "^1.2.0",
     "class-variance-authority": "^0.7.1",
