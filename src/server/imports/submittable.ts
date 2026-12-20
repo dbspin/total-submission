@@ -140,13 +140,14 @@ export function parseDate(value: string | undefined): string | null {
 
 /**
  * Submittable's statuses for a submitter: Received, In-Progress, Declined,
- * Accepted, Completed, Withdrawn. "Completed" ends an accepted award or
- * publication, so it counts as accepted.
+ * Accepted, Completed, Withdrawn. "Completed" only means the organization has
+ * finished with it, so it never counts as accepted. It comes in as rejected,
+ * and a re-import leaves a status already recorded alone.
  */
 export function mapStatus(raw: string): SubmissionStatus {
   const s = norm(raw);
-  if (/declin|reject|not selected|unsuccessful/.test(s)) return "rejected";
-  if (/accept|complet|award|approv|select/.test(s)) return "accepted";
+  if (/declin|reject|not selected|unsuccessful|complet/.test(s)) return "rejected";
+  if (/accept|award|approv|select/.test(s)) return "accepted";
   if (/withdr/.test(s)) return "withdrawn";
   return "sent";
 }
@@ -217,6 +218,8 @@ export function readSubmittableCsv(text: string): { rows: SubmittableRow[]; erro
 }
 
 const loose = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+/** "The Baltimore Review" and "Baltimore Review", "Granta" and "Granta Magazine" are one outlet. */
+const outletKey = (value: string) => loose(value).replace(/^the /, "").replace(/ magazine$/, "");
 const day = (date: Date | null) => (date ? date.toISOString().slice(0, 10) : "");
 const noon = (iso: string | null) => (iso ? new Date(`${iso}T12:00:00`) : null);
 
@@ -246,7 +249,7 @@ export function importSubmittableCsv(text: string, options: { dry?: boolean } = 
   const findSameDay = (row: SubmittableRow) =>
     row.submittedAt
       ? existing.find(
-          (candidate) => loose(candidate.outlet) === loose(row.outlet) && day(candidate.submittedAt) === row.submittedAt,
+          (candidate) => outletKey(candidate.outlet) === outletKey(row.outlet) && day(candidate.submittedAt) === row.submittedAt,
         )
       : undefined;
 
@@ -285,11 +288,12 @@ export function importSubmittableCsv(text: string, options: { dry?: boolean } = 
     const match = sameDay ?? existing.find(
       (candidate) =>
         candidate.projectId === project.id &&
-        loose(candidate.outlet) === loose(row.outlet) &&
+        outletKey(candidate.outlet) === outletKey(row.outlet) &&
         (day(candidate.submittedAt) === (row.submittedAt ?? "") || !candidate.submittedAt || !row.submittedAt),
     );
     if (match) {
-      if (match.status === row.status) {
+      // "Completed" says nothing about the outcome, so it never replaces one.
+      if (match.status === row.status || /complet/i.test(row.rawStatus)) {
         report.skipped.push(`${label} — already recorded`);
       } else {
         if (!options.dry) {

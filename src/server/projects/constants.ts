@@ -41,13 +41,30 @@ export const PROJECT_STAGES = [
   "production",
   "post",
   "final_delivery",
+  // Shown as "Ready to Submit". Stored as "dormant" so older copies, sync and shared files still read it.
+  "dormant",
   "submitted",
   "published",
-  "dormant",
 ] as const;
 
 export type ProjectFormatValue = (typeof PROJECT_FORMATS)[number];
 export type ProjectStageValue = (typeof PROJECT_STAGES)[number];
+
+/** What each status is called on screen, in menu order. */
+export const PROJECT_STAGE_LABELS: Record<ProjectStageValue, string> = {
+  idea: "Idea",
+  development: "Development",
+  drafting: "Drafting",
+  draft_complete: "Draft complete",
+  revisions: "Revisions",
+  financing: "Financing",
+  production: "Production",
+  post: "Post",
+  final_delivery: "Final delivery",
+  dormant: "Ready to Submit",
+  submitted: "Out on submission",
+  published: "Published",
+};
 
 /** What each format is called on screen. */
 export const PROJECT_FORMAT_LABELS: Record<ProjectFormatValue, string> = {

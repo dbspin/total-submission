@@ -12,26 +12,15 @@ import {
   PROJECT_CATEGORIES,
   PROJECT_FORMAT_GROUPS,
   PROJECT_FORMAT_LABELS,
+  PROJECT_STAGES,
+  PROJECT_STAGE_LABELS,
   categoryOfFormat,
   isBareNumberTitle,
 } from "@/server/projects/constants";
 
 export const dynamic = "force-dynamic";
 
-const STAGES = [
-  { value: "idea", label: "Idea" },
-  { value: "development", label: "Development" },
-  { value: "drafting", label: "Drafting" },
-  { value: "draft_complete", label: "Draft complete" },
-  { value: "revisions", label: "Revisions" },
-  { value: "financing", label: "Financing" },
-  { value: "production", label: "Production" },
-  { value: "post", label: "Post" },
-  { value: "final_delivery", label: "Final delivery" },
-  { value: "submitted", label: "Out on submission" },
-  { value: "published", label: "Published" },
-  { value: "dormant", label: "Dormant" },
-];
+const STAGES = PROJECT_STAGES.map((value) => ({ value, label: PROJECT_STAGE_LABELS[value] }));
 
 // In category order, so the menu reads film, writing, stage, audio, fine art.
 const FORMATS = PROJECT_FORMAT_GROUPS.flatMap((group) => group.formats).map((value) => ({
@@ -59,7 +48,7 @@ export default async function ProjectsPage({
   const needle = q.toLowerCase();
   const inCategory = (format: string) => !category || categoryOfFormat(format) === category.key;
   const matches = (title: string, format: string, stage: string) =>
-    !needle || `${title} ${format} ${stage}`.toLowerCase().includes(needle);
+    !needle || `${title} ${format} ${PROJECT_STAGE_LABELS[stage as keyof typeof PROJECT_STAGE_LABELS] ?? stage}`.toLowerCase().includes(needle);
   // The stage counts and cards follow the category toggle.
   const projects = allProjects.filter((project) => inCategory(project.format));
   const overview = projectOverview().filter((row) => inCategory(row.format));
@@ -312,7 +301,7 @@ export default async function ProjectsPage({
                     {project.title}
                   </h2>
                   <span className="shrink-0 rounded-full border border-line bg-surface-muted px-2 py-0.5 text-[10px] uppercase tracking-wide text-ink-soft">
-                    {project.stage}
+                    {PROJECT_STAGE_LABELS[project.stage]}
                   </span>
                 </div>
                 <p className="line-clamp-2 text-[12.5px] leading-relaxed text-ink-soft">

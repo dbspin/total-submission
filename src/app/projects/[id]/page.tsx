@@ -20,7 +20,13 @@ import {
   updateProjectAction,
 } from "@/server/actions";
 import { getSetting } from "@/server/settings";
-import { PROJECT_FORMAT_GROUPS, PROJECT_FORMAT_LABELS, categoryOfFormat } from "@/server/projects/constants";
+import {
+  PROJECT_FORMAT_GROUPS,
+  PROJECT_FORMAT_LABELS,
+  PROJECT_STAGES,
+  PROJECT_STAGE_LABELS,
+  categoryOfFormat,
+} from "@/server/projects/constants";
 import { applicationsForProject, notesForProject } from "@/server/queries";
 import {
   getProject,
@@ -34,21 +40,6 @@ import {
 import { SUBMISSION_KINDS, SUBMISSION_STATUSES } from "@/server/db/schema";
 
 export const dynamic = "force-dynamic";
-
-const STAGES = [
-  "idea",
-  "development",
-  "drafting",
-  "draft_complete",
-  "revisions",
-  "financing",
-  "production",
-  "post",
-  "final_delivery",
-  "submitted",
-  "published",
-  "dormant",
-];
 
 const FORMATS = PROJECT_FORMAT_GROUPS.flatMap((group) => group.formats);
 
@@ -87,7 +78,7 @@ export default async function ProjectPage({
 
       <header className="max-w-3xl space-y-2">
         <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-ink-faint">
-          {project.format.replace("_", " ")} · {project.stage.replace("_", " ")}
+          {project.format.replace("_", " ")} · {PROJECT_STAGE_LABELS[project.stage]}
           {project.budgetTarget ? ` · ${fmtMoney(project.budgetTarget, fmt)}` : ""}
         </p>
         <h1 className="font-serif text-3xl leading-tight text-ink">{project.title}</h1>
@@ -119,9 +110,9 @@ export default async function ProjectPage({
                   ))}
                 </select>
                 <select name="stage" defaultValue={project.stage} className={fieldClass}>
-                  {STAGES.map((stage) => (
+                  {PROJECT_STAGES.map((stage) => (
                     <option key={stage} value={stage}>
-                      {stage === "final_delivery" ? "final delivery" : stage.replace("_", " ")}
+                      {PROJECT_STAGE_LABELS[stage]}
                     </option>
                   ))}
                 </select>
