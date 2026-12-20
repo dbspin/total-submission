@@ -136,9 +136,9 @@ export const HELP_TOPICS: HelpTopic[] = [
     label: "Projects",
     section: "projects",
     title: "Projects: the work itself",
-    intro: "Each film, book, script, play or story you're working on, with its stage, files and history.",
+    intro: "Each film, book, script, play, radio piece or artwork you're working on, with its stage, files and history.",
     items: [
-      { term: "Kind of work", text: "The toggle at the top switches between All, Film, Writing, Stage & audio and Other. The stage keys and cards below follow it." },
+      { term: "Kind of work", text: "The toggle at the top switches between All, Film, Writing, Stage, Audio, Fine art and Other. The stage keys and cards below follow it." },
       { term: "Cards and List", text: "Projects open as cards by default. List shows the same projects as a table with counts of applications, submissions and schemes." },
       { term: "Only a number as a title", text: "Some imports (Submittable) give only a number such as 2270. Those are listed at the top with a box to type the real title; press Enter and the submissions stay with it." },
       { term: "Delete a project", text: "The bin button on a card, a table row or inside the project asks first. Deleting removes the project with its submissions, files and scheme links. Applications and research notes stay, no longer tied to a project. It can't be undone, and importing from Submittable or FilmFreeway again won't bring it back. Adding a project with the same title yourself clears that." },

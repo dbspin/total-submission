@@ -37,6 +37,7 @@ export const DISCIPLINES = [
   "theatre",
   "visual",
   "music",
+  "radio",
   "multidisciplinary",
 ] as const;
 export type Discipline = (typeof DISCIPLINES)[number];
@@ -77,6 +78,13 @@ export const PROJECT_FORMATS = [
   "radio",
   "poem",
   "experimental",
+  "painting",
+  "drawing_print",
+  "sculpture",
+  "photography",
+  "installation",
+  "moving_image",
+  "mixed_media",
   "other",
 ] as const;
 export type ProjectFormat = (typeof PROJECT_FORMATS)[number];

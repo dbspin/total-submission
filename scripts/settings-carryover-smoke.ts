@@ -80,6 +80,19 @@ check(
   Object.values(DEFAULT_SETTINGS).every((value) => typeof value === "string"),
 );
 
+// A built-in source that moved is corrected on an existing install.
+{
+  const { ensureSeedData } = await import("../src/server/db/seed");
+  const { sources } = await import("../src/server/db/schema");
+  const read = () => getDb().select().from(sources).where(eq(sources.id, "coimisiun-na-mean")).get();
+  getDb().update(sources).set({ url: "https://www.cnam.ie/", disciplines: ["tv"] }).where(eq(sources.id, "coimisiun-na-mean")).run();
+  ensureSeedData(getDb());
+  check("Sound & Vision source gets the new address and radio tag", !!read()?.url.includes("sound-vision") && !!read()?.disciplines.includes("radio"));
+  getDb().update(sources).set({ url: "https://example.org/mine" }).where(eq(sources.id, "coimisiun-na-mean")).run();
+  ensureSeedData(getDb());
+  check("a changed address is left alone", read()?.url === "https://example.org/mine");
+}
+
 closeDb();
 if (failures > 0) {
   console.error(`\n${failures} check(s) failed`);

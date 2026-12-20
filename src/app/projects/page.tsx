@@ -8,7 +8,13 @@ import { DeleteProjectButton } from "@/components/delete-project-button";
 import { createProjectAction, deleteProjectAction, renameProjectAction } from "@/server/actions";
 import { projectOverview } from "@/server/queries";
 import { listProjects, projectDeletionImpact, submissionsForProject } from "@/server/projects/service";
-import { PROJECT_CATEGORIES, categoryOfFormat, isBareNumberTitle } from "@/server/projects/constants";
+import {
+  PROJECT_CATEGORIES,
+  PROJECT_FORMAT_GROUPS,
+  PROJECT_FORMAT_LABELS,
+  categoryOfFormat,
+  isBareNumberTitle,
+} from "@/server/projects/constants";
 
 export const dynamic = "force-dynamic";
 
@@ -27,28 +33,13 @@ const STAGES = [
   { value: "dormant", label: "Dormant" },
 ];
 
-const FORMATS = [
-  { value: "feature", label: "Feature film" },
-  { value: "short", label: "Short film" },
-  { value: "documentary", label: "Documentary" },
-  { value: "tv_drama", label: "TV drama" },
-  { value: "tv_unscripted", label: "TV unscripted" },
-  { value: "animation", label: "Animation" },
-  { value: "screenplay", label: "Screenplay" },
-  { value: "novel", label: "Novel" },
-  { value: "short_stories", label: "Short stories" },
-  { value: "poetry_collection", label: "Poetry collection" },
-  { value: "nonfiction_book", label: "Non-fiction book" },
-  { value: "play", label: "Play" },
-  { value: "radio", label: "Radio / audio" },
-  { value: "poem", label: "Poem" },
-  { value: "experimental", label: "Experimental" },
-  { value: "other", label: "Other" },
-];
+// In category order, so the menu reads film, writing, stage, audio, fine art.
+const FORMATS = PROJECT_FORMAT_GROUPS.flatMap((group) => group.formats).map((value) => ({
+  value,
+  label: PROJECT_FORMAT_LABELS[value],
+}));
 
-const FORMAT_LABELS: Record<string, string> = Object.fromEntries(
-  FORMATS.map((format) => [format.value, format.label]),
-);
+const FORMAT_LABELS: Record<string, string> = PROJECT_FORMAT_LABELS;
 
 const fieldClass =
   "w-full rounded-md border border-line bg-surface px-2.5 py-1.5 text-[13px] text-ink placeholder:text-ink-faint focus:border-line-strong focus:outline-none";

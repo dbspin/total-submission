@@ -76,10 +76,10 @@ export const SEED_SOURCES: SeedSource[] = [
     id: "coimisiun-na-mean",
     name: "Coimisiún na Meán — Sound & Vision",
     kind: "funder",
-    url: "https://www.cnam.ie/",
-    disciplines: ["tv", "documentary", "animation"],
+    url: "https://www.cnam.ie/general-public/media-development/support-funding/sound-vision/",
+    disciplines: ["radio", "tv", "documentary", "animation"],
     description:
-      "Sound & Vision scheme funding for Irish audiovisual content, administered under the Broadcasting Act.",
+      "Sound & Vision funds radio and TV programmes on Irish culture, history, language and diversity, made by independent producers and broadcasters for national, local and community stations. Several rounds a year; apply through cnamonline.ie.",
   },
   {
     id: "ifi",
@@ -411,6 +411,147 @@ export const SEED_SOURCES: SeedSource[] = [
     disciplines: ["film", "documentary"],
     description:
       "Ceantar Scannán documentary bursary (around €3,000) and the Galway Film Fair Short Film Exchange development bursary. Dates unverified.",
+  },
+
+  /* Radio and audio ------------------------------------------------ */
+  {
+    id: "hearsay-festival",
+    name: "HearSay International Audio Arts Festival",
+    kind: "festival",
+    url: "https://hearsayfestival.ie/",
+    disciplines: ["radio"],
+    description:
+      "Audio arts festival in Kilfinane, Co. Limerick, with the HearSay Audio Prize. A creative residency is planned for May 2027; the next festival is May 2028.",
+  },
+  {
+    id: "whickers-podcast-pitch",
+    name: "The Whickers — Podcast Pitch",
+    kind: "funder",
+    url: "https://www.whickerawards.com/apply/the-podcast-pitch/",
+    disciplines: ["radio", "documentary"],
+    country: "GB",
+    description:
+      "Yearly pitch for documentary podcasts with Sheffield DocFest: a £15,000 production award and a £5,000 development award.",
+  },
+  {
+    id: "filmstiftung-nrw-audio",
+    name: "Film- und Medienstiftung NRW — Audioförderung",
+    kind: "funder",
+    url: "https://www.filmstiftung.de/foerderung/audio/h%C3%B6rspiel-und-podcast",
+    disciplines: ["radio"],
+    country: "DE",
+    description:
+      "Grants for audio drama, series, podcasts and documentary: up to €5,000 concept, €7,500 script, €20,000 production. Applicants need to be based in North Rhine-Westphalia or have a business premises in Germany. Three deadlines a year.",
+  },
+  {
+    id: "swr-karl-sczuka",
+    name: "SWR — Karl-Sczuka-Preis (radio art)",
+    kind: "festival",
+    url: "https://www.swr.de/swrkultur/hoerspiel/karl-sczuka-preis/index.html",
+    disciplines: ["radio", "music"],
+    country: "DE",
+    description:
+      "Yearly prize for radio art, works that use musical material and structure in acoustic play forms, with a research stipend. The 2026 call closed on 23 May; dates for 2027 not checked.",
+  },
+
+  /* Fine art: Ireland ---------------------------------------------- */
+  {
+    id: "golden-fleece",
+    name: "Golden Fleece Award",
+    kind: "funder",
+    url: "https://www.goldenfleeceaward.com/",
+    disciplines: ["visual"],
+    description:
+      "Independent prize fund for visual, craft and applied artists resident in or from the island of Ireland. The open call usually runs in autumn.",
+  },
+  {
+    id: "visual-artists-ireland",
+    name: "Visual Artists Ireland — opportunities",
+    kind: "other",
+    url: "https://visualartists.ie/adverts/",
+    disciplines: ["visual"],
+    description:
+      "The representative body for visual artists: open calls, residencies, commissions and studio listings.",
+  },
+  {
+    id: "rha-annual",
+    name: "Royal Hibernian Academy — Annual Exhibition",
+    kind: "festival",
+    url: "https://rhagallery.ie/rha-annual/",
+    disciplines: ["visual"],
+    description:
+      "Open-submission annual exhibition in Dublin with a range of prizes. Entries usually close around March.",
+  },
+  {
+    id: "temple-bar-gallery-studios",
+    name: "Temple Bar Gallery + Studios",
+    kind: "residency",
+    url: "https://www.templebargallery.com/studios-residencies",
+    disciplines: ["visual"],
+    description:
+      "Dublin studio memberships, a recent graduate residency and international residency exchanges (Helsinki, New York, Paris).",
+  },
+
+  /* Fine art: Germany ---------------------------------------------- */
+  {
+    id: "stiftung-kunstfonds",
+    name: "Stiftung Kunstfonds",
+    kind: "funder",
+    url: "https://www.kunstfonds.de/",
+    disciplines: ["visual"],
+    country: "DE",
+    description:
+      "National foundation for contemporary visual art: working stipends, solo projects, publications and catalogues raisonnés. Stipends need a main residence in Germany.",
+  },
+  {
+    id: "berlin-visual-arts",
+    name: "Berlin Senate — visual arts funding",
+    kind: "funder",
+    url: "https://www.berlin.de/sen/kultur/en/funding/funding-programmes/visual-arts/",
+    disciplines: ["visual"],
+    country: "DE",
+    description:
+      "Work and research stipends, exchange stipends, studios and project funding for artists living and working in Berlin. The work stipend call is usually in summer for the following year.",
+  },
+  {
+    id: "krull-stiftung",
+    name: "Hans und Charlotte Krull Stiftung",
+    kind: "funder",
+    url: "https://www.krull-stiftung.de/ausschreibungen/",
+    disciplines: ["visual"],
+    country: "DE",
+    description:
+      "Twelve-month working stipends (€1,200 a month in 2027) for visual artists living in Berlin or Brandenburg. The 2027 call closed on 31 May 2026.",
+  },
+  {
+    id: "kuenstlerhaus-bethanien",
+    name: "Künstlerhaus Bethanien, Berlin",
+    kind: "residency",
+    url: "https://bethanien.de/bewerbung/",
+    disciplines: ["visual"],
+    country: "DE",
+    description:
+      "International studio programme in Berlin. Many places are funded by partner bodies in the artist's home country; direct applications are also possible.",
+  },
+  {
+    id: "akademie-schloss-solitude",
+    name: "Akademie Schloss Solitude, Stuttgart",
+    kind: "residency",
+    url: "https://www.akademie-solitude.de/en/fellowship/",
+    disciplines: ["visual", "literature", "music", "multidisciplinary"],
+    country: "DE",
+    description:
+      "Six or nine month fellowships for international artists, with a studio, a monthly stipend and travel costs.",
+  },
+  {
+    id: "kuenstlerdorf-schoeppingen",
+    name: "Stiftung Künstlerdorf Schöppingen",
+    kind: "residency",
+    url: "https://www.stiftung-kuenstlerdorf.de/de/home",
+    disciplines: ["visual", "literature", "music"],
+    country: "DE",
+    description:
+      "Funded residencies of two to six months for visual art, literature and composition.",
   },
 
   /* Training and mentoring ---------------------------------------- */
@@ -772,6 +913,100 @@ export const SEED_OPPORTUNITIES: SeedOpportunity[] = [
     status: "rolling",
     deadlineNote: "Rolling through 2027",
     confidence: 0.6,
+  },
+  {
+    id: "seed-cnam-sound-vision",
+    sourceId: "coimisiun-na-mean",
+    title: "Sound & Vision 4 — radio and TV production funding",
+    kind: "scheme",
+    disciplines: ["radio", "tv", "documentary"],
+    summary:
+      "Production funding for radio and TV programmes on Irish culture, heritage, language and diversity.",
+    eligibilityMd:
+      "Independent producers and broadcasters; the programme is made for broadcast. Check the round's guide for what it needs from a broadcaster.",
+    url: "https://www.cnam.ie/industry-and-professionals/media-development/support-funding/sound-vision/",
+    status: "unknown",
+    deadlineNote: "Round 62 closed 26 November 2026; the next round is not dated yet",
+    confidence: 0.6,
+  },
+  {
+    id: "seed-nrw-audio-2027-03",
+    sourceId: "filmstiftung-nrw-audio",
+    title: "Audioförderung NRW — 3 March 2027 round",
+    kind: "scheme",
+    disciplines: ["radio"],
+    summary:
+      "Grants for audio drama, podcasts and documentary audio, from concept to distribution (up to €20,000 for production).",
+    eligibilityMd:
+      "Freelance authors, podcasters, journalists and producers based in North Rhine-Westphalia or with a business premises in Germany; some projects made in NRW also qualify.",
+    url: "https://www.filmstiftung.de/foerderung/audio/h%C3%B6rspiel-und-podcast",
+    status: "open",
+    closesAt: dublinDate(2027, 3, 3, 23, 0),
+    deadlineNote: "3 March 2027 (time of day not stated); later rounds 13 July and 6 October",
+    confidence: 0.7,
+  },
+  {
+    id: "seed-whickers-podcast-2027",
+    sourceId: "whickers-podcast-pitch",
+    title: "Whickers Podcast Pitch 2027",
+    kind: "open_call",
+    disciplines: ["radio", "documentary"],
+    summary:
+      "£15,000 production award and £5,000 development award; finalists pitch at Sheffield DocFest in June.",
+    eligibilityMd:
+      "Independent podcast makers; see the core criteria on the page.",
+    url: "https://www.whickerawards.com/apply/the-podcast-pitch/",
+    status: "open",
+    closesAt: dublinDate(2027, 2, 26, 12, 0),
+    deadlineNote: "26 February 2027, 12pm GMT",
+    confidence: 0.85,
+  },
+  {
+    id: "seed-kunstfonds-stipendium-2027",
+    sourceId: "stiftung-kunstfonds",
+    title: "KUNSTFONDS_Stipendium 2027",
+    kind: "scheme",
+    disciplines: ["visual"],
+    summary:
+      "€18,000 working stipend over six months for professional visual artists.",
+    eligibilityMd:
+      "Freelance visual artists whose main residence is in Germany, not enrolled or employed during the stipend (mini-jobs allowed). Apply in German.",
+    url: "https://www.kunstfonds.de/foerderung/fuer-kuenstlerinnen/kunstfonds-stipendium/bewerbung-und-vergabe",
+    status: "open",
+    closesAt: dublinDate(2027, 1, 15, 23, 0),
+    deadlineNote: "15 January 2027, midnight German time",
+    confidence: 0.95,
+  },
+  {
+    id: "seed-rha-annual-197",
+    sourceId: "rha-annual",
+    title: "197th RHA Annual Exhibition — open submission",
+    kind: "open_call",
+    disciplines: ["visual"],
+    summary:
+      "Open submission to the RHA Annual in Dublin; about 70% of the show comes from it.",
+    eligibilityMd:
+      "Open to artists; read the terms on the page before entering.",
+    url: "https://rhagallery.ie/197th-rha-annual-exhibition/",
+    status: "open",
+    closesAt: dublinDate(2027, 3, 1, 17, 0),
+    deadlineNote: "1 March 2027 (time of day not stated; 5pm assumed)",
+    confidence: 0.8,
+  },
+  {
+    id: "seed-golden-fleece-2028",
+    sourceId: "golden-fleece",
+    title: "Golden Fleece Award 2028",
+    kind: "scheme",
+    disciplines: ["visual"],
+    summary:
+      "Prize fund usually around €30,000 for visual, craft and applied artists.",
+    eligibilityMd:
+      "Resident in, or originally from, the island of Ireland.",
+    url: "https://www.goldenfleeceaward.com/how-to-apply/guidelines",
+    status: "unknown",
+    deadlineNote: "2027 call closed 11 December 2026; the 2028 call opens autumn 2027",
+    confidence: 0.8,
   },
 ];
 

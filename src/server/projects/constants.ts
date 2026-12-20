@@ -21,6 +21,13 @@ export const PROJECT_FORMATS = [
   "radio",
   "poem",
   "experimental",
+  "painting",
+  "drawing_print",
+  "sculpture",
+  "photography",
+  "installation",
+  "moving_image",
+  "mixed_media",
   "other",
 ] as const;
 
@@ -59,17 +66,29 @@ export const PROJECT_FORMAT_LABELS: Record<ProjectFormatValue, string> = {
   radio: "Radio / audio",
   poem: "Poem",
   experimental: "Experimental",
+  painting: "Painting",
+  drawing_print: "Drawing / print",
+  sculpture: "Sculpture",
+  photography: "Photography",
+  installation: "Installation",
+  moving_image: "Artists' moving image",
+  mixed_media: "Mixed media",
   other: "Other",
 };
 
-/** Formats gathered the way people talk about them: films, writing, stage and audio. */
+/** Formats gathered the way people talk about them: films, writing, stage, audio and fine art. */
 export const PROJECT_FORMAT_GROUPS: Array<{ label: string; formats: ProjectFormatValue[] }> = [
   {
     label: "Films and screen",
     formats: ["feature", "short", "documentary", "animation", "tv_drama", "tv_unscripted", "screenplay"],
   },
   { label: "Stories and writing", formats: ["novel", "short_stories", "nonfiction_book", "poetry_collection", "poem"] },
-  { label: "Stage and audio", formats: ["play", "radio"] },
+  { label: "Stage", formats: ["play"] },
+  { label: "Audio", formats: ["radio"] },
+  {
+    label: "Fine art",
+    formats: ["painting", "drawing_print", "sculpture", "photography", "installation", "moving_image", "mixed_media"],
+  },
   { label: "Other", formats: ["experimental", "other"] },
 ];
 
@@ -77,7 +96,9 @@ export const PROJECT_FORMAT_GROUPS: Array<{ label: string; formats: ProjectForma
 export const PROJECT_CATEGORIES = [
   { key: "film", label: "Film", group: "Films and screen" },
   { key: "writing", label: "Writing", group: "Stories and writing" },
-  { key: "stage", label: "Stage & audio", group: "Stage and audio" },
+  { key: "stage", label: "Stage", group: "Stage" },
+  { key: "audio", label: "Audio", group: "Audio" },
+  { key: "art", label: "Fine art", group: "Fine art" },
   { key: "other", label: "Other", group: "Other" },
 ] as const;
 

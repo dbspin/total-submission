@@ -20,7 +20,7 @@ import {
   updateProjectAction,
 } from "@/server/actions";
 import { getSetting } from "@/server/settings";
-import { categoryOfFormat } from "@/server/projects/constants";
+import { PROJECT_FORMAT_GROUPS, PROJECT_FORMAT_LABELS, categoryOfFormat } from "@/server/projects/constants";
 import { applicationsForProject, notesForProject } from "@/server/queries";
 import {
   getProject,
@@ -50,24 +50,7 @@ const STAGES = [
   "dormant",
 ];
 
-const FORMATS = [
-  "feature",
-  "short",
-  "documentary",
-  "tv_drama",
-  "tv_unscripted",
-  "animation",
-  "screenplay",
-  "novel",
-  "short_stories",
-  "poetry_collection",
-  "nonfiction_book",
-  "play",
-  "radio",
-  "poem",
-  "experimental",
-  "other",
-];
+const FORMATS = PROJECT_FORMAT_GROUPS.flatMap((group) => group.formats);
 
 const fieldClass =
   "w-full rounded-md border border-line bg-surface px-2.5 py-1.5 text-[13px] text-ink placeholder:text-ink-faint focus:border-line-strong focus:outline-none";
@@ -131,7 +114,7 @@ export default async function ProjectPage({
                 <select name="format" defaultValue={project.format} className={fieldClass}>
                   {FORMATS.map((format) => (
                     <option key={format} value={format}>
-                      {format.replace("_", " ")}
+                      {PROJECT_FORMAT_LABELS[format]}
                     </option>
                   ))}
                 </select>
