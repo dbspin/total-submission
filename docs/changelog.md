@@ -8,6 +8,18 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-20 · Fixed: Projects forgot its filter on return
+
+**Fixed.** The remembered Projects filter and layout never restored. The cookie name was exported from
+a client component, so the server read it as a reference, not the text, and never found the cookie;
+the bare `/projects` page then overwrote the saved choice with All. The name now lives in
+`src/lib/projects-view.ts`.
+
+**Verified.** In the running app on sample data: Film + List, open a project, return by the sidebar
+and by the back link: Film + List restored. Choosing All is remembered too. Typecheck passes.
+
+---
+
 ## 2026-12-20 · Deadline radar hides calls you have already submitted
 
 **Changed.** A call disappears from the Deadline radar once you have an application for it marked
