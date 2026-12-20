@@ -8,6 +8,15 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-20 · Research search replaces the page, like Jobs
+
+**Changed.** Searching in Research now shows only the results (matching calls, then matching sources)
+under a "Results for …" bar with a Clear search link. The radar, places, tabs, notes and the add boxes
+are hidden until the search is cleared. Search still looks everywhere, ignoring the profile filter.
+**Verified.** `npm run typecheck`; looked at `/research?q=…` with sample data.
+
+---
+
 ## 2026-12-20 · Shared projects (phase 1): work on one project with someone else
 
 **Added.** A project, or a single application not under any project, can be shared through its own folder in iCloud Drive or Dropbox, so two people

@@ -1,0 +1,346 @@
+# Changelog
+
+Newest first. Every commit that changes behaviour adds an entry here — the entry says **what changed,
+why, and how it was checked**, so a future reader does not have to reverse-engineer intent from a diff.
+Format loosely follows Keep a Changelog; dates are the commit dates.
+
+Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
+
+---
+
+<<<<<<< HEAD
+## 2026-12-20 · Research search replaces the page, like Jobs
+
+**Changed.** Searching in Research now shows only the results (matching calls, then matching sources)
+under a "Results for …" bar with a Clear search link. The radar, places, tabs, notes and the add boxes
+are hidden until the search is cleared. Search still looks everywhere, ignoring the profile filter.
+**Verified.** `npm run typecheck`; looked at `/research?q=…` with sample data.
+=======
+## 2026-12-20 · Shared projects (phase 1): work on one project with someone else
+
+**Added.** A project, or a single application not under any project, can be shared through its own folder in iCloud Drive or Dropbox, so two people
+can work on it in separate copies of the app. The project page has Share this project (pick a new,
+empty folder) and, once shared, the folder, who last wrote, Sync now, Stop sharing and a list of clashes.
+Settings → Join a shared project takes a pasted folder location (quotes, `~`, backslashed spaces and
+`file://` all work) or a web link. The app can't read a web link, so it says what to do (open it, accept
+the folder, wait for it to appear) and lists shared folders already on the Mac to pick from. Every
+two minutes a "Sync shared projects" job swaps changes. What travels: the project, its submissions,
+applications with checklists and answers, notes and attached files (bytes in `files/<sha256>`).
+Other projects, the answer bank, settings and keys never do. The live database never goes in the folder.
+
+**Clashes ask.** Each row remembers its edit time at the last sync (`shared_base`). If both sides changed
+a row since, and it differs, neither copy is touched: it goes on a list (`shared_conflicts`) with both
+versions, and the person chooses Keep mine or Use theirs. The choice is written back with a fresh edit
+time and recorded in this Mac's file, so the other person's copy follows it without being asked again.
+Edits to different things merge without a question.
+
+**Changed.** `mergeSnapshot` takes options (hold a row back, turn off matching by title) and
+`exportFileBytes` can be limited to some files. Device sync is unchanged. New migration `0009` adds
+`shared_spaces` (with `kind`: project or application), `shared_base`, `shared_conflicts`. The application page has the same Share panel.
+
+**Not yet.** The Activity panel (who changed what, when) is the next change. Clock differences
+between Macs can matter when two people edit within seconds of each other.
+
+**Verified.** `npm run smoke:shared` (two throwaway data folders and one shared folder: join, the
+other project staying private, quiet merges, a held clash on both sides, a choice both ways, a deletion,
+a web link, stopping). Typecheck.
+>>>>>>> origin/master
+
+---
+
+## 2026-12-20 · Rural film schemes checked, and add a funding call by typing
+
+**Added.** 22 short-film funding schemes are in Research as hand-checked rows, each with its last known
+cycle (`SEED_FILM_FUNDING`), plus one new source (Dublin City Film Office). Dates that were not published
+stay unknown and say so. Research has an "Add a funding opportunity by typing" box: title, funder, link,
+deadline, amount, who can apply, notes. No AI and no key. The "from a link" box is unchanged and still
+hidden without a key.
+
+**Changed.** Several source links now point at the scheme page instead of a council home page.
+Focus Shorts, Frameworks and Actor as Creator already come from the Screen Ireland adapter, so they are not repeated. Dublin City's grant is dated (4 Jan to 11 Feb 2027, 5pm). Corrections to a supplied list: Wicklow's last deadline was 5 Feb 2026, Offaly's 23 Feb, South Dublin's
+21 Sept; ENGINE, Clones and TG4 dates could not be confirmed.
+
+**Verified.** Typecheck, `npm run check`, and the typed form clicked in a browser.
+
+---
+
+## 2026-12-20 · Housekeeping for faster changes
+
+**Changed.** Server actions are split by area into `src/server/actions/` (imports are unchanged).
+Changelog entries up to 18 December moved to `changelog-archive.md`.
+
+**Added.** `npm run check` runs every offline check quietly on throwaway data.
+`scripts/screenshots.sh` makes screenshots with sample data.
+
+**Fixed.** Two checks that failed on a fresh copy (`smoke:applications`, `training:check`).
+
+**Verified.** `npm run check`, production build, and a few actions clicked in a browser.
+
+---
+
+## 2026-12-20 · Project page: files add themselves, one box for sends
+
+**Changed.**
+- Choosing a file on a project or application adds it straight away; the Add button is gone. Pick the
+  file kind first. Choosing a saved IMDb page does the same.
+- Writing projects (novel, short stories, non-fiction book, poetry collection, poem) show no budget
+  target. A stored amount is kept.
+- Applications and Submissions on a project are one box. The stored data and sync format are unchanged.
+
+**Added.**
+- Projects cards and list show a paperclip for attached files and an hourglass for a submission or
+  submitted application awaiting a reply.
+
+**Fixed.**
+- “Record a submission” did nothing: the form and the action disagreed on two field names.
+
+**Verified.** Typecheck, production build, project smoke test, and the project page in a browser.
+
+## 2026-12-20 · Optional AI help with applications, with any provider
+
+**Why.** To draft answers from the person's own earlier text and catch problems before sending, using
+whichever AI service they have a key for, without AI appearing for anyone who has none.
+
+**Added.**
+- Providers: Anthropic (direct, official SDK) and a custom OpenAI-compatible service (base URL, model, key),
+  beside opencode and OpenRouter.
+- **Draft with AI** on an answer box and **Check with AI** on an application. Each names where the text goes
+  before anything is sent, and neither saves or submits by itself.
+- An optional key entry at the end of first-run setup.
+
+**Changed.**
+- Every AI control, and its help text, is hidden until a key has been added. Before that, Settings shows one
+  closed line to add a key.
+- Each provider keeps its own base URL as well as its model, so a key is never sent to another's address.
+- Calls with no reported price are estimated, so the monthly cap holds. A cap of 0 now stops all calls.
+
+**Verified.** Typecheck, production build and `npm run smoke:ai` against a stand-in service. No real provider
+was called.
+
+## 2026-12-20 · macOS spell checking in text boxes
+
+**Why.** Typos in a logline or synopsis went unmarked in the Mac app: its web view starts with spell
+checking off.
+
+**Added.**
+- Red underlines as you type and suggestions on right-click, using the languages and dictionary set in macOS.
+- **Edit → Spelling and Grammar**, to check a document or turn checking, grammar or auto-correction off.
+
+**Changed.**
+- Search, web and profile addresses, folder, time zone, currency symbol and cast and crew names are not
+  spell checked.
+
+**Verified.** In a test copy of the built Mac app with its own data folder, typing into logline and synopsis
+drew the underlines and the right-click menu offered suggestions (`docs/screenshots/spell-check.png`).
+
+## 2026-12-20 · Submittable “Completed” is not an acceptance
+
+**Why.** A story showed as accepted when it had been rejected: its Submittable status was “completed”.
+
+**Fixed.**
+- “Completed” imports as rejected, not accepted, and a re-import never changes a status already recorded
+  because of it.
+- Outlets that differ only by a leading “The” or a trailing “Magazine” are matched, so a Submittable export
+  does not add a second copy of a submission already recorded.
+
+**Verified.** Typecheck, production build and the Submittable smoke test.
+
+## 2026-12-20 · “Dormant” is now “Ready to Submit”
+
+**Changed.**
+- The project status shown as Dormant is now **Ready to Submit**, listed before Out on submission. The
+  stored value is still `dormant`, so there is no migration, and older copies, sync and shared project
+  files read it as before. A project that was Dormant now shows as Ready to Submit.
+- Project cards and the project page heading use the same status names as the menu.
+
+**Verified.** Typecheck, production build and the project smoke tests.
+
+## 2026-12-20 · Header buttons no longer cut off
+
+**Why.** In the Mac app's 1280px window the Notifications and Settings buttons ran off the right edge.
+
+**Fixed.**
+- The header stays on one row from 1180px: tighter section keys (channel numbers return from 1400px) and a
+  search box that shrinks to fit. Narrower than that, the section keys drop to a second row.
+
+**Verified.** Typecheck and production build; screenshots at 720, 1000, 1180, 1280 and 1440px.
+
+## 2026-12-20 · Settings restyle, saving as you click, quieter notifications
+
+**Why.** Settings looked unlike the rest of the app, choices were lost unless a Save button further down was
+pressed, and Mac notifications arrived one by one with no way to turn them off.
+
+**Changed.**
+- Settings uses the app's own header, section headings and keys with lights, in both looks, light and dark.
+  Four groups with shortcuts. The read-only AI summary card is folded into one AI card.
+- Every choice saves when clicked; typed fields after a pause or on leaving them. Also on Focus → What Focus
+  suggests. Buttons remain for adding, importing, API keys and the sync folder.
+- From Settings, a profile change only carries through what changed, so ticking an art form no longer resets
+  job locations or Focus choices.
+- Mac notifications are **off by default** and are turned off once on existing installs (there was never a
+  switch, so a stored "on" was nobody's choice). When on they are grouped: at most hourly, or once a day from 9am.
+  The update notice from the Mac app follows the same switch.
+
+**Fixed.**
+- Switching AI provider no longer copies the old provider's model id to the new one.
+- A setting that has not changed is no longer re-stamped, so it cannot override another Mac's edit in sync.
+
+**Verified.** Typecheck, production build, smoke tests including new notification checks in `smoke:settings`, and
+clicking through Settings on a throwaway data folder. `smoke:applications` needs harvested jobs and did not run.
+
+---
+
+## 2026-12-20 · Jobs and feed checks follow what you've switched on
+
+**Why.** Producer roles kept showing with Development & production switched off: an arts-board advert scored 55 with no
+category at all, above the threshold of 40.
+
+**Changed.**
+- A job is listed only if it fits a switched-on category, names no switched-off role in its title, and is in a chosen
+  country (or is remote, with remote on). The list is shorter; "Every posting" still shows the rest. Starred jobs stay.
+- Scheduled checks skip funding sources outside your art forms and countries, job boards outside your job countries
+  (all of them if no category is on) and event listings outside your countries.
+- Stored jobs are re-ranked when the app starts. Jobs page category keys show only switched-on categories.
+  No setting is changed.
+
+**Verified.** Typecheck, build, smoke tests including new checks in `smoke:settings`, and a re-ranking of a copy of a
+real database.
+
+---
+
+## 2026-12-20 · Stage and Audio split, Fine art, radio and fine art funders
+
+**Why.** Radio work and fine art had no proper home among projects, and Research had almost nothing for either.
+
+**Changed.**
+- Projects: the "Stage & audio" toggle is now two, **Stage** and **Audio**, plus a new **Fine art** category with formats
+  Painting, Drawing / print, Sculpture, Photography, Installation, Artists' moving image and Mixed media.
+  No stored project changes: the old format keys are untouched and there is no schema migration.
+- New art-form tag `radio`, included in the Film, Writing, Theatre and Music focus areas. Radio projects now match on
+  `radio` and `literature` (before: `tv` and `literature`).
+- Sound & Vision source points at its real page. Existing installs are corrected unless the address was changed
+  (`updateMovedSources` in `db/seed.ts`).
+
+**Added.**
+- Sources: HearSay, Whickers Podcast Pitch, NRW Audioförderung, Karl-Sczuka-Preis; Golden Fleece, Visual Artists
+  Ireland, RHA Annual, Temple Bar Gallery + Studios; Stiftung Kunstfonds, Berlin Senate visual arts, Krull Stiftung,
+  Künstlerhaus Bethanien, Akademie Schloss Solitude, Künstlerdorf Schöppingen. These are links, not scraped feeds.
+- Six hand-checked calls (read 2026-12-20), with deadlines where the funder's page states one.
+
+**Verified.** Typecheck, production build, smoke tests (`smoke:applications` needs harvested jobs and did not run),
+and the Projects and Research pages on a throwaway data folder. Every new address loaded on 2026-12-20
+(visualartists.ie refuses scripts, so it was opened in a browser).
+
+---
+
+## 2026-12-19 · A small celebration when you mark something submitted
+
+**Why.** Sending things out is the hard part; it deserves a nod. Previewed as variant C ("tick burst and bell") and picked.
+
+**Added.**
+- A tick that draws itself and bursts into sparks in the section colours, with two soft glass-bell notes (G5 then D6).
+  Sound is synthesised with WebAudio (no files or samples); the animation is Web Animations API. Works offline; uses the
+  app's tokens, so calm, loud, light and dark all look right. `src/lib/celebrate.ts`.
+- Plays only when you change a status form to Submitted yourself (`CelebrationHost` in the app shell listens for a real
+  `submit`). Never on page load, sync, import or when it was already submitted.
+- Settings → **Celebration**: Sound and Celebration switches, plus "Try it". Settings `ui.sound` / `ui.celebration`,
+  default on, quiet, per computer (not synced). An older data folder without the keys gets the defaults.
+- Reduce Motion: a calm fading tick, no drawing or sparks. Sound follows the system volume, so it is silent when muted.
+
+**Verified.** `npm run smoke:celebration`, typecheck, and in a browser at localhost.
+
+---
+
+## 2026-12-19 · Header search works on Focus and Settings
+
+**Why.** On Focus and Settings the header search silently searched Research, which was confusing.
+
+**Changed.**
+- Placeholder now reads "Search focus" / "Search settings". ⌘K unchanged; still no search across the whole app.
+- Focus: `?q=` filters the queue by title, organisation, kind, notes, step and reasons. Matches are shown with the
+  usual one-at-a-time card, "show me another" and the peek list, which keep the search. A banner shows the count and
+  "Clear search".
+- Settings: `SettingsFilter` hides every section (and empty group) that doesn't contain all the words, reading the
+  rendered page including tooltips, so My places, Updates, Appearance, Money and dates, Sync, Backups and Sample data
+  and any future section are covered. Matching sections open their collapsed parts.
+- Search box resets when you change tab. Help updated.
+
+**Verified.** Typecheck; in a browser at localhost, both looks and dark.
+
+---
+
+## 2026-12-19 · No menu-bar icon in the Mac app
+
+**Why.** Now that Total Submission is a normal downloadable app with its own window, Dock icon and menus, the
+extra icon in the menu bar duplicated them.
+
+**Removed.** The menu-bar status item (running/stopped line, deadline counts, its own menu) in the .app.
+
+**Changed.**
+- Everything it offered that wasn't already in the app's menus moved there: **Open at Login** (ticked when on) and
+  **Install Update (Build N)…** (only shown when a newer build is found) in the Total Submission menu, and
+  **Restart Server** under File. Check for Updates…, Report a Problem…, Open Data Folder and Quit were already there.
+- The update notification now says "Choose Install Update in the Total Submission menu."
+- Closing the window still leaves the app, its server and the scheduled checks (job boards, deadlines, weekly update
+  check) running, as in most Mac apps; Dock icon reopens the window, ⌘Q quits. Unchanged.
+- The older LaunchAgent install (`npm run install:macos`) has no window or Dock icon, so it keeps its small
+  menu-bar icon.
+- Help (Mac app), Settings → Updates text, README and reference updated.
+
+**Verified.** Needs a build on a Mac (`npm run build:mac-app`); the Swift was not compiled where it was written.
+
+---
+
+## 2026-12-19 · Events open in the app
+
+**Why.** An event's title opened the listing's site in your browser, unlike jobs and schemes, which open a page
+in the app with "Preview here" beside the original link.
+
+**Changed.**
+- Clicking an event title opens `/events/[id]`: when, where, price, kind, what raised or lowered its score, a Star
+  button, **Preview here** (the existing `OriginalPreview`, text view or live page) and **Open original**.
+  Works for events from My places feeds (RSS and iCalendar) too, with that place's name and time zone.
+- The eye button on each row of the list still previews underneath the row.
+- Link-only sources (Eventbrite and the like) are not stored as events, so they stay plain external links.
+- Help (Events) rewritten for this.
+
+**Not done.** Notes and "hide" on an event: events aren't synced and are re-read from listings, so a note or a hide
+would need a new column and sync rules. Say if you want them.
+
+**Verified.** Typecheck; in a browser at localhost with sample events, both looks.
+
+---
+
+## 2026-12-19 · Dark mode for calm and loud
+
+**Why.** Asked for a dark mode in both looks that follows the OS by default, with a choice in Settings.
+
+**Added.**
+- Setting `ui.theme` (`system` default, `light`, `dark`; anything else reads as `system`), edited in
+  Settings → **Appearance**. Not synced between computers (each Mac follows its own OS). Helpers in `src/lib/theme.ts`.
+- A tiny inline script in `<head>` (`THEME_SCRIPT`) sets `data-mode` on `<html>` before first paint, follows
+  `prefers-color-scheme` live and reacts to the setting changing. No white flash; the page background and
+  `color-scheme` are set so form controls and scrollbars are dark too. Browser chrome colour has light/dark variants.
+- Dark tokens in `globals.css` (`html[data-mode="dark"]`). Calm is a dark chassis. Loud keeps poster outlines
+  and hard shadows via a new `--edge` token (light in dark). New tokens: `--color-on-signal` (text on signal colours),
+  `--color-night` (black bars), `--color-mint-ink`, `--card-hi`.
+- Inside solid signal-colour blocks (orange/yellow/green/pink/violet buttons, the loud header and poster bands)
+  the ink tokens are put back to dark, so type there stays black.
+
+**Changed.** A few hard-coded colours became tokens (`text-[#0b6b45]` → `text-mint-ink`, `bg-ink text-sun` → `bg-night text-sun`,
+red delete hover → `danger`, disclaimer backdrop). Help topic "Calm or loud" and README mention dark mode.
+
+---
+
+Older entries: [changelog-archive.md](./changelog-archive.md).
+
+## How to keep this file true
+
+1. **Every behaviour-changing commit gets an entry.** Docs-only commits get a one-liner or none.
+2. Write the **why**, not just the what: "the list ignored the score unless a chip was pressed" is worth
+   more than "changed filtering".
+3. Under `Verified`, say what you actually ran. "Typecheck only" is an honest entry; "tested" when you
+   only compiled is not.
+4. If a commit subject overpromises (as M5's did with "gap checks"), correct it here rather than
+   letting the subject become folklore.
+5. Add the hash. It is the link between prose and diff.
