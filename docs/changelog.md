@@ -8,6 +8,14 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-20 · "Not now" on a shared-with-you banner
+
+**Added.** The Projects banner "… was shared with you" has a **Not now** button beside Join. The dismissal is remembered on this Mac only (setting `shared.dismissed_invites_last`, which the `_last` rule keeps out of sync) and nothing is deleted. Dismissed folders stay listed under Settings → Join a shared project with **Show again** and **Join this one**.
+
+**Verified.** `npm run check`; in the running app: dismiss hides the banner, survives reload, Settings lists it, Show again brings it back.
+
+---
+
 ## 2026-12-20 · Share with a code
 
 **Added.** The simplest way to share a project or application: **Share with a code** shows a code like

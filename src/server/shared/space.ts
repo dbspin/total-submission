@@ -285,6 +285,40 @@ export function pendingInvites(): Array<{ folder: string; name: string }> {
   return found;
 }
 
+/*
+ * "Not now" on a banner. Remembered per Mac (the key ends in _last, which keeps it out of sync), so a
+ * dismissed invitation stays quiet but is still listed in Settings, where it can be shown again or joined.
+ */
+const DISMISSED_KEY = "shared.dismissed_invites_last";
+
+function dismissedFolders(): string[] {
+  try {
+    const list = JSON.parse(getSetting(DISMISSED_KEY, "[]")) as unknown;
+    return Array.isArray(list) ? list.filter((item): item is string => typeof item === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+export function isDismissedInvite(folder: string): boolean {
+  return dismissedFolders().includes(folder);
+}
+
+/** What the banner shows: waiting folders the person hasn't said "not now" to. */
+export function bannerInvites(): Array<{ folder: string; name: string }> {
+  const hidden = new Set(dismissedFolders());
+  return pendingInvites().filter((item) => !hidden.has(item.folder));
+}
+
+export function dismissInvite(folder: string): void {
+  const list = dismissedFolders();
+  if (folder && !list.includes(folder)) setSetting(DISMISSED_KEY, JSON.stringify([...list, folder]));
+}
+
+export function restoreInvite(folder: string): void {
+  setSetting(DISMISSED_KEY, JSON.stringify(dismissedFolders().filter((item) => item !== folder)));
+}
+
 /** Folders on this Mac that already hold a shared project, so a pasted web link can be matched to its folder. */
 export function findSpaceFolders(): Array<{ folder: string; name: string }> {
   const roots = [

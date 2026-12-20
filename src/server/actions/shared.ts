@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import {
+  dismissInvite,
+  restoreInvite,
   revealFolder,
   joinSpace,
   resolveConflict,
@@ -91,6 +93,18 @@ export async function joinSharedProjectAction(formData: FormData): Promise<void>
   const extra = result.link ? `&shared_link=${encodeURIComponent(result.link)}` : "";
   revalidatePath("/settings");
   redirect(`/settings?shared=${encodeURIComponent(result.message.slice(0, 400))}${extra}#shared`);
+}
+
+export async function dismissInviteAction(formData: FormData): Promise<void> {
+  dismissInvite(String(formData.get("folder") ?? ""));
+  revalidatePath("/projects");
+  revalidatePath("/settings");
+}
+
+export async function restoreInviteAction(formData: FormData): Promise<void> {
+  restoreInvite(String(formData.get("folder") ?? ""));
+  revalidatePath("/projects");
+  revalidatePath("/settings");
 }
 
 export async function syncSharedNowAction(formData: FormData): Promise<void> {
