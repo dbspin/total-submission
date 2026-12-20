@@ -44,6 +44,7 @@
   --color-mint-soft: #d4f2e3;
   --color-mint-ink: #0b6b45;
   /* Events: a hot pink, the one signal colour not already taken. Black text on it. */
+  --color-lime: #b6e23c;
   --color-pink: #ff5cad;
   --color-pink-soft: #ffd9ec;
   --color-violet: #b49bff;
@@ -288,6 +289,9 @@ html {
 }
 [data-section="events"] {
   --section-color: var(--color-pink);
+}
+[data-section="activity"] {
+  --section-color: var(--color-lime);
 }
 [data-section="settings"] {
   --section-color: var(--color-ink);
@@ -569,6 +573,9 @@ html {
 }
 [data-look="loud"] main header:has([data-section="events"]) {
   --band: var(--color-pink);
+}
+[data-look="loud"] main header:has([data-section="activity"]) {
+  --band: var(--color-lime);
 }
 [data-look="loud"] main header:has([data-section="settings"]) {
   --band: #c7c2b4;

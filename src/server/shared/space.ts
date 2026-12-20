@@ -26,6 +26,7 @@ import {
   type SyncSnapshot,
 } from "../sync/engine";
 import { SYNCED_TABLES, type SyncedTable } from "../sync/triggers";
+import { baselineLog, logEvent, logIsStarted, logResolution, recordChanges } from "./activity";
 
 /**
  * Shared projects: two or more people work on one project, each in their own
@@ -291,7 +292,9 @@ export function startSharing(projectId: string, rawFolder: string, kind: SpaceKi
     return { ok: false, message: `Couldn't set up that folder: ${error instanceof Error ? error.message : String(error)}` };
   }
 
-  const result = syncSpace(spaceForProject(projectId)!.id);
+  const created = spaceForProject(projectId)!;
+  const result = syncSpace(created.id);
+  logEvent(created.id, "started", project.title, { member: "You", mine: true });
   return { ok: result.ok, message: result.ok ? `Sharing started. Now share the folder with the other person.` : result.message, projectId, kind };
 }
 
@@ -363,6 +366,7 @@ export function joinSpace(raw: string): JoinResult {
         : result.message,
     };
   }
+  logEvent(info.id, "joined", info.name ?? path.basename(folder), { member: "You", mine: true });
   return { ok: true, message: `Joined "${info.name ?? "the project"}".`, projectId: info.projectId, kind };
 }
 
@@ -374,9 +378,11 @@ export function stopSharing(projectId: string): void {
   sqlite.transaction(() => {
     sqlite.prepare(`DELETE FROM shared_conflicts WHERE space_id = ?`).run(space.id);
     sqlite.prepare(`DELETE FROM shared_base WHERE space_id = ?`).run(space.id);
+    sqlite.prepare(`DELETE FROM shared_logged WHERE space_id = ?`).run(space.id);
     sqlite.prepare(`DELETE FROM shared_spaces WHERE id = ?`).run(space.id);
   })();
   setSetting(`shared.result.${space.id}`, "");
+  setSetting(`shared.logged.${space.id}`, "");
 }
 
 /* ------------------------------------------------------------------ */
@@ -632,8 +638,12 @@ export function syncSpace(spaceId: string): SpaceSyncResult {
   const members: SpaceMember[] = [];
   let waiting = 0;
   let held = 0;
+  const logging = logIsStarted(space.id);
 
   try {
+    // Edits made here since the last sync, before anyone else's are merged in.
+    if (logging) recordChanges(space.id, scopeRows(space.kind, space.projectId), { member: "You", mine: true });
+
     for (const entry of readdirSync(/*turbopackIgnore: true*/ space.folder)) {
       const placeholder = MEMBER_PLACEHOLDER.exec(entry);
       if (placeholder) {
@@ -668,6 +678,9 @@ export function syncSpace(spaceId: string): SpaceSyncResult {
           matchByNaturalKey: false,
         });
         markSeen(space, member);
+        if (logging) {
+          recordChanges(space.id, scopeRows(space.kind, space.projectId), { member: member.device.name, mine: false });
+        }
         members.push({ id: member.device.id, name: member.device.name, writtenAt: member.writtenAt, counts });
       } catch (error) {
         members.push({
@@ -693,6 +706,7 @@ export function syncSpace(spaceId: string): SpaceSyncResult {
     }
 
     noteOwnRows(space);
+    if (!logging) baselineLog(space.id, scopeRows(space.kind, space.projectId));
     held = (
       getSqlite()
         .prepare(`SELECT COUNT(*) AS n FROM shared_conflicts WHERE space_id = ? AND resolved_at IS NULL`)
@@ -811,6 +825,8 @@ export function resolveConflict(conflictId: string, choice: "mine" | "theirs"): 
   if (!(SYNCED_TABLES as readonly string[]).includes(table)) return { ok: false, message: "Unknown item." };
 
   const local = sqlite.prepare(`SELECT * FROM ${table} WHERE id = ?`).get(row.row_id) as Row | undefined;
+  const remoteRow = JSON.parse(row.remote_json) as Row;
+  const fieldsAtStake = local ? differingKeys(table, local, remoteRow) : [];
   const at = Math.max(Date.now(), Number(local?.updated_at ?? 0) + 1, row.remote_updated_at + 1);
 
   sqlite.transaction(() => {
@@ -841,6 +857,11 @@ export function resolveConflict(conflictId: string, choice: "mine" | "theirs"): 
       .run(space.id, table, row.row_id, at);
   })();
 
+  if (local) {
+    const after = sqlite.prepare(`SELECT * FROM ${table} WHERE id = ?`).get(row.row_id) as Row | undefined;
+    const who = (sqlite.prepare(`SELECT remote_member FROM shared_conflicts WHERE id = ?`).get(row.id) as { remote_member: string }).remote_member;
+    logResolution(space.id, table, row.row_id, fieldsAtStake, choice === "mine" ? remoteRow : local, choice === "mine" ? local : remoteRow, choice, who, after);
+  }
   syncSpace(space.id);
   return { ok: true, message: choice === "mine" ? "Kept your version." : "Used their version.", projectId: space.projectId };
 }

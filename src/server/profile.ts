@@ -252,7 +252,8 @@ export type SectionId =
   | "projects"
   | "jobs"
   | "apply"
-  | "events";
+  | "events"
+  | "activity";
 
 export function hiddenSections(profile: Profile = loadProfile()): SectionId[] {
   const hidden: SectionId[] = [];

@@ -919,6 +919,48 @@ export const sharedConflicts = sqliteTable(
   (t) => [uniqueIndex("shared_conflicts_row_idx").on(t.spaceId, t.tableName, t.rowId)],
 );
 
+/**
+ * What changed in a shared project or application, as this computer saw it:
+ * who, when, which fields, and the values before and after (so a change can be
+ * put back). Kept locally; each person's copy is built from their own syncs.
+ */
+export const activityLog = sqliteTable(
+  "activity_log",
+  {
+    id: text("id").primaryKey(),
+    spaceId: text("space_id").notNull(),
+    tableName: text("table_name").notNull(),
+    rowId: text("row_id").notNull(),
+    /** The item's own name (a checklist label, an outlet, a title). */
+    label: text("label").notNull(),
+    /** What it belongs to (the application's or project's title). */
+    context: text("context"),
+    /** added · edited · deleted · resolved · restored · started · joined */
+    action: text("action").notNull(),
+    member: text("member").notNull(),
+    mine: integer("mine", { mode: "boolean" }).notNull().default(false),
+    at: integer("at").notNull(),
+    fields: text("fields").notNull().default("[]"),
+    beforeJson: text("before_json"),
+    afterJson: text("after_json"),
+    note: text("note"),
+    restoredAt: integer("restored_at"),
+  },
+  (t) => [index("activity_log_at_idx").on(t.at), index("activity_log_space_idx").on(t.spaceId)],
+);
+
+/** What each shared row looked like the last time it was logged, to see what changed since. */
+export const sharedLogged = sqliteTable(
+  "shared_logged",
+  {
+    spaceId: text("space_id").notNull(),
+    tableName: text("table_name").notNull(),
+    rowId: text("row_id").notNull(),
+    content: text("content").notNull(),
+  },
+  (t) => [uniqueIndex("shared_logged_row_idx").on(t.spaceId, t.tableName, t.rowId)],
+);
+
 /* ------------------------------------------------------------------ */
 /* Inferred types                                                      */
 /* ------------------------------------------------------------------ */
