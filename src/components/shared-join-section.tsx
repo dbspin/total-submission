@@ -3,6 +3,7 @@ import { ExternalLink } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { joinSharedProjectAction } from "@/server/actions";
 import { findSpaceFolders, listSpaces, pendingInvites } from "@/server/shared/space";
+import { OpenUpdateButton } from "@/components/open-update-button";
 import { buttonClass, inputClass, labelClass, primaryButtonClass } from "@/components/settings-ui";
 
 /**
@@ -23,6 +24,11 @@ export function SharedJoinSection({ params }: { params: { shared?: string; share
         shows up here, and in Projects, with a Join button. Only that one project travels. No server, and your
         database never leaves this Mac.
       </p>
+
+      <div className="mt-3 flex flex-wrap items-center gap-2 text-[12px] text-ink-soft">
+        <OpenUpdateButton label="I was sent an update file" />
+        <span>Someone sent you a .tsshare file? Open it here, or double-click it.</span>
+      </div>
 
       {params.shared ? (
         <p className="mt-3 rounded-lg border border-line bg-surface px-3 py-2 text-[12.5px] text-ink-soft">

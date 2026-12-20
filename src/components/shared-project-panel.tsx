@@ -1,4 +1,4 @@
-import { Users } from "lucide-react";
+import { Download, Users } from "lucide-react";
 
 import { fmtDate } from "@/lib/locale";
 import { getFormatPrefs } from "@/server/format";
@@ -6,6 +6,7 @@ import {
   resolveSharedConflictAction,
   revealSharedFolderAction,
   startSharingAction,
+  startSharingMailboxAction,
   stopSharingAction,
   syncSharedNowAction,
 } from "@/server/actions";
@@ -13,12 +14,14 @@ import {
   lastSpaceResult,
   openConflicts,
   invitationText,
+  isMailbox,
   shareProvider,
   spaceForProject,
 } from "@/server/shared/space";
 import { deviceIdentity } from "@/server/sync/engine";
 import { cn } from "@/lib/utils";
 import { CopyButton } from "@/components/copy-button";
+import { OpenUpdateButton } from "@/components/open-update-button";
 import { buttonClass, inputClass, labelClass, primaryButtonClass } from "@/components/settings-ui";
 
 function when(value: string | number): string {
@@ -48,6 +51,7 @@ export function SharedProjectPanel({
   const conflicts = space ? openConflicts(space.id) : [];
   const provider = shareProvider();
   const nobodyYet = space ? !result || result.members.length === 0 : false;
+  const mailbox = space ? isMailbox(space) : false;
 
   return (
     <section id="shared" className="card p-4">
@@ -93,6 +97,18 @@ export function SharedProjectPanel({
               Share with someone
             </button>
           </form>
+          <form action={startSharingMailboxAction} className="mt-2 flex flex-wrap items-center gap-2">
+            <input type="hidden" name="project_id" value={projectId} />
+            <input type="hidden" name="kind" value={kind} />
+            <button
+              type="submit"
+              data-tip="No folder and no account: you send a small file, they open it, and it works the other way too"
+              className={buttonClass}
+            >
+              Share by update file instead
+            </button>
+            <OpenUpdateButton label="I was sent an update" />
+          </form>
           {provider ? (
             <details className="mt-2 text-[11.5px] text-ink-faint">
               <summary className="cursor-pointer">Use a different folder</summary>
@@ -118,7 +134,13 @@ export function SharedProjectPanel({
         </>
       ) : (
         <>
-          <p className="mt-1 break-all font-mono text-[11px] text-ink-faint">{space.folder}</p>
+          {mailbox ? (
+            <p className="mt-1 text-[11.5px] leading-relaxed text-ink-faint">
+              Shared by update file: you send a small file, and they send one back. No folder is involved.
+            </p>
+          ) : (
+            <p className="mt-1 break-all font-mono text-[11px] text-ink-faint">{space.folder}</p>
+          )}
 
           {conflicts.length > 0 ? (
             <div className="mt-3 space-y-3">
@@ -183,7 +205,16 @@ export function SharedProjectPanel({
             </div>
           ) : null}
 
-          <div className="mt-3 flex gap-2">
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <a
+              href={`/api/share/update?space=${encodeURIComponent(space.id)}`}
+              download
+              data-tip="Makes a small file with your side of this. Send it by Messages, Mail or AirDrop; opening it merges it, and asks about anything you both changed"
+              className={cn(mailbox ? primaryButtonClass : buttonClass, "inline-flex items-center gap-1.5")}
+            >
+              <Download className="size-3.5" /> Send update
+            </a>
+            <OpenUpdateButton label="Open an update" />
             <form action={syncSharedNowAction}>
               <input type="hidden" name="project_id" value={projectId} />
             <input type="hidden" name="kind" value={kind} />
@@ -199,6 +230,13 @@ export function SharedProjectPanel({
               </button>
             </form>
           </div>
+          {mailbox ? (
+            <p className="mt-3 rounded-lg border border-line bg-surface px-3 py-2.5 text-[12px] leading-relaxed text-ink-soft">
+              {nobodyYet
+                ? "Next: press Send update, then send the file to the other person. When they open it, they join; press Open an update when they send theirs back."
+                : "To catch up, send your update and open theirs, whenever suits you."}
+            </p>
+          ) : (
           <details open={nobodyYet} className="mt-3 rounded-lg border border-line bg-surface px-3 py-2.5">
             <summary className="cursor-pointer text-[12.5px] font-medium text-ink">
               {nobodyYet ? "Next: invite the other person" : "Invite someone else"}
@@ -235,6 +273,7 @@ export function SharedProjectPanel({
               Finder, with your own account.
             </p>
           </details>
+          )}
         </>
       )}
     </section>
