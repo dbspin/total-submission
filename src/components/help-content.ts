@@ -108,6 +108,7 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: "Switch between dated calls, courses and mentoring schemes, and the full list of organisations the app follows.",
       },
       { term: "Auto or Manual", text: "Auto sources are read by the app on a schedule. Manual ones are links you check yourself." },
+      { term: "Past", text: "Calls that have closed or whose deadline has gone by. They stay out of Deadlines so the list starts with what you can still apply to." },
       { term: "Bin and Restore", text: "Bin hides a call that isn't for you. The Binned view lists them so you can bring one back." },
       { term: "Check now", text: "Reads every connected source straight away instead of waiting for the next scheduled check." },
       {

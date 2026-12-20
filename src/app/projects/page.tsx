@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { fmtDate, fmtMoney, type FormatPrefs } from "@/lib/locale";
 import { getFormatPrefs } from "@/server/format";
 import { Plus } from "lucide-react";
@@ -6,6 +8,7 @@ import { Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DeleteProjectButton } from "@/components/delete-project-button";
 import { ProjectMarks } from "@/components/project-marks";
+import { PROJECTS_VIEW_COOKIE, RememberProjectsView } from "@/components/remember-projects-view";
 import { createProjectAction, deleteProjectAction, renameProjectAction } from "@/server/actions";
 import { projectMarks, projectOverview } from "@/server/queries";
 import { listProjects, projectDeletionImpact, submissionsForProject } from "@/server/projects/service";
@@ -42,6 +45,23 @@ export default async function ProjectsPage({
 }) {
   const fmt = getFormatPrefs();
   const params = await searchParams;
+  // A bare /projects (the sidebar link, the back link in a project) restores the last view.
+  if (!params.stage && !params.category && !params.view && !params.q) {
+    const saved = (await cookies()).get(PROJECTS_VIEW_COOKIE)?.value;
+    if (saved) {
+      const parts = new URLSearchParams(decodeURIComponent(saved));
+      const savedCategory = parts.get("category");
+      const savedView = parts.get("view");
+      const keepCategory = PROJECT_CATEGORIES.some((c) => c.key === savedCategory) ? savedCategory : null;
+      const keepList = savedView === "list";
+      if (keepCategory || keepList) {
+        const next = new URLSearchParams();
+        if (keepCategory) next.set("category", keepCategory);
+        if (keepList) next.set("view", "list");
+        redirect(`/projects?${next.toString()}`);
+      }
+    }
+  }
   const stageFilter = STAGES.find((stage) => stage.value === params.stage) ?? null;
   const category = PROJECT_CATEGORIES.find((c) => c.key === params.category) ?? null;
   const listView = params.view === "list";
@@ -70,17 +90,18 @@ export default async function ProjectsPage({
     const cat = next.category === undefined ? category?.key : next.category;
     const view = next.view === undefined ? (listView ? "list" : null) : next.view;
     if (stage) q.set("stage", stage);
-    if (cat) q.set("category", cat);
-    if (view) q.set("view", view);
+    q.set("category", cat ?? "all");
+    q.set("view", view ?? "cards");
     if (needle) q.set("q", params.q?.trim() ?? "");
     const text = q.toString();
-    return text ? `/projects?${text}` : "/projects";
+    return `/projects?${text}`;
   };
   const countIn = (key: string | null) =>
     allProjects.filter((project) => !key || categoryOfFormat(project.format) === key).length;
 
   return (
     <div className="space-y-8">
+      <RememberProjectsView category={category?.key ?? "all"} view={listView ? "list" : "cards"} />
       <header className="max-w-2xl">
         <p className="eyebrow" data-section="projects" />
         <h1 className="font-serif text-3xl leading-tight text-ink">Projects</h1>
