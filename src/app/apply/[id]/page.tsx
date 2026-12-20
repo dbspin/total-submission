@@ -19,7 +19,7 @@ import {
 import { listAnswers } from "@/server/applications/answers";
 import { aiReady } from "@/server/llm/client";
 import { getApplication } from "@/server/queries";
-import { listFiles } from "@/server/projects/service";
+import { BANK_OWNER_ID, listFiles } from "@/server/projects/service";
 
 export const dynamic = "force-dynamic";
 
@@ -55,6 +55,7 @@ export default async function ApplicationPage({
 
   const { application, requirements, snapshots, job, opportunity } = detail;
   const attached = listFiles("application", id);
+  const bankFiles = listFiles("bank", BANK_OWNER_ID);
   const answers = listAnswers();
   const ai = aiReady();
   const done = requirements.filter((row) => row.status === "done").length;
@@ -328,6 +329,7 @@ export default async function ApplicationPage({
             ownerType="application"
             ownerId={application.id}
             files={attached}
+            bankFiles={bankFiles}
             heading="Attached files"
           />
 

@@ -108,6 +108,7 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: "Switch between dated calls, courses and mentoring schemes, and the full list of organisations the app follows.",
       },
       { term: "Auto or Manual", text: "Auto sources are read by the app on a schedule. Manual ones are links you check yourself." },
+      { term: "Past", text: "Calls that have closed or whose deadline has gone by. They stay out of Deadlines so the list starts with what you can still apply to." },
       { term: "Bin and Restore", text: "Bin hides a call that isn't for you. The Binned view lists them so you can bring one back." },
       { term: "Check now", text: "Reads every connected source straight away instead of waiting for the next scheduled check." },
       {
@@ -211,7 +212,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       },
       {
         term: "Answer bank",
-        text: "Your stored answers: bios, project descriptions, statements. Insert one into a checklist answer instead of writing it again.",
+        text: "Your stored answers: bios, project descriptions, statements. Insert one into a checklist answer instead of writing it again, or open it on the Answer bank page and press Copy. Documents such as your CV can be kept there too: add one on the Answer bank page, or press the bookmark on an attached file, then use Add from answer bank inside any application.",
       },
       {
         term: "Snapshots",

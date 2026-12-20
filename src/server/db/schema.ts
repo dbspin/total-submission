@@ -529,11 +529,11 @@ export const files = sqliteTable(
   {
     id: text("id").primaryKey(),
     ownerType: text("owner_type")
-      .$type<"project" | "application" | "opportunity" | "note">()
+      .$type<"project" | "application" | "opportunity" | "note" | "bank">()
       .notNull(),
     ownerId: text("owner_id").notNull(),
     kind: text("kind")
-      .$type<"script" | "treatment" | "budget" | "letter" | "proof" | "image" | "link" | "other">()
+      .$type<"script" | "treatment" | "budget" | "letter" | "proof" | "image" | "link" | "cv" | "other">()
       .notNull()
       .default("other"),
     title: text("title").notNull(),

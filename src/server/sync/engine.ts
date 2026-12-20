@@ -450,7 +450,9 @@ export function mergeSnapshot(snapshot: SyncSnapshot, options: MergeOptions = {}
                   ? localIdFor("research_notes", ownerId)
                   : row.owner_type === "opportunity"
                     ? subjectMap.opportunities.get(ownerId) ?? null
-                    : null;
+                    : row.owner_type === "bank"
+                      ? "library" // the answer bank shelf has one fixed owner
+                      : null;
           if (!owner) continue;
           row.owner_id = owner;
           // Paths are per computer: a new file lands in this Mac's own files folder.
