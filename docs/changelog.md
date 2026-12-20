@@ -8,6 +8,26 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-20 · To do tab; Events moves to a header icon
+
+**Added.** A To do tab (sixth key, ⌘6) with three parts: tasks with an optional reminder time (tick off,
+snooze 1 hour, tomorrow or next week, edit in place), titled notes (archive and restore) and a scratch pad
+that saves as you type. A due reminder is raised once as an ordinary notification, so it shows in
+Notifications and joins the grouped Mac notification when those are on; the scheduler checks every minute
+and catches up after sleep. New table `todo_items` (migration 0011) and a `todo.scratch` setting with a
+default. None of it syncs between computers or leaves the Mac.
+
+**Changed.** Events is no longer a section key. A calendar icon beside Help and Notifications opens it;
+it is still hidden when your profile has no Dublin, Berlin or places with event feeds. The Activity key
+stays; ⌘1 to ⌘7 now run Focus, Research, Projects, Jobs, Apply, To do, Activity. Help, tooltips and the
+Settings and welcome wording that called Events a tab were updated.
+
+**How.** `npm run smoke:todo` (ordering, one notification per reminder, re-fire after a move, archived
+and done stay quiet, restart, not synced), typecheck, and a look at the page in loud and calm, light and
+dark, at 1280px.
+
+---
+
 ## 2026-12-20 · Deadline radar hides calls you have already submitted
 
 **Changed.** A call disappears from the Deadline radar once you have an application for it marked

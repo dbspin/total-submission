@@ -826,6 +826,38 @@ export const focusLog = sqliteTable(
 );
 
 /* ------------------------------------------------------------------ */
+/* To do                                                               */
+/* ------------------------------------------------------------------ */
+
+export const TODO_KINDS = ["task", "note"] as const;
+export type TodoKind = (typeof TODO_KINDS)[number];
+
+/**
+ * The To do tab: small tasks with an optional reminder time, and free notes.
+ * A reminder that falls due becomes an ordinary notification (see notify.ts),
+ * once: `remindedAt` records it. Nothing is deleted behind the person's back;
+ * `archived` hides a finished one and the page offers Restore.
+ */
+export const todoItems = sqliteTable(
+  "todo_items",
+  {
+    id: text("id").primaryKey(),
+    kind: text("kind").$type<TodoKind>().notNull().default("task"),
+    title: text("title").notNull(),
+    body: text("body").notNull().default(""),
+    /** When to raise a notification. Null: no reminder. */
+    remindAt: integer("remind_at", { mode: "timestamp_ms" }),
+    remindedAt: integer("reminded_at", { mode: "timestamp_ms" }),
+    doneAt: integer("done_at", { mode: "timestamp_ms" }),
+    archived: integer("archived", { mode: "boolean" }).notNull().default(false),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().default(now),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull().default(now),
+  },
+  (t) => [index("todo_items_remind_idx").on(t.remindAt)],
+);
+export type TodoItem = typeof todoItems.$inferSelect;
+
+/* ------------------------------------------------------------------ */
 /* Sync between computers                                              */
 /* ------------------------------------------------------------------ */
 
