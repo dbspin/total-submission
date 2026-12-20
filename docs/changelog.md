@@ -8,6 +8,30 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-20 · Share by update file
+
+**Added.** A way to share a project or application with no folder, no account and no server. **Share by
+update file instead** on the project or application page starts it; **Send update** makes a small `.tsshare`
+file (gzipped JSON: the space, this Mac's side of it and the attached files, up to about 40 MB, the rest
+left out and counted) to send by Messages, Mail or AirDrop. Opening one merges it with the existing rules:
+quiet merge of different edits, a held clash when both sides changed the same thing, the choice following
+across, Activity entries. If the receiver doesn't have the project yet, opening the file joins it. Open
+through **Open an update** (project page), **I was sent an update file** (Settings → Join) or by
+double-clicking the file in the Mac app (a `.tsshare` document type, handled in `MenuBar.swift`). Taking
+in the same or an older update again does nothing; junk and your own update are refused politely.
+Sharing through an iCloud or Dropbox folder is unchanged.
+
+**Internals.** `server/shared/update-file.ts` (`buildUpdate`, `acceptUpdate`) rides on the mailbox from the
+previous change, so the merge code is untouched. `/api/share/update`: GET downloads, POST takes one in and
+needs an `x-total-submission` header, which another website cannot send to this server.
+
+**Verified.** `smoke:mailbox` now runs twice, once copying files between mailboxes and once as update
+files, including junk, your own file and a repeat. Tried between two running copies of the app: share,
+download, open on the other copy, it joined and landed on the project. Swift file type typechecks; not
+yet tried in a built app (see the PR).
+
+---
+
 ## 2026-12-20 · Shared spaces can live in an app-owned mailbox
 
 **Added.** Groundwork for sharing without an iCloud or Dropbox folder. A shared project or application can

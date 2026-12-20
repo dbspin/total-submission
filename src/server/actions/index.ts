@@ -110,6 +110,7 @@ export {
 } from "./profile";
 export {
   startSharingAction,
+  startSharingMailboxAction,
   revealSharedFolderAction,
   joinSharedProjectAction,
   syncSharedNowAction,

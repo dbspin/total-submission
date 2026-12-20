@@ -8,6 +8,7 @@ import {
   joinSpace,
   resolveConflict,
   startSharing,
+  startSharingMailbox,
   stopSharing,
   syncSpace,
   spaceForProject,
@@ -34,6 +35,14 @@ export async function startSharingAction(formData: FormData): Promise<void> {
   const kind = kindOf(formData);
   const result = startSharing(projectId, String(formData.get("folder") ?? ""), kind);
   done(projectId, result.message, kind);
+}
+
+/** Project page → Share by update file: no folder, the person sends files instead. */
+export async function startSharingMailboxAction(formData: FormData): Promise<void> {
+  const projectId = String(formData.get("project_id") ?? "");
+  const kind = kindOf(formData);
+  const result = startSharingMailbox(projectId, kind);
+  done(projectId, result.ok ? "Sharing started. Use Send update to make the file to send them." : result.message, kind);
 }
 
 /** Settings → Join a shared project. `folder` is a pasted location, a picked folder, or a web link. */

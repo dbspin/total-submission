@@ -231,7 +231,10 @@ travel only for rows in `shared_base`. Not covered: answer bank (global), activi
 A space's folder need not be a synced one: a **mailbox** is a folder the app owns at
 `<data>/shared/<space id>` with the same layout (`startSharingMailbox`, `adoptSpace`, `isMailbox`). Anything
 that carries `space.json`, `member-<id>.json` and `files/` to the other Mac is a transport; merge, clashes and
-Activity run on the mailbox unchanged. The update file and the direct connection are transports.
+Activity run on the mailbox unchanged. The **update file** (`shared/update-file.ts`, `.tsshare`, gzipped JSON
+of `space.json`, one member file and the attached files) is the first transport: `buildUpdate` makes this
+Mac's, `acceptUpdate` writes the other side into the mailbox (creating it and joining if the space is new)
+and runs `syncSpace`. `/api/share/update` serves both ends. The direct connection is the next.
 Covered by `npm run smoke:shared` and `npm run smoke:mailbox`.
 
 ## 7. Scheduling

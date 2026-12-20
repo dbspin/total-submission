@@ -267,6 +267,59 @@ final class Controller: NSObject, NSApplicationDelegate {
         }
     }
 
+    // Double-clicking an update file (.tsshare) someone sent: hand its bytes to
+    // the local server, which merges it, then show the project it belongs to.
+    // The server may still be starting, so this retries for a while.
+    func application(_ sender: NSApplication, openFiles filenames: [String]) {
+        let files = filenames.filter { ($0 as NSString).pathExtension.lowercased() == "tsshare" }
+        guard !files.isEmpty else {
+            sender.reply(toOpenOrPrint: .failure)
+            return
+        }
+        sender.reply(toOpenOrPrint: .success)
+        for file in files { takeInUpdate(path: file, attempt: 0) }
+    }
+
+    private func takeInUpdate(path: String, attempt: Int) {
+        guard let data = FileManager.default.contents(atPath: path),
+              let url = URL(string: "http://127.0.0.1:\(defaultPort)/api/share/update") else { return }
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.httpBody = data
+        request.timeoutInterval = 60
+        request.setValue("update", forHTTPHeaderField: "x-total-submission")
+        request.setValue("application/octet-stream", forHTTPHeaderField: "content-type")
+        URLSession.shared.dataTask(with: request) { [weak self] body, response, error in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                if error != nil || (response as? HTTPURLResponse)?.statusCode == nil {
+                    // Server not up yet.
+                    if attempt < 40 {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.takeInUpdate(path: path, attempt: attempt + 1) }
+                    }
+                    return
+                }
+                var message = "That file could not be opened."
+                var href: String?
+                if let body, let json = try? JSONSerialization.jsonObject(with: body) as? [String: Any] {
+                    message = (json["message"] as? String) ?? message
+                    if (json["ok"] as? Bool) == true { href = json["href"] as? String }
+                }
+                self.openApp()
+                if let href {
+                    let base = href.components(separatedBy: "#").first ?? href
+                    let note = message.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+                    self.mainWindow?.load(path: "\(base)?shared=\(note)#shared")
+                } else {
+                    let alert = NSAlert()
+                    alert.messageText = "Couldn't open the update"
+                    alert.informativeText = message
+                    alert.runModal()
+                }
+            }
+        }.resume()
+    }
+
     // Clicking the Dock icon or opening the app again brings the window back.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         openApp()
