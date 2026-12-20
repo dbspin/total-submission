@@ -597,6 +597,13 @@ final class MainWindow: NSObject, NSWindowDelegate, WKNavigationDelegate, WKUIDe
     private var downloadDestinations: [ObjectIdentifier: URL] = [:]
 
     override init() {
+        // macOS spell checking in the app's text boxes: red underlines as you type,
+        // suggestions on right-click. WebKit starts with it off and reads these
+        // keys when the web view is made. Registered, not set, so a choice made
+        // in Edit → Spelling and Grammar wins. The languages and dictionary are
+        // the ones set in System Settings → Keyboard.
+        UserDefaults.standard.register(defaults: ["WebContinuousSpellCheckingEnabled": true])
+
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .default()
         config.preferences.isElementFullscreenEnabled = true
@@ -927,6 +934,17 @@ final class MainWindow: NSObject, NSWindowDelegate, WKNavigationDelegate, WKUIDe
             _ = add(m, "Copy", #selector(NSText.copy(_:)), "c")
             _ = add(m, "Paste", #selector(NSText.paste(_:)), "v")
             _ = add(m, "Select All", #selector(NSText.selectAll(_:)), "a")
+            m.addItem(.separator())
+            // The standard Mac submenu. The web view handles these actions and
+            // ticks the ones that are on.
+            let spelling = NSMenu(title: "Spelling and Grammar")
+            _ = add(spelling, "Show Spelling and Grammar", #selector(NSText.showGuessPanel(_:)), ":")
+            _ = add(spelling, "Check Document Now", #selector(NSText.checkSpelling(_:)), ";")
+            spelling.addItem(.separator())
+            _ = add(spelling, "Check Spelling While Typing", #selector(NSTextView.toggleContinuousSpellChecking(_:)))
+            _ = add(spelling, "Check Grammar With Spelling", #selector(NSTextView.toggleGrammarChecking(_:)))
+            _ = add(spelling, "Correct Spelling Automatically", #selector(NSTextView.toggleAutomaticSpellingCorrection(_:)))
+            add(m, "Spelling and Grammar", nil).submenu = spelling
         }
 
         submenu("View") { m in

@@ -37,7 +37,7 @@ export function FormatSection() {
         </ChoiceGroup>
         <div>
           <label htmlFor="format_symbol" className={labelClass}>Own symbol (used with “My own symbol”)</label>
-          <input
+          <input spellCheck={false} autoCorrect="off" autoCapitalize="off"
             id="format_symbol"
             name="currency_symbol"
             type="text"

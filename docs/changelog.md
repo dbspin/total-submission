@@ -29,6 +29,22 @@ whichever AI service they have a key for, without AI appearing for anyone who ha
 **Verified.** Typecheck, production build and `npm run smoke:ai` against a stand-in service. No real provider
 was called.
 
+## 2026-12-20 · macOS spell checking in text boxes
+
+**Why.** Typos in a logline or synopsis went unmarked in the Mac app: its web view starts with spell
+checking off.
+
+**Added.**
+- Red underlines as you type and suggestions on right-click, using the languages and dictionary set in macOS.
+- **Edit → Spelling and Grammar**, to check a document or turn checking, grammar or auto-correction off.
+
+**Changed.**
+- Search, web and profile addresses, folder, time zone, currency symbol and cast and crew names are not
+  spell checked.
+
+**Verified.** In a test copy of the built Mac app with its own data folder, typing into logline and synopsis
+drew the underlines and the right-click menu offered suggestions (`docs/screenshots/spell-check.png`).
+
 ## 2026-12-20 · Submittable “Completed” is not an acceptance
 
 **Why.** A story showed as accepted when it had been rejected: its Submittable status was “completed”.
