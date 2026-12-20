@@ -331,7 +331,7 @@ export default async function ResearchPage({
       ) : null}
 
       <div className="flex items-center gap-1 border-b border-line pb-2">
-        <ViewTab data-tip="Calls with a closing date, soonest first" href={href({ view: "deadlines" })} active={view === "deadlines"}>
+        <ViewTab data-tip="Calls with a closing date, soonest first" href={href({ view: "deadlines", past: null, binned: null })} active={view === "deadlines" && !pastView}>
           Deadlines <span className="text-ink-faint">{datedCount}</span>
         </ViewTab>
         <ViewTab data-tip="Courses, mentoring and skills schemes" href={href({ view: "training" })} active={view === "training"}>
