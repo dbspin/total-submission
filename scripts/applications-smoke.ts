@@ -9,7 +9,9 @@ import { eq } from "drizzle-orm";
 import {
   applicationProgress,
   createApplicationFromJob,
+  applicationDeletionImpact,
   createApplicationFromOpportunity,
+  deleteApplication,
   takeSnapshot,
 } from "../src/server/applications/service";
 import { closeDb, getDb } from "../src/server/db";
@@ -96,6 +98,19 @@ if (artsOpportunity) {
 }
 
 console.log("\nsweep:", sweepApplications());
+
+{
+  const id = created[created.length - 1];
+  if (id) {
+    const impact = applicationDeletionImpact(id);
+    const deleted = deleteApplication(id);
+    const gone = !db.select().from(applications).where(eq(applications.id, id)).get();
+    const orphans = db.select().from(applicationRequirements).where(eq(applicationRequirements.applicationId, id)).all().length;
+    console.log(`delete: impact ${impact.checklist} checklist items; removed=${deleted} gone=${gone} orphans=${orphans}`);
+    if (!deleted || !gone || orphans !== 0 || deleteApplication(id)) throw new Error("deleteApplication did not clean up");
+    created.pop();
+  }
+}
 
 if (keep) {
   console.log(`\nkept ${created.length} applications; first at /apply/${created[0]}`);

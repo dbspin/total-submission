@@ -1,11 +1,13 @@
 import Link from "next/link";
-import { Check, FolderSync, RotateCcw, Users } from "lucide-react";
+import { Check, FolderSync, RotateCcw, Trash2, Users, X } from "lucide-react";
 
 import { AutoSaveForm } from "@/components/auto-save-form";
 import { inputClass, labelClass } from "@/components/settings-ui";
 import { fmtDate } from "@/lib/locale";
 import { cn } from "@/lib/utils";
-import { markActivitySeenAction, restoreChangeAction, saveActivityNameAction, syncSharedAllAction } from "@/server/actions";
+import { DeleteApplicationButton } from "@/components/delete-application-button";
+import { applicationDeletionImpact } from "@/server/applications/service";
+import { clearActivityAction, deleteApplicationAction, markActivitySeenAction, removeActivityEntryAction, restoreChangeAction, saveActivityNameAction, syncSharedAllAction } from "@/server/actions";
 import { listPipeline, listSharedSummaries, STATUS_WORDS, type PipelineItem, type Stage } from "@/server/activity/pipeline";
 import { getFormatPrefs } from "@/server/format";
 import { KIND_WORDS, recentActivity, seenAt, type ActivityEntry } from "@/server/shared/activity";
@@ -189,6 +191,18 @@ export default async function ActivityPage({
               <h2 className="font-serif text-sm font-semibold text-ink">
                 Changes{fresh > 0 ? <span className="ml-2 rounded-sm bg-accent px-1.5 py-0.5 font-mono text-[10.5px] text-on-signal">{fresh} new</span> : null}
               </h2>
+              <div className="flex items-center gap-1.5">
+              {entries.length > 0 ? (
+                <form action={clearActivityAction}>
+                  <button
+                    type="submit"
+                    data-tip="Empty this list. It only removes the history, never the items themselves"
+                    className="flex items-center gap-1 rounded-md border border-line bg-surface px-2 py-1 text-[11.5px] text-ink-soft transition-colors hover:border-danger hover:text-danger"
+                  >
+                    <Trash2 className="size-3" /> Clear
+                  </button>
+                </form>
+              ) : null}
               {fresh > 0 ? (
                 <form action={markActivitySeenAction}>
                   <button
@@ -200,6 +214,7 @@ export default async function ActivityPage({
                   </button>
                 </form>
               ) : null}
+              </div>
             </div>
             {entries.length === 0 ? (
               <p className="mt-2 text-[12px] leading-relaxed text-ink-faint">
@@ -222,8 +237,8 @@ export default async function ActivityPage({
 
 function PipelineRow({ item, when }: { item: PipelineItem; when: (ms: number) => string }) {
   return (
-    <li>
-      <Link href={item.href} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 py-2.5 transition-colors hover:bg-surface-muted">
+    <li className="flex items-center gap-2">
+      <Link href={item.href} className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-0.5 py-2.5 transition-colors hover:bg-surface-muted">
         <span className="min-w-0 flex-1">
           <span className="block font-serif text-[13.5px] font-semibold leading-snug text-ink">{item.title}</span>
           <span className="block truncate text-[11.5px] text-ink-soft">
@@ -256,6 +271,15 @@ function PipelineRow({ item, when }: { item: PipelineItem; when: (ms: number) =>
           </span>
         </span>
       </Link>
+      {item.kind === "application" ? (
+        <DeleteApplicationButton
+          id={item.key.slice(2)}
+          title={item.title}
+          impact={applicationDeletionImpact(item.key.slice(2))}
+          action={deleteApplicationAction}
+          back="/activity"
+        />
+      ) : null}
     </li>
   );
 }
@@ -297,6 +321,18 @@ function ChangeRow({ entry, isNew, when }: { entry: ActivityEntry; isNew: boolea
       <p className="leading-snug text-ink">{sentence(entry)}</p>
       <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-ink-faint">
         <span>{when(entry.at, true)}{entry.restoredAt ? " · put back" : ""}</span>
+        <span className="flex items-center gap-1.5">
+        <form action={removeActivityEntryAction}>
+          <input type="hidden" name="entry_id" value={entry.id} />
+          <button
+            type="submit"
+            data-tip="Remove this line from the list. The item itself is not touched"
+            aria-label="Remove this line"
+            className="rounded border border-line bg-surface p-0.5 text-ink-faint transition-colors hover:border-danger hover:text-danger"
+          >
+            <X className="size-3" />
+          </button>
+        </form>
         {entry.canRestore ? (
           <form action={restoreChangeAction}>
             <input type="hidden" name="entry_id" value={entry.id} />
@@ -309,6 +345,7 @@ function ChangeRow({ entry, isNew, when }: { entry: ActivityEntry; isNew: boolea
             </button>
           </form>
         ) : null}
+        </span>
       </div>
     </li>
   );

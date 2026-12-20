@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { markActivitySeen, restoreChange } from "../shared/activity";
+import { clearActivity, markActivitySeen, removeActivityEntry, restoreChange } from "../shared/activity";
 import { syncAllSpaces } from "../shared/space";
 import { setSetting } from "../settings";
 
@@ -29,4 +29,14 @@ export async function saveActivityNameAction(formData: FormData): Promise<void> 
   setSetting("sync.device_name", String(formData.get("device_name") ?? "").trim().slice(0, 60));
   revalidatePath("/activity");
   revalidatePath("/settings");
+}
+
+export async function removeActivityEntryAction(formData: FormData): Promise<void> {
+  removeActivityEntry(String(formData.get("entry_id") ?? ""));
+  revalidatePath("/activity");
+}
+
+export async function clearActivityAction(): Promise<void> {
+  clearActivity();
+  revalidatePath("/activity");
 }
