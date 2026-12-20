@@ -191,6 +191,7 @@ feature breaks silently — nothing type-checks across the form boundary. Change
 | `saveJobSettingsAction` | `jobs_enabled`, `loc_IE` / `loc_GB` / `loc_DE` / `loc_GE`, `include_remote`, `min_score`, `digest`, `exclude_terms`, `cat_<categoryId>`, `kw_<categoryId>` | settings write (categories as overrides) → `rescoreAllJobs()` → revalidate `/settings` + `/jobs` |
 | `setAiSettingsAction` | `llm_enabled`, `provider`, `cap`, `model`, `base_url` | writes provider/cap/model (model stored per provider too) |
 | `saveAiKeyAction` | `key_provider`, `intent` (`save` or `clear`), `key` | keychain write/delete, clears secret cache; failure redirects `?ai_key_error=` |
+| `addOpportunityByHandAction` | `title funder url deadline amount kind disciplines eligibility notes` | typed add, no AI → redirect to the opportunity, or `?add_error=` back to `/research` |
 | `captureUrlAction` | `url` | capture → redirect to the opportunity, or `?capture_error=` back to `/research` |
 | `binOpportunityAction` / `unbinOpportunityAction` | `id` | sets/clears `archived` |
 | `toggleJobStarAction` | `id` | flips `starred` |

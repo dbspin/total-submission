@@ -3,7 +3,7 @@ import { fmtDate, fmtMoney, type FormatPrefs } from "@/lib/locale";
 import { AlertTriangle, ArrowUpRight } from "lucide-react";
 
 import { CalendarButton, RefreshButton } from "@/components/research-actions";
-import { binOpportunityAction, captureUrlAction, unbinOpportunityAction } from "@/server/actions";
+import { addOpportunityByHandAction, binOpportunityAction, captureUrlAction, unbinOpportunityAction } from "@/server/actions";
 import { cn, relativeDays } from "@/lib/utils";
 import { formatDate, getFormatPrefs } from "@/server/format";
 import {
@@ -61,6 +61,7 @@ export default async function ResearchPage({
     view?: string;
     binned?: string;
     capture_error?: string;
+    add_error?: string;
     all?: string;
     place?: string;
     places?: string;
@@ -75,6 +76,7 @@ export default async function ResearchPage({
     params.view === "sources" ? "sources" : params.view === "training" ? "training" : "deadlines";
   const binnedView = params.binned === "1";
   const captureError = params.capture_error ?? null;
+  const addError = params.add_error ?? null;
 
   // The profile (Settings → Your profile) narrows what shows; ?all=1 lifts it.
   const profile = loadProfile();
@@ -188,6 +190,12 @@ export default async function ResearchPage({
       {captureError ? (
         <div className="rounded-md border border-danger/30 bg-danger-soft px-3 py-2 text-[12.5px] leading-relaxed text-danger">
           <span className="font-medium">Capture failed.</span> {captureError}
+        </div>
+      ) : null}
+
+      {addError ? (
+        <div className="rounded-md border border-danger/30 bg-danger-soft px-3 py-2 text-[12.5px] leading-relaxed text-danger">
+          <span className="font-medium">Not added.</span> {addError}
         </div>
       ) : null}
 
@@ -419,6 +427,87 @@ export default async function ResearchPage({
           </ul>
         </section>
       ) : null}
+
+      <details className="card p-4" open={addError ? true : undefined}>
+        <summary
+          data-tip="Type in a funding call you found yourself. Nothing is sent anywhere"
+          className="cursor-pointer font-serif text-sm font-semibold text-ink"
+        >
+          Add a funding opportunity by typing
+        </summary>
+        <p className="mt-2 text-[12px] leading-relaxed text-ink-faint">
+          For a call you read about somewhere. Only a title is needed; leave out anything you don't
+          know. Nothing is looked up or sent.
+        </p>
+        <form action={addOpportunityByHandAction} className="mt-3 grid gap-3 sm:grid-cols-2">
+          <label className="block text-[12px] text-ink-soft sm:col-span-2">
+            Title
+            <input name="title" required maxLength={200} placeholder="Short Film Award 2027" className="w-full rounded-md border border-line bg-surface px-2.5 py-1.5 text-[13px] text-ink placeholder:text-ink-faint focus:border-line-strong focus:outline-none" />
+          </label>
+          <label className="block text-[12px] text-ink-soft">
+            Funder
+            <input name="funder" placeholder="County council, festival, trust…" className="w-full rounded-md border border-line bg-surface px-2.5 py-1.5 text-[13px] text-ink placeholder:text-ink-faint focus:border-line-strong focus:outline-none" />
+          </label>
+          <label className="block text-[12px] text-ink-soft">
+            Link
+            <input name="url" type="text" inputMode="url" placeholder="https://" className="w-full rounded-md border border-line bg-surface px-2.5 py-1.5 text-[13px] text-ink placeholder:text-ink-faint focus:border-line-strong focus:outline-none" />
+          </label>
+          <label className="block text-[12px] text-ink-soft">
+            Deadline
+            <input name="deadline" type="date" className="w-full rounded-md border border-line bg-surface px-2.5 py-1.5 text-[13px] text-ink placeholder:text-ink-faint focus:border-line-strong focus:outline-none" />
+          </label>
+          <label className="block text-[12px] text-ink-soft">
+            Amount
+            <input name="amount" placeholder="Up to €10,000" className="w-full rounded-md border border-line bg-surface px-2.5 py-1.5 text-[13px] text-ink placeholder:text-ink-faint focus:border-line-strong focus:outline-none" />
+          </label>
+          <label className="block text-[12px] text-ink-soft">
+            Kind
+            <select name="kind" defaultValue="scheme" className="w-full rounded-md border border-line bg-surface px-2.5 py-1.5 text-[13px] text-ink placeholder:text-ink-faint focus:border-line-strong focus:outline-none">
+              <option value="scheme">Scheme or grant</option>
+              <option value="open_call">Open call</option>
+              <option value="commission">Commission</option>
+              <option value="residency">Residency</option>
+              <option value="festival">Festival</option>
+              <option value="training">Training</option>
+              <option value="publication">Publication</option>
+              <option value="other">Other</option>
+            </select>
+          </label>
+          <label className="block text-[12px] text-ink-soft">
+            Art form
+            <select name="disciplines" defaultValue="" className="w-full rounded-md border border-line bg-surface px-2.5 py-1.5 text-[13px] text-ink placeholder:text-ink-faint focus:border-line-strong focus:outline-none">
+              <option value="">Not stated</option>
+              <option value="film">Film</option>
+              <option value="documentary">Documentary</option>
+              <option value="animation">Animation</option>
+              <option value="tv">TV</option>
+              <option value="literature">Writing</option>
+              <option value="theatre">Theatre</option>
+              <option value="visual">Visual art</option>
+              <option value="music">Music</option>
+              <option value="radio">Radio and audio</option>
+              <option value="multidisciplinary">Several</option>
+            </select>
+          </label>
+          <label className="block text-[12px] text-ink-soft sm:col-span-2">
+            Who can apply
+            <textarea name="eligibility" rows={2} className="w-full rounded-md border border-line bg-surface px-2.5 py-1.5 text-[13px] text-ink placeholder:text-ink-faint focus:border-line-strong focus:outline-none" />
+          </label>
+          <label className="block text-[12px] text-ink-soft sm:col-span-2">
+            Notes
+            <textarea name="notes" rows={2} className="w-full rounded-md border border-line bg-surface px-2.5 py-1.5 text-[13px] text-ink placeholder:text-ink-faint focus:border-line-strong focus:outline-none" />
+          </label>
+          <div className="sm:col-span-2">
+            <button
+              data-tip="Adds this call to Research and opens it"
+              type="submit"
+              className="rounded-md bg-accent px-3 py-1.5 text-[12.5px] font-medium text-ink transition-colors hover:bg-accent-strong"
+            >
+              Add
+            </button>
+          </div>
+        </form>
+      </details>
 
       {ai ? (
         <section className="card border-dashed p-4">

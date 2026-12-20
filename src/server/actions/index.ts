@@ -11,6 +11,7 @@ export {
   binOpportunityAction,
   unbinOpportunityAction,
   captureUrlAction,
+  addOpportunityByHandAction,
 } from "./research";
 export {
   saveJobSettingsAction,

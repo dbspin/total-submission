@@ -4,7 +4,7 @@ import type { DB } from "./index";
 import { seedTemplates } from "../applications/templates";
 import { opportunities, settings, sources } from "./schema";
 import { syncPlaceSources } from "../places/store";
-import { DEFAULT_SETTINGS, SEED_OPPORTUNITIES, buildSeedRows } from "./seed-data";
+import { DEFAULT_SETTINGS, SEED_FILM_FUNDING, SEED_OPPORTUNITIES, buildSeedRows } from "./seed-data";
 
 /** Bumped when the job-settings shape changes; see the migration below. */
 const JOB_SETTINGS_VERSION = "2";
@@ -28,7 +28,17 @@ function hasLegacyCategoryShape(value: string | undefined): boolean {
  * row, so an existing install is corrected here, and only while the row still
  * has the address it shipped with.
  */
-const MOVED_SOURCES = [{ id: "coimisiun-na-mean", from: "https://www.cnam.ie/" }];
+const MOVED_SOURCES = [
+  { id: "coimisiun-na-mean", from: "https://www.cnam.ie/" },
+  { id: "offaly-arts", from: "https://www.offaly.ie/" },
+  { id: "creative-heartlands", from: "https://www.sligo.ie/" },
+  { id: "engine-shorts", from: "https://www.limerick.ie/" },
+  { id: "deasceal", from: "https://www.corkcoco.ie/" },
+  { id: "dlr-arts", from: "https://www.dlrcoco.ie/" },
+  { id: "south-dublin-arts", from: "https://www.sdcc.ie/" },
+  { id: "tg4", from: "https://www.tg4.ie/" },
+  { id: "wexford-arts", from: "https://www.wexford.ie/" },
+];
 
 function updateMovedSources(db: DB): void {
   for (const { id, from } of MOVED_SOURCES) {
@@ -74,7 +84,7 @@ export function ensureSeedData(db: DB): void {
 
   // Hand-checked opportunities (training calls with no scraper behind them).
   // Inserted once by id: a binned or edited row is left alone.
-  for (const row of SEED_OPPORTUNITIES) {
+  for (const row of [...SEED_OPPORTUNITIES, ...SEED_FILM_FUNDING]) {
     db.insert(opportunities).values(row).onConflictDoNothing().run();
   }
 

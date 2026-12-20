@@ -8,6 +8,22 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-20 · Rural film schemes checked, and add a funding call by typing
+
+**Added.** 22 short-film funding schemes are in Research as hand-checked rows, each with its last known
+cycle (`SEED_FILM_FUNDING`), plus one new source (Dublin City Film Office). Dates that were not published
+stay unknown and say so. Research has an "Add a funding opportunity by typing" box: title, funder, link,
+deadline, amount, who can apply, notes. No AI and no key. The "from a link" box is unchanged and still
+hidden without a key.
+
+**Changed.** Several source links now point at the scheme page instead of a council home page.
+Focus Shorts, Frameworks and Actor as Creator already come from the Screen Ireland adapter, so they are not repeated. Dublin City's grant is dated (4 Jan to 11 Feb 2027, 5pm). Corrections to a supplied list: Wicklow's last deadline was 5 Feb 2026, Offaly's 23 Feb, South Dublin's
+21 Sept; ENGINE, Clones and TG4 dates could not be confirmed.
+
+**Verified.** Typecheck, `npm run check`, and the typed form clicked in a browser.
+
+---
+
 ## 2026-12-20 · Housekeeping for faster changes
 
 **Changed.** Server actions are split by area into `src/server/actions/` (imports are unchanged).
