@@ -98,7 +98,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     intro:
       "Funding schemes, festivals, residencies, publishers and training, gathered from the sources the app tracks. Connected sources are checked automatically.",
     items: [
-      { term: "Deadline radar", text: "The calls closing soonest, along the top." },
+      { term: "Deadline radar", text: "The calls closing soonest, along the top. Calls you have already submitted are left out." },
       {
         term: "Only yours, or everything",
         text: "Research shows calls for your art forms and countries (Settings → Your profile). Show everything in the strip at the top lifts that; search in Research always looks everywhere, and its results replace the page until you press Clear search.",

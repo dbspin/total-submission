@@ -8,6 +8,17 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-20 · Deadline radar hides calls you have already submitted
+
+**Changed.** A call disappears from the Deadline radar once you have an application for it marked
+Submitted, Under review, Awarded or Rejected. Drafts and withdrawn applications still show it.
+
+**Why.** There is nothing left to be reminded of after you have sent it in.
+
+**How.** `upcomingDeadlines` skips opportunities that have such an application. Typecheck passes.
+
+---
+
 ## 2026-12-20 · Answer bank: keep documents such as a CV and re-use them
 
 **Added.** The Answer bank page has a Documents shelf. Upload a CV (or anything you send more than once)
