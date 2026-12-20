@@ -8,6 +8,15 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-20 · Research search replaces the page, like Jobs
+
+**Changed.** Searching in Research now shows only the results (matching calls, then matching sources)
+under a "Results for …" bar with a Clear search link. The radar, places, tabs, notes and the add boxes
+are hidden until the search is cleared. Search still looks everywhere, ignoring the profile filter.
+**Verified.** `npm run typecheck`; looked at `/research?q=…` with sample data.
+
+---
+
 ## 2026-12-20 · Rural film schemes checked, and add a funding call by typing
 
 **Added.** 22 short-film funding schemes are in Research as hand-checked rows, each with its last known

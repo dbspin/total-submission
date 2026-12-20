@@ -101,7 +101,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       { term: "Deadline radar", text: "The calls closing soonest, along the top." },
       {
         term: "Only yours, or everything",
-        text: "Research shows calls for your art forms and countries (Settings → Your profile). Show everything in the strip at the top lifts that; search in Research always looks everywhere.",
+        text: "Research shows calls for your art forms and countries (Settings → Your profile). Show everything in the strip at the top lifts that; search in Research always looks everywhere, and its results replace the page until you press Clear search.",
       },
       {
         term: "Deadlines, Training & mentoring, Sources",

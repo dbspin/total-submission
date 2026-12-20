@@ -112,7 +112,7 @@ export default async function ResearchPage({
 
   const binnedCount = countBinnedOpportunities();
 
-  const sourceRows = view === "sources" ? listSources({ q, kind }, scope) : [];
+  const sourceRows = view === "sources" || q ? listSources({ q, kind }, scope) : [];
   const notes = recentNotes(4);
 
   const href = (next: {
@@ -155,7 +155,7 @@ export default async function ResearchPage({
         </div>
       </header>
 
-      {narrowed ? (
+      {narrowed && !q ? (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-md border border-line-strong bg-surface px-3 py-2 text-[12.5px] text-ink-soft">
           <span aria-hidden className={cn("led", showAll ? "bg-line" : "bg-accent")} />
           {showAll ? (
@@ -199,6 +199,55 @@ export default async function ResearchPage({
         </div>
       ) : null}
 
+      {q ? (
+        <section aria-labelledby="search-heading" className="space-y-4">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-md border border-line-strong bg-surface px-3 py-2 text-[12.5px] text-ink-soft">
+            <span aria-hidden className="led bg-accent" />
+            <h2 id="search-heading" className="font-normal">
+              Results for <span className="text-ink">“{q}”</span>
+              <span className="text-ink-faint">
+                {" "}· {opportunities.length} {opportunities.length === 1 ? "call" : "calls"}, {sourceRows.length}{" "}
+                {sourceRows.length === 1 ? "source" : "sources"} · searching everything
+              </span>
+            </h2>
+            <Link
+              href="/research"
+              className="ml-auto text-accent-ink underline underline-offset-2"
+              data-tip="Clear the search and go back to Research"
+            >
+              Clear search
+            </Link>
+          </div>
+          {opportunities.length === 0 && sourceRows.length === 0 ? (
+            <div className="card px-6 py-14 text-center">
+              <p className="font-serif text-lg text-ink">Nothing matches “{q}”.</p>
+              <p className="mt-2 text-sm text-ink-soft">Try a scheme name, a funder or a discipline.</p>
+            </div>
+          ) : null}
+          {opportunities.length > 0 ? (
+            <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
+              {opportunities.map((opportunity) => (
+                <li key={opportunity.id} className="transition-colors hover:bg-surface-muted">
+                  <OpportunityRow opportunity={opportunity} fmt={fmt} />
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {sourceRows.length > 0 ? (
+            <div className="space-y-2.5">
+              <h3 className="text-xs font-medium uppercase tracking-[0.14em] text-ink-faint">Sources</h3>
+              <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                {sourceRows.map((source) => (
+                  <li key={source.id}>
+                    <SourceCard source={source} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </section>
+      ) : (
+        <>
       {radar.length > 0 ? (
         <section aria-labelledby="radar-heading" className="space-y-3">
           <div className="flex items-baseline justify-between">
@@ -538,6 +587,8 @@ export default async function ResearchPage({
           </p>
         </section>
       ) : null}
+        </>
+      )}
     </div>
   );
 }
