@@ -3,6 +3,8 @@
  *
  *   npx tsx scripts/submittable-smoke.ts
  */
+import { eq } from "drizzle-orm";
+
 import { mkdtempSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -88,6 +90,15 @@ check(
   db.select().from(projects).all().length === countBefore && subs.length === 1 && subs[0].status === "rejected",
   again.created.join("; "),
 );
+
+const done = `Title,Organization,Status,Date Submitted
+Harbour Lights,The Example Quarterly Magazine,Completed,2025-02-02
+`;
+check("Completed is not an acceptance", readSubmittableCsv(done).rows[0]?.status === "rejected");
+db.update(projectSubmissions).set({ status: "withdrawn" }).where(eq(projectSubmissions.id, subs[0].id)).run();
+importSubmittableCsv(done);
+const kept = db.select().from(projectSubmissions).all().filter((r) => r.projectId === untitled!.id);
+check("Completed leaves a recorded status, and The/Magazine match", kept.length === 1 && kept[0].status === "withdrawn");
 
 closeDb();
 console.log(failures ? `${failures} failed` : "all passed");

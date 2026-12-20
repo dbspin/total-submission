@@ -8,6 +8,18 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-20 · Submittable “Completed” is not an acceptance
+
+**Why.** A story showed as accepted when it had been rejected: its Submittable status was “completed”.
+
+**Fixed.**
+- “Completed” imports as rejected, not accepted, and a re-import never changes a status already recorded
+  because of it.
+- Outlets that differ only by a leading “The” or a trailing “Magazine” are matched, so a Submittable export
+  does not add a second copy of a submission already recorded.
+
+**Verified.** Typecheck, production build and the Submittable smoke test.
+
 ## 2026-12-20 · “Dormant” is now “Ready to Submit”
 
 **Changed.**
