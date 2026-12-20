@@ -8,6 +8,7 @@ import { NavTabs } from "@/components/nav-tabs";
 import { SearchField } from "@/components/search-field";
 import { TooltipLayer } from "@/components/tooltip-layer";
 import { CELEBRATION_KEY, SOUND_KEY, settingOn } from "@/lib/celebrate";
+import { aiKeyAdded } from "@/server/llm/client";
 import { getSetting } from "@/server/settings";
 import { clearSampleDataAction, setLookAction } from "@/server/actions";
 import { sampleDataLoaded } from "@/server/sample/sample-data";
@@ -52,7 +53,7 @@ export function AppShell({
               <SearchField />
             </Suspense>
 
-            <HelpButton />
+            <HelpButton ai={aiKeyAdded()} />
 
             <Link
               href="/notifications"

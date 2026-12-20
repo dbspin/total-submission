@@ -35,7 +35,10 @@ import { FILMFREEWAY_SHEET_HEADER, documentsDir, ensureDocumentsDir, importsDir 
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { clearSecretCache, deleteSecret, setSecret } from "./secrets";
+import { getSecret, clearSecretCache, deleteSecret, setSecret } from "./secrets";
+import { activeProvider, aiReady, baseUrlOverride } from "./llm/client";
+import { checkApplication, draftAnswer, type CheckResult, type DraftResult } from "./llm/drafting";
+import { isProvider, type LlmProvider } from "./llm/providers";
 import { applicationForOpportunity, binOpportunity, unbinOpportunity } from "./queries";
 import {
   addDeadlineForSource,
@@ -1049,34 +1052,44 @@ export async function saveUpdateSettingsAction(formData: FormData): Promise<void
 export async function setAiSettingsAction(formData: FormData): Promise<void> {
   setSetting("llm.enabled", formData.has("llm_enabled") ? "true" : "false");
 
+  const changed = formData.getAll("_changed");
+  const previous = activeProvider();
   const chosen = String(formData.get("provider") ?? "").trim().toLowerCase();
-  const previous = getSetting("llm.provider", "opencode") === "openrouter" ? "openrouter" : "opencode";
-  const provider = chosen === "opencode" || chosen === "openrouter" ? chosen : previous;
-  if (provider !== previous) {
-    // Each provider keeps its own model id: park the old one, bring back the new one's
-    // (which may be none), so an id never crosses from one provider to the other.
-    if (!getSetting(`llm.model_${previous}`, "")) {
-      setSetting(`llm.model_${previous}`, getSetting("llm.model_extract", ""));
-    }
-    setSetting("llm.model_extract", getSetting(`llm.model_${provider}`, ""));
-    setSetting("llm.provider", provider);
-  }
+  const provider = isProvider(chosen) ? chosen : previous;
+  if (provider !== previous) switchProvider(provider);
 
   const cap = numberField(formData, "cap");
   if (cap !== null && cap >= 0) {
     setSetting("llm.monthly_cap_usd", String(Math.round(cap * 100) / 100));
   }
 
-  // Only a model id the person typed is stored, and only for the provider whose box it was.
+  // Only a model id or address the person typed is stored, and only for the provider whose box it was.
+  const owner = formData.get("model_for") === provider;
   const model = String(formData.get("model") ?? "").trim();
-  if (model && formData.getAll("_changed").includes("model") && formData.get("model_for") === provider) {
+  if (model && owner && changed.includes("model")) {
     setSetting(`llm.model_${provider}`, model);
     setSetting("llm.model_extract", model);
   }
+  if (owner && changed.includes("base_url") && provider !== "anthropic") {
+    setSetting(`llm.base_url_${provider}`, String(formData.get("base_url") ?? "").trim());
+  }
 
-  setSetting("llm.base_url", String(formData.get("base_url") ?? "").trim());
+  revalidatePath("/", "layout");
+}
 
-  revalidatePath("/settings");
+/**
+ * Each provider keeps its own model id and base URL: park the old one's, bring
+ * back the new one's, so neither ever crosses from one provider to the other.
+ */
+function switchProvider(next: LlmProvider): void {
+  const previous = activeProvider();
+  if (!getSetting(`llm.model_${previous}`, "")) {
+    setSetting(`llm.model_${previous}`, getSetting("llm.model_extract", ""));
+  }
+  setSetting(`llm.base_url_${previous}`, baseUrlOverride(previous));
+  setSetting("llm.base_url", "");
+  setSetting("llm.model_extract", getSetting(`llm.model_${next}`, ""));
+  setSetting("llm.provider", next);
 }
 
 /**
@@ -1087,19 +1100,21 @@ export async function setAiSettingsAction(formData: FormData): Promise<void> {
  */
 export async function saveAiKeyAction(formData: FormData): Promise<void> {
   const provider = String(formData.get("key_provider") ?? "").trim().toLowerCase();
-  if (provider !== "opencode" && provider !== "openrouter") return;
-  const secretName: "opencode" | "openrouter" = provider;
+  if (!isProvider(provider)) return;
 
   const intent = String(formData.get("intent") ?? "save");
   let failure: string | null = null;
 
   try {
     if (intent === "clear") {
-      deleteSecret(secretName);
+      deleteSecret(provider);
     } else {
       const key = String(formData.get("key") ?? "").trim();
       if (key.length >= 8) {
-        setSecret(secretName, key);
+        setSecret(provider, key);
+        clearSecretCache();
+        // A first key is no use if another, keyless provider stays selected.
+        if (!getSecret(activeProvider())) switchProvider(provider);
       } else {
         failure = "That key looks too short — nothing was saved.";
       }
@@ -1109,11 +1124,34 @@ export async function saveAiKeyAction(formData: FormData): Promise<void> {
   }
 
   clearSecretCache();
-  revalidatePath("/settings");
+  revalidatePath("/", "layout");
 
   if (failure) redirect(`/settings?ai_key_error=${encodeURIComponent(failure.slice(0, 240))}`);
+  if (formData.get("return_to") === "welcome") redirect("/settings#ai");
 }
 
+/** The destination the person was shown must still be the one in force. */
+const MOVED = "Your AI settings changed since this page opened. Reload it and check where the text will go.";
+
+export async function draftAnswerAction(input: {
+  destination: string;
+  applicationId: string;
+  requirementId: string;
+  current: string;
+  answerIds: string[];
+  instructions: string;
+}): Promise<DraftResult> {
+  if (aiReady()?.id !== input.destination) return { ok: false, error: MOVED };
+  return draftAnswer(input);
+}
+
+export async function checkApplicationAction(input: {
+  destination: string;
+  applicationId: string;
+}): Promise<CheckResult> {
+  if (aiReady()?.id !== input.destination) return { ok: false, error: MOVED };
+  return checkApplication(input.applicationId);
+}
 
 /* ------------------------------------------------------------------ */
 /* Focus mode                                                          */

@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { AiKeyEntry } from "@/components/ai-spend-section";
 import { WelcomeWizard } from "@/components/welcome-wizard";
 import { importChosenFilesAction, loadSampleDataAction } from "@/server/actions";
 import {
@@ -13,6 +14,7 @@ import {
   hiddenSections,
   loadProfile,
 } from "@/server/profile";
+import { aiKeyAdded } from "@/server/llm/client";
 import { listStarterPacks } from "@/server/places/starter-packs";
 import { getSetting } from "@/server/settings";
 
@@ -154,6 +156,8 @@ function ImportStep({ message }: { message: string | null }) {
           Load sample data
         </button>
       </form>
+
+      {aiKeyAdded() ? null : <AiKeyEntry returnTo="welcome" />}
 
       <section className="card space-y-2 p-5">
         <h2 className="text-[11px] font-medium uppercase tracking-[0.14em] text-ink-faint">

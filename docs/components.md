@@ -149,7 +149,8 @@ list a reload would produce. When adding a filter, add a query param and read it
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `llm.enabled` | `true` | master switch for AI calls |
-| `llm.provider` | `opencode` | `opencode` or `openrouter` |
+| `llm.provider` | `opencode` | `opencode`, `openrouter`, `anthropic` or `custom` |
+| `llm.base_url_<provider>` | unset | per-provider address (not Anthropic) |
 | `llm.model_extract`, `llm.model_draft` | `gpt-5.4-mini` | legacy shared ids, mirrored for older callers |
 | `llm.model_opencode`, `llm.model_openrouter` | `gpt-5.4-mini`, `` | per-provider model id |
 | `llm.base_url` | `` | optional endpoint override |

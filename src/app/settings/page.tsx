@@ -19,6 +19,7 @@ import { SettingsFilter } from "@/components/settings-filter";
 import { SyncSection } from "@/components/sync-section";
 import { UpdatesSection } from "@/components/updates-section";
 import { dbPath, dataRoot, documentsDir } from "@/server/db/paths";
+import { aiKeyAdded } from "@/server/llm/client";
 import { schedulerStatus } from "@/server/jobs/scheduler";
 import { formatDate } from "@/server/format";
 
@@ -49,8 +50,8 @@ export default async function SettingsPage({
         <h1 className="font-serif text-3xl leading-tight text-ink">Settings</h1>
         <p className="tagline mt-1 font-serif text-lg leading-snug text-ink">How this app behaves</p>
         <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-          Choices save as you make them. Everything runs on this machine: nothing is uploaded except the AI
-          requests you explicitly trigger.
+          Choices save as you make them. Everything runs on this machine: nothing is uploaded
+          {aiKeyAdded() ? " except the AI requests you explicitly trigger." : " unless you set that up."}
         </p>
       </header>
 
