@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 
 import { binOpportunity, unbinOpportunity } from "../queries";
 import { captureOpportunityFromUrl } from "../opportunities/capture";
+import { addManualOpportunity } from "../opportunities/manual";
 import { getDb } from "../db";
 import { notifications, researchNotes } from "../db/schema";
 import { refreshAllSources } from "../scrapers/run";
@@ -90,6 +91,30 @@ export async function captureUrlAction(formData: FormData): Promise<void> {
     redirect(`/research?capture_error=${encodeURIComponent(result.error.slice(0, 280))}`);
   }
 
+  revalidatePath("/research");
+  redirect(`/research/opportunities/${result.id}`);
+}
+
+/**
+ * Adds a funding opportunity from typed text. No AI and no key: it works on a
+ * fresh install. Errors come back as a query parameter, like the link capture.
+ */
+export async function addOpportunityByHandAction(formData: FormData): Promise<void> {
+  const text = (name: string) => String(formData.get(name) ?? "");
+  const result = addManualOpportunity({
+    title: text("title"),
+    funder: text("funder"),
+    url: text("url"),
+    deadline: text("deadline"),
+    amount: text("amount"),
+    eligibility: text("eligibility"),
+    notes: text("notes"),
+    kind: text("kind"),
+    disciplines: formData.getAll("disciplines").map(String),
+  });
+  if (!result.ok) {
+    redirect(`/research?add_error=${encodeURIComponent(result.error.slice(0, 280))}`);
+  }
   revalidatePath("/research");
   redirect(`/research/opportunities/${result.id}`);
 }

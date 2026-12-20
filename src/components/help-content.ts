@@ -119,6 +119,10 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: "Cities and regions you add show here as keys. Use the small “+ place” chip at the end of the tabs row (or Settings → My places) to add a city, or a ready-made starter pack. Click one to see only its funders and training. A place's feed items are listed under the keys (feeds carry no closing dates, so open each call to check); links without a feed are under Sources.",
       },
       {
+        term: "Add a funding opportunity by typing",
+        text: "Open the box near the bottom of Research and type in a call you found yourself: title, funder, link, deadline, amount, who can apply and notes. Only the title is needed. Nothing is looked up or sent, so it works without an AI key.",
+      },
+      {
         term: "Manually add a funding source",
         ai: true,
         text: "Paste the link of a page the app doesn't know, such as a council scheme or a new prize. It reads the page once with a small AI call.",
