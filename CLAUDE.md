@@ -11,8 +11,9 @@ Next 16 (App Router), React 19, SQLite (better-sqlite3 + Drizzle), Tailwind 4. N
 Search first, then read the range you need.
 
 - `drizzle/meta/*.json`: generated snapshots, 50-80 KB each. Never read them.
-- `docs/changelog.md` (60 KB): add your entry at the top; read only the first 40 lines for format.
-- `src/server/actions.ts`, `queries.ts`, `db/seed-data.ts`, `app/globals.css`,
+- `docs/changelog.md`: add your entry at the top; read only the first 40 lines for format. Never
+  read `changelog-archive.md`.
+- `src/server/queries.ts`, `db/seed-data.ts`, `app/globals.css`,
   `launcher/MenuBar.swift`: 1000+ lines each.
 - `docs/PLAN-*.md`: finished plans, history only.
 
@@ -27,7 +28,7 @@ Read only when relevant: `docs/architecture.md` (pipelines, data model, sync, AI
 | `src/app/` | pages (`focus research projects jobs apply events settings welcome notifications`) and `api/` |
 | `src/components/` | UI; `help-content.ts` (in-app help), `tooltip-layer.tsx` (`data-tip`) |
 | `src/lib/` | shared, client-safe: theme, profile options, locale, places |
-| `src/server/actions.ts` | all mutations (server actions; `FormData` field names are the contract) |
+| `src/server/actions/` | all mutations, one file per area, re-exported by `index.ts`; `FormData` names are the contract |
 | `src/server/queries.ts` | page reads |
 | `src/server/db/` | `schema.ts`, `seed-data.ts` (incl. `DEFAULT_SETTINGS`), `seed.ts`, `paths.ts`, FTS |
 | `src/server/{scrapers,jobs,events,feeds}/` | ingestion adapters and registries; `jobs/scheduler.ts` |
@@ -41,6 +42,8 @@ Read only when relevant: `docs/architecture.md` (pipelines, data model, sync, AI
 
 ```bash
 npm run dev          # http://localhost:4317  (port clashes with the installed app: quit it first)
+npm run check        # typecheck + every offline test, quiet, on throwaway data
+npm run check sync   # only the checks whose names match
 npm run typecheck
 npm run build        # when a server/client boundary moved
 npm run smoke:<name> # applications projects sync focus settings format sample places share
@@ -48,12 +51,13 @@ npm run smoke:<name> # applications projects sync focus settings format sample p
 npm run smoke        # funding + search
 npm run events:check # event parsers, offline
 npm run build:mac-app
+bash scripts/screenshots.sh <folder> [/page ...]   # sample data; LOOK=calm THEME=dark
 ```
 
 - Browse the dev server as **`localhost`, not `127.0.0.1`**: Next blocks dev assets for other hosts,
   so the page renders but nothing clickable works.
-- `smoke`, `smoke:applications` and `smoke:projects` write to `./data` (and clean up). The others use
-  temporary folders.
+- Run alone, `smoke`, `smoke:applications` and `smoke:projects` write to `./data` (and clean up);
+  under `npm run check` nothing does.
 - **Never `npm run db:reset` on data that matters.** For a clean app, point
   `TOTAL_SUBMISSION_DATA_DIR` at an empty folder, run `npm run db:migrate`, then `loadSampleData()`.
 - The installed app's data is in `~/Library/Application Support/Total Submission/data`, not `./data`.

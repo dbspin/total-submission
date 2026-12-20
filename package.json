@@ -9,6 +9,7 @@
     "build": "next build",
     "start": "next start --port 4317",
     "typecheck": "tsc --noEmit",
+    "check": "tsx scripts/check.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed.ts",

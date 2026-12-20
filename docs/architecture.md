@@ -10,18 +10,21 @@ Node 26 · macOS.
 ## 1. What this is
 
 A single-user, local-first desktop-class app for one Irish writer/director. It tracks funding
-deadlines, projects and their files, job adverts, and applications with their submission packs. It
-runs as one Node process on `127.0.0.1:4317`, started at login by launchd, with SQLite on disk.
+deadlines, projects and their files, job adverts, events, and applications with their submission packs.
+It runs as one Node process on `127.0.0.1:4317` with SQLite on disk, started by the Mac app
+(`launcher/MenuBar.swift`) or, installed from source, by launchd.
 
-There is **no account, no server, no telemetry**. The only outbound traffic is (a) fetching public
-funding/job pages and (b) AI calls the user explicitly triggers.
+There is **no account, no server, no telemetry**. Outbound traffic is (a) fetching public pages
+(funding, jobs, events, the person's own place links, film details and previews they ask for), (b) AI
+calls they trigger, and (c) the Mac app's check for a new release.
 
 ### Design constraints, in priority order
 
 1. **Data belongs to the user.** Nothing is uploaded; the whole state is one folder that can be
    copied to another Mac. Backups are file copies (`VACUUM INTO`), not an export format.
 2. **Deterministic before generative.** Scraping, date parsing and matching are literal code.
-   A model is called only for URL capture, and only on a button press.
+   A model is called only for URL capture, answer drafting and application checks, and only on a button
+   press.
 3. **Politeness to sources.** Conditional GETs (`ETag` / `Last-Modified`), one board at a time, a
    per-host gap, and *archive* instead of *delete* when a listing disappears.
 4. **Explainability.** Every job score stores its reasons (`matchReasons`); every AI call stores
@@ -54,11 +57,12 @@ funding/job pages and (b) AI calls the user explicitly triggers.
 
 | What | How it starts | Notes |
 | --- | --- | --- |
-| App server | LaunchAgent `ie.totalsubmission.agent` runs `.next/standalone/server.js` | `127.0.0.1:4317`; logs in `~/Library/Logs/TotalSubmission/` |
+| Mac app | `Total Submission.app` | starts the bundled server, shows it in its own window, handles updates |
+| App server (source install) | LaunchAgent `ie.totalsubmission.agent` runs `.next/standalone/server.js` | `127.0.0.1:4317`; logs in `~/Library/Logs/TotalSubmission/` |
 | Menu-bar helper | LaunchAgent `ie.totalsubmission.menubar` | opens the app; separate process |
 | Background jobs | `src/instrumentation.ts` → `startScheduler()` | in-process timers; stop with the process |
 | CLI scripts | `npx tsx scripts/*.ts` | import the same modules as the server |
-| Dev server | `npm run dev` | also 4317 — stop the installed app or set `TOTAL_SUBMISSION_PORT` |
+| Dev server | `npm run dev` | also 4317: quit the installed app first. Browse it as `localhost`, not `127.0.0.1` |
 
 ### On-disk layout
 
@@ -79,8 +83,8 @@ script can act on the **installed** database from the repo (`npm run db:reset` u
 | Surface | Files | Rule |
 | --- | --- | --- |
 | Pages (read) | `src/app/**/page.tsx` | call `queries.ts` directly; never fetch their own HTTP API |
-| Mutations | `src/server/actions.ts` | `"use server"`, `FormData` in, `revalidatePath` + `redirect` out |
-| HTTP APIs | `src/app/api/**/route.ts` | four only: ICS feed, file bytes, submission zip, health |
+| Mutations | `src/server/actions/*.ts` (import from `@/server/actions`) | `"use server"`, `FormData` in, `revalidatePath` + `redirect` out |
+| HTTP APIs | `src/app/api/**/route.ts` | ICS feed, file bytes, submission zip, health, page preview, share export, places export, version facts |
 | Background | `src/server/jobs/scheduler.ts` | idempotent, one instance per process, single-flight per job |
 | CLI | `scripts/*.ts` | same modules as the server — no duplicated logic |
 
@@ -93,9 +97,9 @@ cached render and the user sees stale deadlines — a repeated cause of "it didn
 `queries.ts` → HTML. No API hop, no JSON, no client cache.
 
 **Write:** `<form action={serverAction}>` → action validates `FormData` → domain service
-(`src/server/*/service.ts` or `actions.ts` helpers) → Drizzle transaction → `revalidatePath` →
-optional `redirect`. Client components exist only where the browser owns ephemeral state: the global
-search box, the answer editor, and the tab bar (needs `usePathname`).
+(`src/server/*/service.ts` or helpers beside the action) → Drizzle transaction → `revalidatePath` →
+optional `redirect`. Client components exist only where the browser owns ephemeral state (search box,
+answer editor, tab bar, save-on-click forms, help, tooltips and the like).
 
 Server actions therefore carry a **wire contract**: field names in `FormData` are the API. Renaming
 one without changing its form silently breaks the feature (see components.md §5).
@@ -103,12 +107,13 @@ one without changing its form silently breaks the feature (see components.md §5
 ## 5. Data model
 
 26 tables, defined in `src/server/db/schema.ts`. Migrations in `drizzle/0000_init.sql` …
-`0007_focus.sql` are applied automatically on first `getDb()`.
+`0008_cast_crew.sql` are applied automatically on first `getDb()`.
 
 | Group | Tables | Purpose |
 | --- | --- | --- |
 | Sources | `sources`, `scrape_runs`, `raw_snapshots` | every funder, festival, publisher, residency, market and job board, plus its fetch history |
 | Funding | `opportunities`, `research_notes` | schemes/calls with deadlines, amounts, disciplines, archived flag; notes attach to an opportunity or a job |
+| Events | `events` | Dublin and Berlin listings, scored, starred, archived when past |
 | Jobs | `jobs` | advert, employer, city/country, score, reasons, category, board focus, star, archived |
 | Projects | `projects`, `files`, `project_links`, `project_submissions` | the work itself, versioned files, links to funding, and the repeated sends to outlets |
 | Applications | `applications`, `application_requirements`, `submission_snapshots`, `answer_bank`, `requirement_templates`, `requirement_template_items` | one row per submission, its checklist, frozen snapshots, reusable answers, template defaults |
@@ -172,6 +177,9 @@ then `backupDatabase()` nightly (`VACUUM INTO`, timestamped, 14-day retention).
 
 **E · Calendar** (`api/calendar/route.ts`) — an unauthenticated ICS of open, unarchived, future
 deadlines. Deliberately dumb so `webcal://` works on a phone on the same network.
+
+**My places** (`places/store.ts`, `feeds/`): each link a person adds becomes a `sources` row; links with
+an RSS or Atom feed are read by the one generic reader into Research, Jobs or Events.
 
 **F · URL capture** (`opportunities/capture.ts`, on demand only)
 Fetch page → strip to 8k chars → SHA-256 cache check → `callJson` with a JSON schema → validate dates
@@ -248,6 +256,8 @@ callJson({feature, system, user, schema})
    ─▶ JSON.parse against the supplied schema
 ```
 
+- Callers: `opportunities/capture.ts` (capture) and `llm/drafting.ts` (draft an answer, check an
+  application).
 - Providers (`llm/providers.ts`): `opencode` (default), `openrouter`, `anthropic` (official SDK) and `custom`
   (any OpenAI-compatible base URL; https, or http to this computer). `aiReady()` gates every AI control.
 - Keys are read from the macOS keychain (`ie.totalsubmission.<provider>`) with an env fallback; they
@@ -261,21 +271,21 @@ callJson({feature, system, user, schema})
 
 | Want to… | Touch | See |
 | --- | --- | --- |
-| add a job board | `jobs/adapters/*`, register in `jobs/registry.ts`, seed a `sources` row | developer_guide §3 |
-| add a funding source | `scrapers/*.ts` + registry + seed row | developer_guide §4 |
+| add a job board | `jobs/adapters/*`, register in `jobs/registry.ts`, seed a `sources` row | developer_guide §4 |
+| add a funding source | `scrapers/*.ts` + registry + seed row | developer_guide §5 |
 | change what counts as a match | `jobs/categories.ts`, `jobs/relevance.ts`, `jobs/match.ts` | components.md §4 |
-| add a UI section | `src/app/**/page.tsx` + a component; mutation via `actions.ts` | developer_guide §7 |
-| add a table | `schema.ts` → `drizzle-kit generate` → migrate | developer_guide §9 |
-| add an AI feature | `callJson` with a new `feature` name | developer_guide §10 |
+| add a UI section | `src/app/**/page.tsx` + a component; mutation in `server/actions/` | developer_guide §6 |
+| add a table | `schema.ts` → `drizzle-kit generate` → migrate | developer_guide §8 |
+| add an AI feature | `callJson` with a new `feature` name | developer_guide §9 |
 
 ## 10. Non-goals (deliberate, not missing)
 
 - **No auth.** The server binds to loopback and is started per-user. Do not expose it to a network
   without putting a proxy in front; the calendar feed in particular is public by design.
-- **No background AI.** Capture is a button. Nothing spends money while the user is away.
+- **No background AI.** Every AI use is a button. Nothing spends money while the user is away.
 - **No sync server.** Two Macs share projects and applications through a folder that iCloud Drive,
   Dropbox or similar already keeps in step (see §6a below). Nothing runs in the cloud that belongs to
-  this app, and files, notes and job lists stay per machine.
+  this app, and the scraped job and event lists stay per machine.
 - **No LinkedIn/Indeed/Glassdoor scraping.** Their terms forbid it; those roles are captured by hand.
 - **No speculative deadlines.** If a page does not publish a date, the field stays empty and the UI says
   "dates unverified" rather than inventing one.

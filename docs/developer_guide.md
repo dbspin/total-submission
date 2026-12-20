@@ -15,6 +15,8 @@ npm run dev               # http://localhost:4317   ← stop the installed app f
 
 | Need | Command |
 | --- | --- |
+| every offline check, quietly | `npm run check` (or `npm run check sync settings`) |
+| screenshots with sample data | `bash scripts/screenshots.sh <folder> [/page ...]` |
 | type safety | `npm run typecheck` |
 | production build | `npm run build` |
 | smoke: funding + search | `npm run smoke` |
@@ -133,7 +135,7 @@ Almost always the right first move — settings beat code here.
 ## 7. Add a server action
 
 ```ts
-// src/server/actions.ts
+// src/server/actions/<area>.ts, and add its name to actions/index.ts
 export async function doThingAction(formData: FormData): Promise<void> {
   const id = String(formData.get("id") ?? "");
   if (!id) return;                       // never throw into the UI for missing input

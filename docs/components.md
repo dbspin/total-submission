@@ -54,7 +54,7 @@ the next change — add a function instead.
 
 | Module | Owns | Notes |
 | --- | --- | --- |
-| `actions.ts` | every server action (`"use server"`) | validate `FormData` → call service → `revalidatePath` → maybe `redirect` |
+| `actions/` | every server action (`"use server"`), one file per area; `index.ts` passes them on | validate `FormData` → call service → `revalidatePath` → maybe `redirect` |
 | `applications/service.ts` | create from job/opportunity, snapshot, manifest, progress | enforces exactly-one-subject |
 | `projects/service.ts` | projects, files (versioning), links, suggestions, **submissions** | bytes via `saveBytes`; `addSubmission` allows duplicates on purpose |
 | `applications/answers.ts` | variants, languages, save/delete | bio, cv_profile, synopsis, statement, project_description, cover_letter, other |
@@ -237,13 +237,13 @@ Query params are contract too: `?binned=1`, `?capture_error=`, `?ai_key_error=`,
 New fields are **optional**; absent means "not known", never "no". A parser must never invent a
 deadline, salary or location — a wrong value is worse than a missing one.
 
-Canonical format/stage lists live in `src/server/projects/constants.ts` (not in `actions.ts`, which
+Canonical format/stage lists live in `src/server/projects/constants.ts` (not in `actions/`, which
 server-action modules cannot be imported by scripts). Both the form action and the importer validate
 against them, so they cannot drift.
 
 ## 7. Layering rules
 
-1. Read SQL only in `queries.ts`; write through a service or `actions.ts`.
+1. Read SQL only in `queries.ts`; write through a service or `actions/`.
 2. A page may import queries, components and actions — never another page's internals.
 3. A component may import actions; only client components may hold state.
 4. `llm/client.ts` is the only outbound model call; `notify.ts` the only notification write.

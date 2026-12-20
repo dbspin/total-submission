@@ -64,11 +64,19 @@ function verify(applicationId: string, expected: number) {
   }
 }
 
-const teachingJob = db.select().from(jobs).where(eq(jobs.categoryKey, "teaching")).get();
-if (!teachingJob) {
-  console.error("No teaching job stored — run `npm run jobs` first.");
-  process.exit(1);
-}
+// Use a stored teaching job if there is one; otherwise make one for this run.
+const storedJob = db.select().from(jobs).where(eq(jobs.categoryKey, "teaching")).get();
+const madeUp = {
+  id: crypto.randomUUID(),
+  fingerprint: `smoke-${crypto.randomUUID()}`,
+  sourceId: "artsjobs-uk",
+  title: "Lecturer in Screenwriting",
+  employer: "Example College",
+  url: "https://example.org/job",
+  categoryKey: "teaching",
+};
+if (!storedJob) db.insert(jobs).values(madeUp).run();
+const teachingJob = storedJob ?? madeUp;
 
 const jobApplicationId = createApplicationFromJob(teachingJob.id);
 if (!jobApplicationId) throw new Error("could not create from job");
@@ -95,6 +103,7 @@ if (keep) {
   for (const id of created) {
     db.delete(applications).where(eq(applications.id, id)).run();
   }
+  if (!storedJob) db.delete(jobs).where(eq(jobs.id, madeUp.id)).run();
   console.log(`\ncleaned up ${created.length} applications`);
 }
 
