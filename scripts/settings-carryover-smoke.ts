@@ -106,6 +106,37 @@ check(
   check("a role in a country not chosen is hidden", score("Script Editor", "GE") === 0);
 }
 
+// Mac notifications: an old stored "on" is switched off once, then the person's choice stays.
+{
+  const { ensureSeedData } = await import("../src/server/db/seed");
+  const { notify, flushDesktopNotifications } = await import("../src/server/notify");
+  getDb().delete(settings).where(eq(settings.key, "notifications.defaults_version")).run();
+  setSetting("notifications.desktop", "true");
+  ensureSeedData(getDb());
+  check("the old on-by-default is switched off", getSetting("notifications.desktop", "") === "false");
+  setSetting("notifications.desktop", "true");
+  ensureSeedData(getDb());
+  check("turning them on sticks", getSetting("notifications.desktop", "") === "true");
+
+  const sent: string[] = [];
+  const send = (title: string) => void sent.push(title);
+  const flush = (minutes: number) => flushDesktopNotifications(new Date(Date.now() + minutes * 60_000), send);
+  for (const title of ["One", "Two", "Three"]) notify({ kind: "info", title });
+  flush(0);
+  check("nothing is sent while a check may still be adding", sent.length === 0);
+  flush(3);
+  check("several arrive as one", sent.length === 1 && sent[0] === "3 new notifications", sent.join(" | "));
+  notify({ kind: "info", title: "Four" });
+  flush(10);
+  check("no second one within the hour", sent.length === 1);
+  flush(70);
+  check("it follows after the hour", sent.length === 2 && sent[1] === "Four", sent.join(" | "));
+  setSetting("notifications.desktop", "false");
+  notify({ kind: "info", title: "Five" });
+  flush(200);
+  check("nothing while switched off", sent.length === 2);
+}
+
 closeDb();
 if (failures > 0) {
   console.error(`\n${failures} check(s) failed`);

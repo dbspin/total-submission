@@ -16,6 +16,7 @@ import {
   focusStartJobAction,
   saveFocusSettingsAction,
 } from "@/server/actions";
+import { AutoSaveForm } from "@/components/auto-save-form";
 import {
   FOCUS_KIND_LABELS,
   FOCUS_KIND_SINGULAR,
@@ -166,39 +167,34 @@ export default async function FocusPage({
 
       <details className="card p-4" open={params.settings === "1"}>
         <summary data-tip="Choose what Focus offers and set a daily notification" className="cursor-pointer text-[12.5px] text-ink-soft">What Focus suggests</summary>
-        <form action={saveFocusSettingsAction} className="mt-3 space-y-3">
+        <AutoSaveForm action={saveFocusSettingsAction} className="mt-3 space-y-3">
           <div className="flex flex-wrap gap-x-5 gap-y-2">
             {FOCUS_KINDS.map((kind) => (
               <label key={kind} className="flex items-center gap-2 text-sm text-ink">
-                <input type="checkbox" name="kinds" value={kind} defaultChecked={kinds.includes(kind)} />
+                <input type="checkbox" name="kinds" value={kind} defaultChecked={kinds.includes(kind)} data-server={String(kinds.includes(kind))} />
                 {FOCUS_KIND_LABELS[kind]}
               </label>
             ))}
           </div>
           <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3 text-sm text-ink">
             <label className="flex items-center gap-2">
-              <input type="checkbox" name="nudge_on" defaultChecked={nudge !== "off"} />
+              <input type="checkbox" name="nudge_on" defaultChecked={nudge !== "off"} data-server={String(nudge !== "off")} />
               Notify me of my one thing each day at
             </label>
             <input
               type="time"
               name="nudge_time"
+              data-server={nudge === "off" ? DEFAULT_NUDGE_TIME : nudge}
               defaultValue={nudge === "off" ? DEFAULT_NUDGE_TIME : nudge}
               className="rounded-md border border-ink bg-surface px-2 py-1 text-sm text-ink"
             />
           </div>
           <p className="text-[12px] leading-relaxed text-ink-faint">
-            The notification is a Mac banner and a line in Notifications, sent once a day; if the Mac is
-            asleep then, it comes when it wakes. Festivals, residencies and writing calls get a small lift over general funding. Things you
+            The nudge is a line in Notifications, once a day, plus a Mac notification if you have those on in
+            Settings; if the Mac is asleep then, it comes when it wakes. Festivals, residencies and writing calls get a small lift over general funding. Things you
             have already started always come before new calls at the same distance.
           </p>
-          <button
-            type="submit"
-            className="rounded-md border border-ink bg-surface px-3 py-1.5 text-[12.5px] text-ink"
-          >
-            Save
-          </button>
-        </form>
+        </AutoSaveForm>
       </details>
     </div>
   );

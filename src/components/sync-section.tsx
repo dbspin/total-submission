@@ -3,13 +3,11 @@ import { RefreshCw } from "lucide-react";
 import { fmtDate } from "@/lib/locale";
 import { getFormatPrefs } from "@/server/format";
 import { cn } from "@/lib/utils";
-import { saveSyncSettingsAction, syncNowAction } from "@/server/actions";
+import { AutoSaveForm } from "@/components/auto-save-form";
+import { buttonClass, inputClass, labelClass, primaryButtonClass } from "@/components/settings-ui";
+import { saveDeviceNameAction, saveSyncSettingsAction, syncNowAction } from "@/server/actions";
 import { getSetting } from "@/server/settings";
 import { deviceIdentity, lastSyncResult, suggestedSyncFolder } from "@/server/sync/engine";
-
-const inputClass =
-  "block w-full rounded-md border border-line bg-surface px-2 py-1.5 text-[13px] text-ink focus:border-line-strong focus:outline-none";
-const labelClass = "text-[11px] font-medium uppercase tracking-[0.14em] text-ink-faint";
 
 function when(iso: string): string {
   return fmtDate(new Date(iso), getFormatPrefs(), {
@@ -46,7 +44,7 @@ export function SyncSection({ params }: { params: { sync_error?: string } }) {
             <button
               data-tip="Swap changes with the other Mac now instead of waiting up to five minutes"
               type="submit"
-              className="flex h-8 items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 text-[13px] text-ink-soft transition-colors hover:border-line-strong hover:text-ink"
+              className={buttonClass}
             >
               <RefreshCw className="size-3.5" /> Sync now
             </button>
@@ -60,8 +58,8 @@ export function SyncSection({ params }: { params: { sync_error?: string } }) {
         </p>
       ) : null}
 
-      <form action={saveSyncSettingsAction} className="mt-4 grid gap-3 sm:grid-cols-[2fr_1fr_auto] sm:items-end">
-        <div>
+      <form action={saveSyncSettingsAction} className="mt-4 flex flex-wrap items-end gap-3">
+        <div className="min-w-64 flex-[2]">
           <label htmlFor="sync_folder" className={labelClass}>
             Shared folder
           </label>
@@ -73,7 +71,40 @@ export function SyncSection({ params }: { params: { sync_error?: string } }) {
             className={cn(inputClass, "mt-1.5 font-mono text-[11.5px]")}
           />
         </div>
-        <div>
+        {enabled ? null : (
+          <div className="min-w-44 flex-1">
+            <label htmlFor="device_name" className={labelClass}>
+              This Mac is called
+            </label>
+            <input id="device_name" name="device_name" type="text" defaultValue={device.name} className={cn(inputClass, "mt-1.5")} />
+          </div>
+        )}
+        <div className="flex gap-2">
+          <button
+            data-tip={enabled ? "Move syncing to this folder" : "Start syncing through this folder"}
+            type="submit"
+            name="intent"
+            value="save"
+            className={primaryButtonClass}
+          >
+            {enabled ? "Use this folder" : "Turn on sync"}
+          </button>
+          {enabled ? (
+            <button
+              data-tip="Stop syncing. Nothing on this Mac is deleted"
+              type="submit"
+              name="intent"
+              value="stop"
+              className={buttonClass}
+            >
+              Turn off
+            </button>
+          ) : null}
+        </div>
+      </form>
+
+      {enabled ? (
+        <AutoSaveForm action={saveDeviceNameAction} className="mt-3 max-w-xs">
           <label htmlFor="device_name" className={labelClass}>
             This Mac is called
           </label>
@@ -82,32 +113,12 @@ export function SyncSection({ params }: { params: { sync_error?: string } }) {
             name="device_name"
             type="text"
             defaultValue={device.name}
+            data-server={device.name}
+            data-commit="blur"
             className={cn(inputClass, "mt-1.5")}
           />
-        </div>
-        <div className="flex gap-2">
-          <button
-            data-tip={enabled ? "Save the sync folder" : "Start syncing through this folder"}
-            type="submit"
-            name="intent"
-            value="save"
-            className="rounded-md bg-accent px-3.5 py-1.5 text-[13px] font-medium text-ink transition-colors hover:bg-accent-strong"
-          >
-            {enabled ? "Save" : "Turn on sync"}
-          </button>
-          {enabled ? (
-            <button
-              data-tip="Stop syncing. Nothing on this Mac is deleted"
-              type="submit"
-              name="intent"
-              value="stop"
-              className="rounded-md border border-line bg-surface px-2.5 py-1.5 text-[13px] text-ink-soft transition-colors hover:border-line-strong hover:text-ink"
-            >
-              Turn off
-            </button>
-          ) : null}
-        </div>
-      </form>
+        </AutoSaveForm>
+      ) : null}
 
       {enabled && result ? (
         <div className="mt-4 border-t border-line pt-3 text-[12px]">

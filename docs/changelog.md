@@ -8,6 +8,31 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-20 · Settings restyle, saving as you click, quieter notifications
+
+**Why.** Settings looked unlike the rest of the app, choices were lost unless a Save button further down was
+pressed, and Mac notifications arrived one by one with no way to turn them off.
+
+**Changed.**
+- Settings uses the app's own header, section headings and keys with lights, in both looks, light and dark.
+  Four groups with shortcuts. The read-only AI summary card is folded into one AI card.
+- Every choice saves when clicked; typed fields after a pause or on leaving them. Also on Focus → What Focus
+  suggests. Buttons remain for adding, importing, API keys and the sync folder.
+- From Settings, a profile change only carries through what changed, so ticking an art form no longer resets
+  job locations or Focus choices.
+- Mac notifications are **off by default** and are turned off once on existing installs (there was never a
+  switch, so a stored "on" was nobody's choice). When on they are grouped: at most hourly, or once a day from 9am.
+  The update notice from the Mac app follows the same switch.
+
+**Fixed.**
+- Switching AI provider no longer copies the old provider's model id to the new one.
+- A setting that has not changed is no longer re-stamped, so it cannot override another Mac's edit in sync.
+
+**Verified.** Typecheck, production build, smoke tests including new notification checks in `smoke:settings`, and
+clicking through Settings on a throwaway data folder. `smoke:applications` needs harvested jobs and did not run.
+
+---
+
 ## 2026-12-20 · Jobs and feed checks follow what you've switched on
 
 **Why.** Producer roles kept showing with Development & production switched off: an arts-board advert scored 55 with no

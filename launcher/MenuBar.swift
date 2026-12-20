@@ -45,6 +45,8 @@ struct Health {
     var unread: Int
     var opportunities: Int
     var error: String?
+    /// Settings → Notifications. Off unless the person turned them on.
+    var desktopNotifications = false
     /// Settings → Updates. Defaults to on when the server doesn't say (older builds).
     var autoUpdateCheck = true
 }
@@ -323,6 +325,7 @@ final class Controller: NSObject, NSApplicationDelegate {
                 }
                 if let unread = object["notifications"] as? [String: Any] {
                     health.unread = unread["unread"] as? Int ?? 0
+                    health.desktopNotifications = unread["desktop"] as? Bool ?? false
                 }
                 if let db = object["database"] as? [String: Any] {
                     health.opportunities = db["opportunities"] as? Int ?? 0
@@ -517,11 +520,13 @@ final class Controller: NSObject, NSApplicationDelegate {
         guard updater.checkIsDue() else { return }
         updater.check { [weak self] result in
             guard case let .success(update?) = result else { return }
-            self?.announceQuietly(update)
+            // With Mac notifications off, Install Update still appears in the menu.
+            self?.announceQuietly(update, banner: health.desktopNotifications)
         }
     }
 
-    private func announceQuietly(_ update: AvailableUpdate) {
+    private func announceQuietly(_ update: AvailableUpdate, banner: Bool) {
+        guard banner else { return }
         let defaults = UserDefaults.standard
         guard defaults.integer(forKey: "updateAnnouncedBuild") < update.build else { return }
         defaults.set(update.build, forKey: "updateAnnouncedBuild")

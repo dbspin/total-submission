@@ -7,6 +7,7 @@ import {
   countryLabel,
   type Place,
 } from "@/lib/places";
+import { AutoSaveForm } from "@/components/auto-save-form";
 import { getDb } from "@/server/db";
 import { sources } from "@/server/db/schema";
 import {
@@ -118,7 +119,7 @@ export function PlacesSection({ params }: { params: { places?: string } }) {
   const starterPacks = listStarterPacks();
 
   return (
-    <section id="places" className="card p-5 lg:col-span-2" data-section="research">
+    <section id="places" className="card scroll-mt-24 p-5 lg:col-span-2" data-section="research">
       <h2 className="font-serif text-sm font-semibold text-ink">My places</h2>
       <p className="mt-1 max-w-3xl text-[11.5px] leading-relaxed text-ink-faint">
         The app comes with sources for Ireland, the UK, Germany and Georgia; for the United States and anywhere else, add your own here. Add your own city or
@@ -219,21 +220,22 @@ export function PlacesSection({ params }: { params: { places?: string } }) {
                     <Plus className="size-3.5" /> Add link
                   </button>
                 </form>
-                <form action={updatePlaceAction} className="grid content-start gap-1.5">
+                <AutoSaveForm action={updatePlaceAction} className="grid content-start gap-1.5">
                   <input type="hidden" name="place" value={place.id} />
                   <label className={labelClass}>Time zone (for event times)</label>
-                  <input name="timeZone" list="zones" defaultValue={place.timeZone ?? ""} placeholder="e.g. Europe/Lisbon" className={inputClass} />
+                  <input type="text" name="timeZone" list="zones" defaultValue={place.timeZone ?? ""} data-server={place.timeZone ?? ""} data-commit="blur" placeholder="e.g. Europe/Lisbon" aria-label="Time zone" className={inputClass} />
                   <label className={labelClass}>Only keep feed items mentioning</label>
                   <input
+                    type="text"
                     name="searchWords"
                     defaultValue={place.searchWords ?? ""}
+                    data-server={place.searchWords ?? ""}
                     placeholder="e.g. film, arts, artist (any one; blank keeps all)"
+                    aria-label="Search words"
                     className={inputClass}
                   />
-                  <button type="submit" className={buttonClass}>
-                    Save
-                  </button>
-                </form>
+                  <p className="text-[11.5px] text-ink-faint">These two save by themselves.</p>
+                </AutoSaveForm>
               </div>
             </details>
           </div>

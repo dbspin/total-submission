@@ -61,6 +61,7 @@ export async function GET() {
       },
       notifications: {
         unread: unreadRow?.value ?? 0,
+        desktop: getSetting("notifications.desktop", "false") === "true",
       },
       updates: {
         autoCheck: getSetting("updates.auto_check", "true") !== "false",

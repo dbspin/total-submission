@@ -1,6 +1,4 @@
-import { eq } from "drizzle-orm";
 import { Suspense } from "react";
-import { Check, Minus } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { CelebrationSection } from "@/components/celebration-section";
@@ -11,6 +9,7 @@ import { DocumentsSection } from "@/components/documents-section";
 import { FormatSection } from "@/components/format-section";
 import { EventsSection } from "@/components/events-section";
 import { JobSearchSection } from "@/components/job-search-section";
+import { NotificationsSection } from "@/components/notifications-section";
 import { ProfileSection } from "@/components/profile-section";
 import { DISCLAIMER_POINTS, DISCLAIMER_TITLE } from "@/lib/disclaimer";
 import { PlacesSection } from "@/components/places-section";
@@ -19,11 +18,8 @@ import { ShareSection } from "@/components/share-section";
 import { SettingsFilter } from "@/components/settings-filter";
 import { SyncSection } from "@/components/sync-section";
 import { UpdatesSection } from "@/components/updates-section";
-import { getDb } from "@/server/db";
 import { dbPath, dataRoot, documentsDir } from "@/server/db/paths";
-import { settings } from "@/server/db/schema";
 import { schedulerStatus } from "@/server/jobs/scheduler";
-import { maskSecret, secretSource } from "@/server/secrets";
 import { formatDate } from "@/server/format";
 
 export const dynamic = "force-dynamic";
@@ -37,34 +33,10 @@ export default async function SettingsPage({
     import?: string;
     share?: string;
     places?: string;
-    profile?: string;
     sample?: string;
   }>;
 }) {
   const params = await searchParams;
-  const db = getDb();
-  const rows = db.select().from(settings).all();
-  const map = new Map(rows.map((row) => [row.key, row.value]));
-
-  const cap = map.get("llm.monthly_cap_usd") ?? "2";
-  const aiEnabled = map.get("llm.enabled") !== "false";
-  const activeProvider = map.get("llm.provider") === "openrouter" ? "openrouter" : "opencode";
-  const activeModel =
-    map.get(`llm.model_${activeProvider}`) ??
-    (map.get("llm.provider") === activeProvider ? map.get("llm.model_extract") : undefined) ??
-    "—";
-
-  const keys = (
-    [
-      { id: "opencode", label: "opencode inference" },
-      { id: "openrouter", label: "OpenRouter" },
-    ] as const
-  ).map((entry) => ({
-    ...entry,
-    state: secretSource(entry.id),
-    preview: maskSecret(entry.id),
-  }));
-
   return (
     <div className="space-y-8" data-settings-root>
       {params.ai_key_error ? (
@@ -73,11 +45,12 @@ export default async function SettingsPage({
         </p>
       ) : null}
       <header className="max-w-2xl">
-        <p className="eyebrow" data-section="settings">Settings</p>
-        <h1 className="mt-2 font-serif text-3xl leading-tight text-ink">How this app behaves</h1>
+        <p className="eyebrow" data-section="settings" />
+        <h1 className="font-serif text-3xl leading-tight text-ink">Settings</h1>
+        <p className="tagline mt-1 font-serif text-lg leading-snug text-ink">How this app behaves</p>
         <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-          Everything runs on this machine. Nothing is uploaded except the AI requests you explicitly
-          trigger.
+          Choices save as you make them. Everything runs on this machine: nothing is uploaded except the AI
+          requests you explicitly trigger.
         </p>
       </header>
 
@@ -85,61 +58,32 @@ export default async function SettingsPage({
         <SettingsFilter />
       </Suspense>
 
-      <SettingsGroup title="You" blurb="Who you are and what the app looks for.">
-        <ProfileSection params={params} />
+      <nav aria-label="Settings groups" className="flex flex-wrap items-center gap-1 border-b border-line pb-2">
+        {GROUPS.map((group) => (
+          <a
+            key={group.id}
+            href={`#${group.id}`}
+            className="rounded-md px-3 py-1.5 font-mono text-[12px] lowercase tracking-wide text-ink-soft hover:bg-surface hover:text-ink"
+          >
+            {group.title}
+          </a>
+        ))}
+      </nav>
+
+      <SettingsGroup id="you" title="You" blurb="Who you are and how the app looks.">
+        <ProfileSection />
         <AppearanceSection />
         <CelebrationSection />
         <FormatSection />
+        <NotificationsSection />
+      </SettingsGroup>
 
-        <section className="card p-5">
-          <h2 className="font-serif text-sm font-semibold text-ink">AI</h2>
-          <dl className="mt-3 space-y-2.5 text-[13px]">
-            <Row label="Status">
-              <span className={cn("flex items-center gap-1.5", aiEnabled ? "text-accent-ink" : "text-ink-faint")}>
-                {aiEnabled ? <Check className="size-3.5" /> : <Minus className="size-3.5" />}
-                {aiEnabled ? "Enabled" : "Disabled"}
-              </span>
-            </Row>
-            <Row label="Provider">
-              <span className="text-ink-soft">
-                {activeProvider === "openrouter" ? "OpenRouter" : "opencode inference"}
-              </span>
-            </Row>
-            {keys.map((key) => (
-              <Row key={key.id} label={`${key.label} key`}>
-                {key.state === "missing" ? (
-                  <span className="text-amber">Not set — add it below</span>
-                ) : (
-                  <span className="text-ink-soft">
-                    <code className="font-mono text-[12px]">{key.preview}</code>
-                    <span className="ml-1.5 text-ink-faint">from {key.state}</span>
-                  </span>
-                )}
-              </Row>
-            ))}
-            <Row label="Extraction model">
-              <code className="font-mono text-[12px] text-ink-soft">{activeModel}</code>
-            </Row>
-            <Row label="Drafting model">
-              <code className="font-mono text-[12px] text-ink-soft">
-                {map.get("llm.model_draft") ?? "—"}
-              </code>
-            </Row>
-            <Row label="Monthly cap">
-              <span className="text-ink-soft">${cap}.00 — hard stop</span>
-            </Row>
-          </dl>
-          <p className="mt-4 border-t border-line pt-3 text-[12px] leading-relaxed text-ink-faint">
-            Scraping is deterministic, so deadlines cost nothing. AI is only used when you ask for
-            it — and every call is logged with its exact cost.
-          </p>
-        </section>
-
+      <SettingsGroup id="looking" title="Jobs and events" blurb="What the app looks for.">
         <JobSearchSection />
         <EventsSection />
       </SettingsGroup>
 
-      <SettingsGroup title="Data" blurb="Where your things live, and how they move between computers and people.">
+      <SettingsGroup id="data" title="Data" blurb="Where your things live, and how they move between computers and people.">
         <section className="card p-5">
           <h2 className="font-serif text-sm font-semibold text-ink">Data folder</h2>
           <dl className="mt-3 space-y-2.5 text-[13px]">
@@ -185,7 +129,7 @@ export default async function SettingsPage({
         </section>
       </SettingsGroup>
 
-      <SettingsGroup title="Automation" blurb="What the app does by itself, and what that costs.">
+      <SettingsGroup id="automation" title="Automation" blurb="What the app does by itself, and what that costs.">
         <AiSpendSection />
         <section className="card p-5 lg:col-span-2">
           <h2 className="font-serif text-sm font-semibold text-ink">Background checks</h2>
@@ -234,19 +178,28 @@ export default async function SettingsPage({
   );
 }
 
+const GROUPS = [
+  { id: "you", title: "You" },
+  { id: "looking", title: "Jobs and events" },
+  { id: "data", title: "Data" },
+  { id: "automation", title: "Automation" },
+];
+
 function SettingsGroup({
+  id,
   title,
   blurb,
   children,
 }: {
+  id: string;
   title: string;
   blurb: string;
   children: React.ReactNode;
 }) {
   return (
-    <section className="space-y-3" data-settings-group>
-      <div className="flex flex-wrap items-baseline gap-x-3 border-b border-ink pb-1.5">
-        <h2 className="font-mono text-[13px] font-semibold uppercase tracking-[0.14em] text-ink">{title}</h2>
+    <section id={id} className="scroll-mt-24 space-y-3" data-settings-group>
+      <div className="flex flex-wrap items-baseline gap-x-3">
+        <h2 className="text-xs font-medium uppercase tracking-[0.14em] text-ink-faint">{title}</h2>
         <p className="text-[12.5px] text-ink-faint">{blurb}</p>
       </div>
       <div className="grid gap-3 lg:grid-cols-2">{children}</div>

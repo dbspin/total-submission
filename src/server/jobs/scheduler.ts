@@ -12,7 +12,7 @@ import { archivePastEvents, refreshAllEventSources } from "../events/run";
 import { sweepDeadlines, sweepApplications } from "./deadline-sweep";
 import { runSync } from "../sync/engine";
 import { sendDailyNudge } from "../focus/service";
-import { notify } from "../notify";
+import { flushDesktopNotifications, notify } from "../notify";
 
 type JobDefinition = {
   name: string;
@@ -177,6 +177,11 @@ export function startScheduler(): void {
     for (const job of JOBS) {
       if (!isDue(job, now)) continue;
       void runJob(job.name);
+    }
+    try {
+      flushDesktopNotifications(now);
+    } catch (error) {
+      console.error(`[notify] ${error instanceof Error ? error.message : error}`);
     }
   };
 

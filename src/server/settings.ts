@@ -13,7 +13,12 @@ export function getSetting(key: string, fallback: string): string {
   return row?.value ?? fallback;
 }
 
+/**
+ * Writes only when the value changes: auto-save sends a whole card at once, and
+ * a fresh timestamp on an untouched setting would beat another Mac's edit in sync.
+ */
 export function setSetting(key: string, value: string): void {
+  if (getDb().select().from(settings).where(eq(settings.key, key)).get()?.value === value) return;
   getDb()
     .insert(settings)
     .values({ key, value, updatedAt: new Date() })

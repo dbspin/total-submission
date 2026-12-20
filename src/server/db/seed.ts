@@ -114,6 +114,8 @@ export function ensureSeedData(db: DB): void {
     console.log("[db] migrated job category settings to overrides-only");
   }
 
+  turnOffOldNotificationDefault(db);
+
   for (const [key, value] of Object.entries(DEFAULT_SETTINGS)) {
     db.insert(settings).values({ key, value }).onConflictDoNothing().run();
   }
@@ -122,4 +124,19 @@ export function ensureSeedData(db: DB): void {
   if (templates > 0) {
     console.log(`[db] seeded ${templates} requirement templates`);
   }
+}
+
+/**
+ * Mac notifications used to be on by default with no switch to change them, so
+ * a stored "true" was never anybody's choice. Turned off once; after that the
+ * Settings switch is left alone.
+ */
+function turnOffOldNotificationDefault(db: DB): void {
+  const marker = "notifications.defaults_version";
+  if (db.select().from(settings).where(eq(settings.key, marker)).get()) return;
+  db.update(settings)
+    .set({ value: "false", updatedAt: new Date() })
+    .where(eq(settings.key, "notifications.desktop"))
+    .run();
+  db.insert(settings).values({ key: marker, value: "2" }).run();
 }

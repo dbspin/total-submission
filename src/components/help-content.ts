@@ -85,7 +85,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       { term: "Why this one", text: "The reasons it was picked: how close the deadline is, whether you've already started, what kind of call it is." },
       {
         term: "What Focus suggests",
-        text: "At the bottom of the page: choose which kinds of thing Focus offers and turn on a once-a-day notification.",
+        text: "At the bottom of the page: choose which kinds of thing Focus offers and turn on a once-a-day nudge. Changes save as you make them.",
       },
     ],
   },
@@ -235,7 +235,7 @@ export const HELP_TOPICS: HelpTopic[] = [
         term: "Notifications (the bell)",
         text: "Deadlines coming up, new rounds, new matching jobs and your daily Focus nudge. The number shows how many are unread.",
       },
-      { term: "Mac banners", text: "Important notifications also appear as Mac banners, once a day at most." },
+      { term: "Mac notifications", text: "Off unless you turn them on in Settings → Notifications. When on, what arrives is gathered into one: at most one an hour, or one a day from 9am. Anything you have already read in the app is left out." },
     ],
   },
   {
@@ -313,11 +313,11 @@ export const HELP_TOPICS: HelpTopic[] = [
     label: "Settings",
     section: "settings",
     title: "Settings",
-    intro: "Three groups: You (your profile and what Jobs, Events and AI look for), Data (where things live, backups, sync, import and share) and Automation (what runs by itself).",
+    intro: "Choices save as you make them, with a small “saved” note in the corner; there is no Save button. Typed boxes save a moment after you stop, or when you leave them. Adding things, importing, API keys and the sync folder still have their own buttons. Four groups: You, Jobs and events, Data and Automation, with a shortcut to each at the top.",
     items: [
       {
         term: "You",
-        text: "Your profile, money and dates, AI, Job search and Events.",
+        text: "Your profile, appearance, celebration, money and dates, and notifications.",
       },
       {
         term: "Data",
@@ -325,7 +325,11 @@ export const HELP_TOPICS: HelpTopic[] = [
       },
       {
         term: "Automation",
-        text: "The background checks, and what the AI costs.",
+        text: "AI, the background checks and updates.",
+      },
+      {
+        term: "Notifications",
+        text: "Whether the Mac shows notifications (off unless you turn them on) and whether they come at most once an hour or once a day. The bell in the app lists everything either way.",
       },
       {
         term: "Your profile",
