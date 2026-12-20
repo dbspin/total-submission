@@ -1,8 +1,8 @@
 import { ExternalLink } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { joinSharedProjectAction } from "@/server/actions";
-import { findSpaceFolders, listSpaces, pendingInvites } from "@/server/shared/space";
+import { joinSharedProjectAction, restoreInviteAction } from "@/server/actions";
+import { findSpaceFolders, isDismissedInvite, listSpaces, pendingInvites } from "@/server/shared/space";
 import { JoinByCodeForm } from "@/components/join-by-code-form";
 import { OpenUpdateButton } from "@/components/open-update-button";
 import { buttonClass, inputClass, labelClass, primaryButtonClass } from "@/components/settings-ui";
@@ -99,12 +99,26 @@ export function SharedJoinSection({ params }: { params: { shared?: string; share
                 <span className="text-ink">{found.name}</span>
                 <span className="ml-2 break-all font-mono text-[11px] text-ink-faint">{found.folder}</span>
               </span>
-              <form action={joinSharedProjectAction}>
-                <input type="hidden" name="folder" value={found.folder} />
-                <button type="submit" className={buttonClass}>
-                  Join this one
-                </button>
-              </form>
+              <span className="flex items-center gap-2">
+                {isDismissedInvite(found.folder) ? (
+                  <form action={restoreInviteAction}>
+                    <input type="hidden" name="folder" value={found.folder} />
+                    <button
+                      type="submit"
+                      data-tip="You said not now. Show it in the Projects banner again"
+                      className={buttonClass}
+                    >
+                      Show again
+                    </button>
+                  </form>
+                ) : null}
+                <form action={joinSharedProjectAction}>
+                  <input type="hidden" name="folder" value={found.folder} />
+                  <button type="submit" className={buttonClass}>
+                    Join this one
+                  </button>
+                </form>
+              </span>
             </li>
           ))}
         </ul>

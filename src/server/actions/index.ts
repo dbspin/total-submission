@@ -118,6 +118,8 @@ export {
   joinByCodeAction,
   revealSharedFolderAction,
   joinSharedProjectAction,
+  dismissInviteAction,
+  restoreInviteAction,
   syncSharedNowAction,
   stopSharingAction,
   resolveSharedConflictAction,
