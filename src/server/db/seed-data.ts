@@ -1070,7 +1070,8 @@ export const DEFAULT_SETTINGS: Record<string, string> = {
   // Hard monthly ceiling in USD. 0 disables AI features entirely.
   "llm.monthly_cap_usd": "2",
   "llm.enabled": "true",
-  "notifications.desktop": "true",
+  "notifications.desktop": "false",
+  "notifications.frequency": "hourly",
   // The tick and bell when you mark an application submitted (Settings → Celebration).
   "ui.sound": "true",
   "ui.celebration": "true",

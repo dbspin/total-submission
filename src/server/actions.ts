@@ -172,6 +172,13 @@ const JOB_LOCATIONS = ["IE", "GB", "DE", "GE"] as const;
  * Saves the Job search settings, then re-ranks every stored posting so the
  * change is visible immediately rather than at the next fetch.
  */
+/** A number from a form, or null when the field is empty or missing: never a silent zero. */
+function numberField(formData: FormData, name: string): number | null {
+  const raw = String(formData.get(name) ?? "").trim();
+  const value = Number(raw);
+  return raw && Number.isFinite(value) ? value : null;
+}
+
 export async function saveJobSettingsAction(formData: FormData): Promise<void> {
   setSetting("jobs.enabled", formData.has("jobs_enabled") ? "true" : "false");
 
@@ -179,8 +186,8 @@ export async function saveJobSettingsAction(formData: FormData): Promise<void> {
   setSetting("jobs.locations", locations.join(","));
   setSetting("jobs.include_remote", formData.has("include_remote") ? "true" : "false");
 
-  const minScore = Number(formData.get("min_score"));
-  if (Number.isFinite(minScore)) {
+  const minScore = numberField(formData, "min_score");
+  if (minScore !== null) {
     setSetting("jobs.min_score", String(Math.max(0, Math.min(100, Math.round(minScore)))));
   }
 
@@ -270,12 +277,12 @@ export async function saveEventSettingsAction(formData: FormData): Promise<void>
   setSetting("events.enabled", formData.has("events_enabled") ? "true" : "false");
   setSetting("events.hidden_kinds", ALL_EVENT_KINDS.filter((kind) => formData.has(`hide_${kind}`)).join(","));
 
-  const minScore = Number(formData.get("min_score"));
-  if (Number.isFinite(minScore)) {
+  const minScore = numberField(formData, "min_score");
+  if (minScore !== null) {
     setSetting("events.min_score", String(Math.max(0, Math.min(100, Math.round(minScore)))));
   }
-  const maxPrice = Number(formData.get("max_price"));
-  if (Number.isFinite(maxPrice)) {
+  const maxPrice = numberField(formData, "max_price");
+  if (maxPrice !== null) {
     setSetting("events.max_price", String(Math.max(0, Math.min(200, Math.round(maxPrice)))));
   }
   const terms = (name: string) =>
@@ -772,6 +779,11 @@ export async function backupNowAction(): Promise<void> {
  * Saves the sync folder and this computer's name, then syncs straight away so
  * the person sees whether the folder works. `intent=stop` turns sync off.
  */
+export async function saveDeviceNameAction(formData: FormData): Promise<void> {
+  setSetting("sync.device_name", String(formData.get("device_name") ?? "").trim().slice(0, 60));
+  revalidatePath("/settings");
+}
+
 export async function saveSyncSettingsAction(formData: FormData): Promise<void> {
   const intent = String(formData.get("intent") ?? "save");
   if (intent === "stop") {
@@ -781,8 +793,7 @@ export async function saveSyncSettingsAction(formData: FormData): Promise<void> 
   }
 
   const folder = String(formData.get("folder") ?? "").trim();
-  const name = String(formData.get("device_name") ?? "").trim().slice(0, 60);
-  setSetting("sync.device_name", name);
+  if (formData.has("device_name")) await saveDeviceNameAction(formData);
 
   let failure: string | null = null;
   if (!folder.startsWith("/") && !folder.startsWith("~")) {
@@ -1024,6 +1035,12 @@ export async function openDocumentsFolderAction(): Promise<void> {
 }
 
 /** Settings → Updates. The Mac app reads this from /api/health and never installs on its own. */
+export async function saveNotificationSettingsAction(formData: FormData): Promise<void> {
+  setSetting("notifications.desktop", formData.has("desktop") ? "true" : "false");
+  setSetting("notifications.frequency", formData.get("frequency") === "daily" ? "daily" : "hourly");
+  revalidatePath("/settings");
+}
+
 export async function saveUpdateSettingsAction(formData: FormData): Promise<void> {
   setSetting("updates.auto_check", formData.has("auto_check") ? "true" : "false");
   revalidatePath("/settings");
@@ -1032,22 +1049,28 @@ export async function saveUpdateSettingsAction(formData: FormData): Promise<void
 export async function setAiSettingsAction(formData: FormData): Promise<void> {
   setSetting("llm.enabled", formData.has("llm_enabled") ? "true" : "false");
 
-  const provider = String(formData.get("provider") ?? "").trim().toLowerCase();
-  if (provider === "opencode" || provider === "openrouter") {
+  const chosen = String(formData.get("provider") ?? "").trim().toLowerCase();
+  const previous = getSetting("llm.provider", "opencode") === "openrouter" ? "openrouter" : "opencode";
+  const provider = chosen === "opencode" || chosen === "openrouter" ? chosen : previous;
+  if (provider !== previous) {
+    // Each provider keeps its own model id: park the old one, bring back the new one's
+    // (which may be none), so an id never crosses from one provider to the other.
+    if (!getSetting(`llm.model_${previous}`, "")) {
+      setSetting(`llm.model_${previous}`, getSetting("llm.model_extract", ""));
+    }
+    setSetting("llm.model_extract", getSetting(`llm.model_${provider}`, ""));
     setSetting("llm.provider", provider);
   }
 
-  const cap = Number(formData.get("cap"));
-  if (Number.isFinite(cap) && cap >= 0) {
+  const cap = numberField(formData, "cap");
+  if (cap !== null && cap >= 0) {
     setSetting("llm.monthly_cap_usd", String(Math.round(cap * 100) / 100));
   }
 
+  // Only a model id the person typed is stored, and only for the provider whose box it was.
   const model = String(formData.get("model") ?? "").trim();
-  if (model) {
-    // Remember it against the provider that is now active, then mirror it into the
-    // shared key older callers read.
-    const activeProvider = provider === "openrouter" ? "openrouter" : "opencode";
-    setSetting(`llm.model_${activeProvider}`, model);
+  if (model && formData.getAll("_changed").includes("model") && formData.get("model_for") === provider) {
+    setSetting(`llm.model_${provider}`, model);
     setSetting("llm.model_extract", model);
   }
 
@@ -1201,7 +1224,6 @@ export async function saveFocusSettingsAction(formData: FormData): Promise<void>
   setFocusKinds(formData.getAll("kinds").map(String));
   setNudgeTime(formData.get("nudge_on") ? String(formData.get("nudge_time") ?? "") : "off");
   revalidatePath("/focus");
-  redirect("/focus");
 }
 
 /* ------------------------------------------------------------------ */
@@ -1214,7 +1236,12 @@ export async function saveFocusSettingsAction(formData: FormData): Promise<void>
  * boards and categories are searched, which Focus kinds show, and whether
  * event listings are checked.
  */
-export async function saveProfileAction(formData: FormData): Promise<void> {
+/**
+ * Stores the profile answers and what follows from them. From Settings, where
+ * every click saves, only what actually changed is carried through, so ticking an
+ * art form doesn't undo choices made under Job search or on the Focus page.
+ */
+function applyProfile(formData: FormData, onlyChanges: boolean): void {
   const focus = FOCUS_IDS.filter((id) => formData.getAll("focus").includes(id));
   const countries = allowedCountryCodes().filter((code) => formData.getAll("countries").includes(code));
   const jobsAnswer = String(formData.get("jobs") ?? "");
@@ -1223,11 +1250,16 @@ export async function saveProfileAction(formData: FormData): Promise<void> {
 
   saveProfile({ focus, countries, wantsJobs });
 
+  const differs = (a: readonly string[], b: readonly string[]) => [...a].sort().join() !== [...b].sort().join();
+  const wantChanged = !onlyChanges || (before.wantsJobs ?? true) !== (wantsJobs ?? true);
+  const countriesChanged = !onlyChanges || differs(before.countries, countries);
+  const focusChanged = !onlyChanges || differs(before.focus, focus);
+
   // Jobs: boards and categories follow the answers.
-  if (wantsJobs === false) {
+  if (wantsJobs === false && wantChanged) {
     setSetting("jobs.enabled", "false");
-  } else if (wantsJobs === true) {
-    setSetting("jobs.enabled", "true");
+  } else if (wantsJobs === true && (wantChanged || countriesChanged)) {
+    if (wantChanged) setSetting("jobs.enabled", "true");
     const boardCountries = countries.filter((code) => JOB_BOARD_COUNTRIES.includes(code));
     if (boardCountries.length > 0) setSetting("jobs.locations", boardCountries.join(","));
 
@@ -1253,7 +1285,7 @@ export async function saveProfileAction(formData: FormData): Promise<void> {
   if (focus.length === 0 || focus.includes("film")) kinds.push("festival");
   if (focus.length === 0 || focus.includes("writing")) kinds.push("writing");
   if (wantsJobs !== false) kinds.push("jobs");
-  setFocusKinds(kinds);
+  if (focusChanged || wantChanged) setFocusKinds(kinds);
 
   // Starter packs ticked in first-run setup add their places (never remove any).
   for (const id of formData.getAll("starter_packs").map(String)) {
@@ -1268,8 +1300,17 @@ export async function saveProfileAction(formData: FormData): Promise<void> {
   else if (wasHidden) setSetting("events.enabled", "true");
 
   revalidatePath("/", "layout");
-  const from = String(formData.get("from") ?? "");
-  redirect(from === "settings" ? "/settings?profile=saved#profile" : "/welcome?step=import");
+}
+
+/** First-run setup: save every answer, then move on to the import step. */
+export async function saveProfileAction(formData: FormData): Promise<void> {
+  applyProfile(formData, false);
+  redirect("/welcome?step=import");
+}
+
+/** Settings → Your profile, saved on each click. */
+export async function saveProfileSettingsAction(formData: FormData): Promise<void> {
+  applyProfile(formData, true);
 }
 
 /** "Skip for now" on the first-run setup: nothing is narrowed, and it stops appearing. */

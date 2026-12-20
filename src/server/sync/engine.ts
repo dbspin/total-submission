@@ -87,6 +87,7 @@ const SETTING_KEYS = new Set([
   "ui.look",
   "deadline.reminder_days",
   "notifications.desktop",
+  "notifications.frequency",
   "filmfreeway.profile",
 ]);
 /** Bookkeeping that belongs to one Mac, and anything that could be a secret. */

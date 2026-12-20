@@ -1,73 +1,65 @@
+import { AutoSaveForm } from "@/components/auto-save-form";
+import { Choice, ChoiceGroup, SettingsCard, inputClass, labelClass } from "@/components/settings-ui";
 import { fmtDate, fmtMoney } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 import { saveFormatSettingsAction } from "@/server/actions";
 import { FORMAT_KEYS, getFormatPrefs } from "@/server/format";
 import { getSettings } from "@/server/settings";
 
-const inputClass =
-  "block w-full rounded-md border border-line bg-surface px-2 py-1.5 text-[13px] text-ink focus:border-line-strong focus:outline-none";
-const labelClass = "text-[11px] font-medium uppercase tracking-[0.14em] text-ink-faint";
-
 /** Settings → Money and dates: label amounts and order dates the way the person is used to. */
 export function FormatSection() {
   const settings = getSettings();
   const prefs = getFormatPrefs(settings);
   const sample = fmtDate(new Date(Date.UTC(2026, 10, 19, 12)), prefs, { day: "numeric", month: "short", year: "numeric" });
+  const currency = settings[FORMAT_KEYS.currency] ?? "auto";
+  const dates = settings[FORMAT_KEYS.dates] ?? "auto";
+  const symbol = settings[FORMAT_KEYS.symbol] ?? "";
 
   return (
-    <section className="card p-5" data-section="format">
-      <h2 className="font-serif text-sm font-semibold text-ink">Money and dates</h2>
-      <p className="mt-1 max-w-2xl text-[12px] leading-relaxed text-ink-soft">
-        Which symbol goes on amounts, and which way round dates are written. Amounts are only labelled,
-        never converted, and nothing already saved changes. Now showing {fmtMoney(1500, prefs)} and {sample}.
-      </p>
-      <form action={saveFormatSettingsAction} className="mt-4 space-y-4">
+    <SettingsCard
+      title="Money and dates"
+      section="format"
+      blurb={`Which symbol goes on amounts, and which way round dates are written. Amounts are only labelled, never converted, and nothing already saved changes. Now showing ${fmtMoney(1500, prefs)} and ${sample}.`}
+    >
+      <AutoSaveForm action={saveFormatSettingsAction} className="mt-4 space-y-4">
+        <ChoiceGroup legend="Currency">
+          {[
+            { value: "auto", label: `From this computer (${prefs.currency ?? prefs.symbol})` },
+            { value: "EUR", label: "Euro €" },
+            { value: "GBP", label: "Pound £" },
+            { value: "USD", label: "Dollar $" },
+            { value: "custom", label: "My own symbol" },
+          ].map((option) => (
+            <Choice key={option.value} type="radio" name="currency" value={option.value} checked={currency === option.value}>
+              {option.label}
+            </Choice>
+          ))}
+        </ChoiceGroup>
         <div>
-          <label htmlFor="format_currency" className={labelClass}>Currency</label>
-          <select
-            id="format_currency"
-            name="currency"
-            defaultValue={settings[FORMAT_KEYS.currency] ?? "auto"}
-            className={cn(inputClass, "mt-1.5")}
-          >
-            <option value="auto">From this computer ({prefs.currency ?? prefs.symbol})</option>
-            <option value="EUR">Euro (€)</option>
-            <option value="GBP">Pound (£)</option>
-            <option value="USD">Dollar ($)</option>
-            <option value="custom">My own symbol…</option>
-          </select>
-        </div>
-        <div>
-          <label htmlFor="format_symbol" className={labelClass}>Own symbol (used when “My own symbol” is picked)</label>
+          <label htmlFor="format_symbol" className={labelClass}>Own symbol (used with “My own symbol”)</label>
           <input
             id="format_symbol"
             name="currency_symbol"
+            type="text"
             maxLength={4}
             placeholder="kr, CHF, ₹"
-            defaultValue={settings[FORMAT_KEYS.symbol] ?? ""}
-            className={cn(inputClass, "mt-1.5")}
+            defaultValue={symbol}
+            data-server={symbol}
+            className={cn(inputClass, "mt-1.5 max-w-40")}
           />
         </div>
-        <div>
-          <label htmlFor="format_dates" className={labelClass}>Dates</label>
-          <select
-            id="format_dates"
-            name="dates"
-            defaultValue={settings[FORMAT_KEYS.dates] ?? "auto"}
-            className={cn(inputClass, "mt-1.5")}
-          >
-            <option value="auto">From this computer</option>
-            <option value="dmy">Day first (19 Nov 2026)</option>
-            <option value="mdy">Month first (Nov 19, 2026)</option>
-          </select>
-        </div>
-        <button
-          type="submit"
-          className="rounded-md bg-pink px-3.5 py-1.5 text-[13px] font-medium text-ink transition-colors hover:brightness-95"
-        >
-          Save
-        </button>
-      </form>
-    </section>
+        <ChoiceGroup legend="Dates">
+          {[
+            { value: "auto", label: "From this computer" },
+            { value: "dmy", label: "Day first (19 Nov 2026)" },
+            { value: "mdy", label: "Month first (Nov 19, 2026)" },
+          ].map((option) => (
+            <Choice key={option.value} type="radio" name="dates" value={option.value} checked={dates === option.value}>
+              {option.label}
+            </Choice>
+          ))}
+        </ChoiceGroup>
+      </AutoSaveForm>
+    </SettingsCard>
   );
 }

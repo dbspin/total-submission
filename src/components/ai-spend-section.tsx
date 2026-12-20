@@ -1,9 +1,9 @@
+import { AutoSaveForm } from "@/components/auto-save-form";
+import { Choice, ChoiceGroup, inputClass, labelClass } from "@/components/settings-ui";
 import { cn } from "@/lib/utils";
 import { saveAiKeyAction, setAiSettingsAction } from "@/server/actions";
 import { spendSummary } from "@/server/llm/client";
-
-const fieldClass =
-  "w-full rounded-md border border-line bg-surface px-2 py-1.5 text-[12.5px] text-ink focus:border-line-strong focus:outline-none";
+import { getSetting } from "@/server/settings";
 
 /** The providers the app can talk to; each holds its own key and model id. */
 const KEY_PROVIDERS: Array<{
@@ -22,13 +22,14 @@ const KEY_PROVIDERS: Array<{
 /** AI spend, cap and model — with the numbers coming from the call ledger. */
 export function AiSpendSection() {
   const spend = spendSummary();
+  const draftModel = getSetting("llm.model_draft", "");
   const pct = spend.cap > 0 ? Math.min(100, (spend.monthSpend / spend.cap) * 100) : 0;
 
   return (
-    <section className="card p-5">
+    <section id="ai" className="card scroll-mt-24 p-5 lg:col-span-2">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="font-serif text-sm font-semibold text-ink">AI spend this month</h2>
+          <h2 className="font-serif text-sm font-semibold text-ink">AI</h2>
           <p className="mt-1 text-[11.5px] leading-relaxed text-ink-faint">
             {spend.hasKey
               ? `Using ${spend.provider}.`
@@ -109,7 +110,7 @@ export function AiSpendSection() {
                   autoComplete="off"
                   spellCheck={false}
                   placeholder={entry.placeholder}
-                  className={fieldClass}
+                  className={inputClass}
                 />
                 <button
                   type="submit"
@@ -137,90 +138,78 @@ export function AiSpendSection() {
         </p>
       </div>
 
-      <form action={setAiSettingsAction} className="mt-4 space-y-2 border-t border-line pt-3">
-        <div className="grid gap-2 sm:grid-cols-2">
+      <AutoSaveForm action={setAiSettingsAction} className="mt-4 space-y-4 border-t border-line pt-3">
+        <Choice name="llm_enabled" checked={spend.enabled}>
+          Allow AI calls
+        </Choice>
+        <ChoiceGroup legend="Provider">
+          {KEY_PROVIDERS.map((entry) => (
+            <Choice key={entry.id} type="radio" name="provider" value={entry.id} checked={spend.provider === entry.id}>
+              {entry.label}
+            </Choice>
+          ))}
+        </ChoiceGroup>
+
+        <div className="grid gap-3 md:grid-cols-3">
           <label className="block">
-            <span className="mb-1 block text-[10.5px] uppercase tracking-wide text-ink-faint">
-              Provider
-            </span>
-            <select name="provider" defaultValue={spend.provider} className={fieldClass}>
-              <option value="opencode">opencode inference</option>
-              <option value="openrouter">OpenRouter</option>
-            </select>
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-[10.5px] uppercase tracking-wide text-ink-faint">
-              Monthly cap (USD)
-            </span>
+            <span className={cn(labelClass, "mb-1 block")}>Monthly cap (USD)</span>
             <input
               name="cap"
               type="number"
               min="0"
               step="0.5"
               defaultValue={spend.cap}
-              className={fieldClass}
+              data-server={String(spend.cap)}
+              className={inputClass}
+            />
+          </label>
+          <label className="block">
+            <span className={cn(labelClass, "mb-1 block")}>
+              Model id for {spend.provider === "openrouter" ? "OpenRouter" : "opencode"}
+            </span>
+            <input type="hidden" name="model_for" value={spend.provider} />
+            <input
+              name="model"
+              type="text"
+              list="model-suggestions"
+              defaultValue={spend.model}
+              data-server={spend.model}
+              data-commit="blur"
+              placeholder={spend.provider === "openrouter" ? "e.g. deepseek/deepseek-chat-v3.1" : "e.g. glm-5.3"}
+              className={inputClass}
+            />
+            <datalist id="model-suggestions">
+              <option value="glm-5.3" />
+              <option value="kimi-k3" />
+              <option value="gpt-5.4-mini" />
+              <option value="deepseek-chat" />
+              <option value="deepseek/deepseek-chat-v3.1" />
+              <option value="deepseek/deepseek-r1" />
+            </datalist>
+          </label>
+          <label className="block">
+            <span className={cn(labelClass, "mb-1 block")}>Base URL (optional)</span>
+            <input
+              name="base_url"
+              type="url"
+              defaultValue={spend.baseUrl}
+              data-server={spend.baseUrl}
+              data-commit="blur"
+              placeholder={
+                spend.provider === "openrouter" ? "https://openrouter.ai/api/v1" : "https://opencode.ai/inference"
+              }
+              className={inputClass}
             />
           </label>
         </div>
-
-        <label className="block">
-          <span className="mb-1 block text-[10.5px] uppercase tracking-wide text-ink-faint">
-            Model id for {spend.provider === "openrouter" ? "OpenRouter" : "opencode"}
-          </span>
-          <input
-            name="model"
-            list="model-suggestions"
-            defaultValue={spend.model}
-            placeholder={spend.provider === "openrouter" ? "e.g. deepseek/deepseek-chat-v3.1" : "e.g. glm-5.3"}
-            className={fieldClass}
-          />
-          <datalist id="model-suggestions">
-            <option value="glm-5.3" />
-            <option value="kimi-k3" />
-            <option value="gpt-5.4-mini" />
-            <option value="deepseek-chat" />
-            <option value="deepseek/deepseek-chat-v3.1" />
-            <option value="deepseek/deepseek-r1" />
-          </datalist>
-          <span className="mt-1 block text-[10.5px] leading-relaxed text-ink-faint">
-            Stored against the provider selected above ({spend.models.opencode || "—"} for opencode,{" "}
-            {spend.models.openrouter || "—"} for OpenRouter). Paste the exact id your provider lists.
-            GPT models use the Responses endpoint; everything else uses chat completions.
-          </span>
-        </label>
-
-        <label className="block">
-          <span className="mb-1 block text-[10.5px] uppercase tracking-wide text-ink-faint">
-            Base URL (optional override)
-          </span>
-          <input
-            name="base_url"
-            defaultValue={spend.baseUrl}
-            placeholder={
-              spend.provider === "openrouter"
-                ? "https://openrouter.ai/api/v1"
-                : "https://opencode.ai/inference"
-            }
-            className={fieldClass}
-          />
-        </label>
-
-        <label className="flex items-center gap-2 text-[12.5px] text-ink">
-          <input
-            type="checkbox"
-            name="llm_enabled"
-            defaultChecked={spend.enabled}
-            className="size-3.5 accent-[var(--color-accent)]"
-          />
-          Allow AI calls
-        </label>
-        <button
-          type="submit"
-          className="rounded-md bg-accent px-3 py-1.5 text-[12.5px] font-medium text-ink transition-colors hover:bg-accent-strong"
-        >
-          Save
-        </button>
-      </form>
+        <p className="text-[11.5px] leading-relaxed text-ink-faint">
+          Each provider keeps its own model id ({spend.models.opencode || "—"} for opencode,{" "}
+          {spend.models.openrouter || "—"} for OpenRouter). Paste the exact id your provider lists. GPT models use
+          the Responses endpoint; everything else uses chat completions.
+          {draftModel ? ` Drafting model: ${draftModel}.` : ""} Scraping is deterministic, so deadlines cost
+          nothing; every AI call is logged with its exact cost.
+        </p>
+      </AutoSaveForm>
     </section>
   );
 }

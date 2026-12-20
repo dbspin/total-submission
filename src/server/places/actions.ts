@@ -108,16 +108,21 @@ export async function removePlaceLinkAction(formData: FormData): Promise<void> {
   done("Removed the link.");
 }
 
-export async function updatePlaceAction(formData: FormData): Promise<void> {
+/** A place's time zone and feed words, saved as you leave the field. */
+export async function updatePlaceAction(formData: FormData): Promise<{ error?: string }> {
   const place = findPlace(field(formData, "place"));
-  if (!place) done("That place no longer exists.");
+  if (!place) return { error: "That place no longer exists." };
   const zoneText = field(formData, "timeZone").trim();
-  const zone = validTimeZone(zoneText);
-  if (zoneText && !zone) done(`“${zoneText}” isn't a time zone the app knows. Try something like Europe/Lisbon.`);
+  const zone = zoneText ? validTimeZone(zoneText) : null;
   const words = field(formData, "searchWords").trim().slice(0, 200);
-  const { timeZone: _timeZone, searchWords: _words, ...rest } = place;
-  upsertPlace({ ...rest, ...(zone ? { timeZone: zone } : {}), ...(words ? { searchWords: words } : {}) });
-  done(`Saved ${place.name}.`);
+  const { timeZone: previousZone, searchWords: _words, ...rest } = place;
+  // A zone the app doesn't know leaves the old one in place; the words still save.
+  const keep = zoneText ? (zone ?? previousZone) : undefined;
+  upsertPlace({ ...rest, ...(keep ? { timeZone: keep } : {}), ...(words ? { searchWords: words } : {}) });
+  revalidatePath("/", "layout");
+  return zoneText && !zone
+    ? { error: `“${zoneText}” isn't a time zone the app knows. Try something like Europe/Lisbon.` }
+    : {};
 }
 
 export async function removePlaceAction(formData: FormData): Promise<void> {

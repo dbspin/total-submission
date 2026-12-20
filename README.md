@@ -67,6 +67,8 @@ Georgia, the US and more) and the app filters to match.
 - **Calm or loud:** a high-contrast look and a quieter one, switched in the header.
 - **Dark mode:** both looks come in dark. It follows the computer's light/dark setting by default (live); Settings → Appearance forces light or dark.
 - **Celebration:** marking an application submitted gives a tick burst and two soft synthesised bell notes (quiet, works offline). Only on your own action; Settings → Celebration switches sound and animation off; Reduce Motion gives a calm tick.
+- **Settings save as you click,** with no Save button to forget.
+- **Quiet by default:** Mac notifications are off until you turn them on, and then arrive grouped.
 - **Settings carry over:** updates keep your settings and data; older settings files keep working.
 
 ![Research: deadline radar and tracked sources](docs/screenshots/research.png)
