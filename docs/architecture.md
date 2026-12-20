@@ -163,9 +163,10 @@ scores from the board alone → upsert / merge duplicates by fingerprint → uns
 For each page of a listing: robots.txt check (`scrapers/robots.ts`) → polite fetch → adapter parse.
 Every HTML adapter tries schema.org JSON-LD first and falls back to reading cards by link shape.
 Dates resolve in the event's city (Europe/Dublin or Europe/Berlin). Finished events are dropped →
-kind and free flag → upsert by URL, or merged into a twin by fingerprint (title + city + day) →
+kind and free flag → rows with the same URL folded (earliest start, latest end: a film on several day pages) → upsert by URL, or merged into a twin by fingerprint (title + city + day) →
 unseen rows archived, except when the run found nothing at all (a changed layout must not wipe the
-list; the source's `last_error` says so instead).
+list; the source's `last_error` says so instead). `events.dismissed` (the × on a row) is never written by a
+run, so a dismissed event stays dismissed; it is local, since events never sync.
 
 **C · Deadline sweep** (`jobs/deadline-sweep.ts`, hourly)
 Opportunities closing inside the reminder windows (`deadline.reminder_days`) and applications with

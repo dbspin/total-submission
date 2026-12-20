@@ -1,17 +1,18 @@
 import Link from "next/link";
 import { fmtDate, type FormatPrefs } from "@/lib/locale";
 import { getFormatPrefs } from "@/server/format";
-import { ChevronRight, RefreshCw, Star } from "lucide-react";
+import { ChevronRight, RefreshCw, Star, Undo2, X } from "lucide-react";
 
 import { EventPreviewRow } from "@/components/event-preview-row";
 import { cn } from "@/lib/utils";
-import { refreshEventsAction, toggleEventStarAction } from "@/server/actions";
+import { refreshEventsAction, setEventDismissedAction, toggleEventStarAction } from "@/server/actions";
 import { EVENT_LINKS_OUT } from "@/server/db/seed-data";
 import { AddPlaceShortcut } from "@/components/add-place-shortcut";
 import { placesWithEventFeeds, placesWithEvents } from "@/server/places/store";
 import { EVENT_KINDS, type EventCity, type EventKind } from "@/server/db/schema";
 import { loadEventPrefs } from "@/server/events/score";
 import {
+  dismissedEventCount,
   eventCityCounts,
   eventListingHealth,
   listEvents,
@@ -156,6 +157,7 @@ export default async function EventsPage({
     free?: string;
     cheap?: string;
     starred?: string;
+    dismissed?: string;
     all?: string;
     q?: string;
     places?: string;
@@ -170,7 +172,8 @@ export default async function EventsPage({
   const freeOnly = params.free === "1";
   const cheapOnly = params.cheap === "1";
   const starredOnly = params.starred === "1";
-  const showAll = params.all === "1";
+  const dismissedView = params.dismissed === "1";
+  const showAll = params.all === "1" || dismissedView;
   const q = params.q?.trim() ?? "";
 
   const prefs = loadEventPrefs();
@@ -186,6 +189,7 @@ export default async function EventsPage({
       freeOnly,
       cheapUnder: cheapOnly ? prefs.maxPrice : undefined,
       starredOnly,
+      dismissedOnly: dismissedView,
       hiddenKinds,
       minScore,
     },
@@ -200,6 +204,7 @@ export default async function EventsPage({
       )
     : found;
   const counts = eventCityCounts(now, { hiddenKinds, minScore });
+  const dismissedCount = dismissedEventCount(now);
   const listings = eventListingHealth();
   const timeZone = city === "all" ? CITY_ZONES.dublin : (CITY_ZONES[city] ?? CITY_ZONES.dublin);
   const fmt = getFormatPrefs();
@@ -213,6 +218,7 @@ export default async function EventsPage({
     free?: boolean;
     cheap?: boolean;
     starred?: boolean;
+    dismissed?: boolean;
     all?: boolean;
   }) => {
     const search = new URLSearchParams();
@@ -226,12 +232,13 @@ export default async function EventsPage({
     if (next.cheap ?? cheapOnly) search.set("cheap", "1");
     if (next.all ?? showAll) search.set("all", "1");
     if (next.starred ?? starredOnly) search.set("starred", "1");
+    if (next.dismissed ?? dismissedView) search.set("dismissed", "1");
     if (q) search.set("q", q);
     const suffix = search.toString();
     return suffix ? `/events?${suffix}` : "/events";
   };
 
-  const extraActive = [kind !== "all", freeOnly, cheapOnly, starredOnly].filter(Boolean).length;
+  const extraActive = [kind !== "all", freeOnly, cheapOnly, starredOnly, dismissedView].filter(Boolean).length;
 
   return (
     <div className="space-y-6">
@@ -312,6 +319,16 @@ export default async function EventsPage({
             <Chip href={href({ starred: !starredOnly })} active={starredOnly} subtle>
               Starred
             </Chip>
+            {dismissedCount > 0 || dismissedView ? (
+              <Chip
+                href={href({ dismissed: !dismissedView })}
+                active={dismissedView}
+                subtle
+                data-tip="Events you dismissed on this computer. Each has a Restore button."
+              >
+                Dismissed{dismissedCount > 0 ? ` · ${dismissedCount}` : ""}
+              </Chip>
+            ) : null}
           </div>
           </div>
         </details>
@@ -375,6 +392,7 @@ export default async function EventsPage({
                       event={event}
                       showCity={city === "all"}
                       onNow={group.key === "on-now"}
+                      dismissedView={dismissedView}
                       fmt={fmt}
                     />
                   ))}
@@ -445,11 +463,13 @@ function EventRowItem({
   event,
   showCity,
   onNow,
+  dismissedView,
   fmt,
 }: {
   event: EventListRow;
   showCity: boolean;
   onNow: boolean;
+  dismissedView: boolean;
   fmt: FormatPrefs;
 }) {
   const zone = CITY_ZONES[event.city];
@@ -522,6 +542,23 @@ function EventRowItem({
           ) : null}
         </span>
       </Link>
+
+      <form action={setEventDismissedAction}>
+        <input type="hidden" name="id" value={event.id} />
+        <input type="hidden" name="dismissed" value={dismissedView ? "0" : "1"} />
+        <button
+          data-tip={
+            dismissedView
+              ? "Restore: bring this event back into the list"
+              : "Dismiss: hide this event on this computer. You can restore it from Filters → Dismissed."
+          }
+          type="submit"
+          aria-label={dismissedView ? `Restore ${event.title}` : `Dismiss ${event.title}`}
+          className="grid size-7 place-items-center rounded-md text-ink-faint transition-colors hover:bg-surface-muted hover:text-ink"
+        >
+          {dismissedView ? <Undo2 className="size-3.5" /> : <X className="size-3.5" />}
+        </button>
+      </form>
 
       <form action={toggleEventStarAction}>
         <input type="hidden" name="id" value={event.id} />

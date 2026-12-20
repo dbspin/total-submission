@@ -41,6 +41,7 @@
     "jobs:dry": "tsx scripts/jobs-dry.ts",
     "events": "tsx scripts/job.ts events",
     "events:dry": "tsx scripts/events-dry.ts",
+    "smoke:events-dismiss": "tsx scripts/events-dismiss-smoke.ts",
     "events:check": "tsx scripts/events-check.ts",
     "training:check": "tsx scripts/training-check.ts",
     "import:projects": "tsx scripts/import-projects.ts",

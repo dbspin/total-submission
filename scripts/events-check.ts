@@ -13,6 +13,9 @@ import { dublinIeAdapter } from "../src/server/events/adapters/dublin-ie";
 import { artAtBerlinAdapter } from "../src/server/events/adapters/artatberlin";
 import { cardsAdapter } from "../src/server/events/adapters/cards";
 import { indexBerlinAdapter } from "../src/server/events/adapters/index-berlin";
+import { ifiAdapter } from "../src/server/events/adapters/ifi";
+import { lighthouseAdapter } from "../src/server/events/adapters/lighthouse";
+import { yorckAdapter } from "../src/server/events/adapters/yorck";
 import { ticketsolveAdapter } from "../src/server/events/adapters/ticketsolve";
 import { parsePrice, scoreEvent, type EventPrefs } from "../src/server/events/score";
 import { classifyEvent, fingerprintEvent, looksFree } from "../src/server/events/classify";
@@ -398,6 +401,88 @@ check("scores favour fine art, underground and cheap", () => {
   assert.ok(santa.score < 40, `santa ${santa.score}`);
   assert.equal(bingo.score, 0);
   assert.equal(noise.priceMin, 8);
+});
+
+/* Cinemas ------------------------------------------------------------ */
+
+check("IFI: a fortnight of day pages, one day parsed", () => {
+  const pages = ifiAdapter.pages!("https://ifi.ie/whats-on", {}, NOW);
+  assert.equal(pages.length, 14);
+  assert.equal(pages[0], "https://ifi.ie/whats-on?date=2026-12-13");
+  assert.equal(pages[13], "https://ifi.ie/whats-on?date=2026-12-26");
+  const html = `<div class="current-date"><h2>Sunday, 27 December 2026</h2></div>
+    <article class="screening-card"><div class="screening-card__info">
+      <h3 class="screening-card__title">Invented Double Bill</h3>
+      <p class="screening-card__synopsis">Synopsis the app must not keep.</p>
+      <div class="screening-card__screenings">
+        <a class="screening-card__screening"><span class="screening-card__time">20:15</span></a>
+        <a class="screening-card__screening"><span class="screening-card__time">13:00</span></a></div>
+      <div class="screening-card__ctas"><a href="/films/invented-double-bill?date=2026-12-27" class="button">Learn more</a></div>
+    </div></article>
+    <article class="screening-card"><div class="screening-card__info"><h3 class="screening-card__title">No times</h3></div></article>`;
+  const rows = ifiAdapter.parse(html, ctx("https://ifi.ie/whats-on?date=2026-12-27"));
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].title, "Invented Double Bill");
+  assert.equal(rows[0].url, "https://ifi.ie/films/invented-double-bill");
+  assert.equal(iso(rows[0].startsAt), "2026-12-27T13:00:00.000Z");
+  assert.equal(iso(rows[0].endsAt), "2026-12-27T20:15:00.000Z");
+  assert.equal(rows[0].summary, undefined);
+  assert.equal(classifyEvent({ title: rows[0].title, categoryText: rows[0].categoryText }), "film");
+});
+
+check("Light House: card days and times, year guessed forward", () => {
+  const html = `<section class="now-showing"><div class="main"><ul>
+    <li class="on"><div class="film"><a href="https://www.lighthousecinema.ie/film/invented-picture"><img alt=""></a>
+      <div><h3><a href="https://www.lighthousecinema.ie/film/invented-picture">Invented Picture</a></h3></div>
+      <div class="times">
+        <div class="nsp-day"><strong>Fri 08 Jan</strong><div class="picktime"><div class="time"><a href="https://tickets.example/1">18:30</a></div></div></div>
+        <div class="nsp-day"><strong>Wed 30 Dec</strong><div class="picktime"><div class="time"><a href="https://tickets.example/2">11:45</a></div></div></div>
+      </div></div></li>
+    <li class="on"><div class="film"><div><h3><a href="https://www.lighthousecinema.ie/film/dateless">Dateless</a></h3></div></div></li>
+  </ul></div></section>`;
+  const rows = lighthouseAdapter.parse(html, ctx("https://www.lighthousecinema.ie/films/coming-soon"));
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].url, "https://www.lighthousecinema.ie/film/invented-picture");
+  assert.equal(iso(rows[0].startsAt), "2026-12-30T11:45:00.000Z");
+  assert.equal(iso(rows[0].endsAt), "2027-01-08T18:30:00.000Z");
+  assert.deepEqual(lighthouseAdapter.pages!("https://www.lighthousecinema.ie/films/new-release-movies", {}, NOW), [
+    "https://www.lighthousecinema.ie/films/new-release-movies",
+    "https://www.lighthousecinema.ie/films/coming-soon",
+  ]);
+});
+
+check("Yorck: new releases from the page's embedded JSON", () => {
+  const data = {
+    props: {
+      pageProps: {
+        films: [
+          { fields: { title: "Old Favourite", slug: "old-favourite", releaseDate: "1969-07-18", sessions: [] } },
+          {
+            fields: {
+              title: "Invented Release",
+              slug: "invented-release",
+              releaseDate: "2026-12-10",
+              mainLabel: "Drama",
+              sessions: [{ fields: { startTime: "2026-12-16T20:00:00Z" } }, { fields: { startTime: "2026-12-14T18:00:00Z" } }],
+            },
+          },
+        ],
+        comingSoon: [
+          { fields: { title: "Next Month", slug: "next-month", releaseDate: "2027-01-21", sessions: [] } },
+          { fields: { title: "Invented Release", slug: "invented-release", releaseDate: "2026-12-10" } },
+        ],
+      },
+    },
+  };
+  const html = `<html><body><script id="__NEXT_DATA__" type="application/json">${JSON.stringify(data)}</script></body></html>`;
+  const rows = yorckAdapter.parse(html, ctx("https://www.yorck.de/en/films", "berlin"));
+  assert.deepEqual(rows.map((row) => row.title), ["Invented Release", "Next Month"]);
+  assert.equal(rows[0].url, "https://www.yorck.de/en/films/invented-release");
+  assert.equal(rows[0].allDay, true);
+  assert.equal(iso(rows[0].startsAt), "2026-12-09T23:00:00.000Z");
+  assert.equal(iso(rows[0].endsAt), "2026-12-16T20:00:00.000Z");
+  assert.equal(rows[1].endsAt, null);
+  assert.deepEqual(yorckAdapter.parse("<html></html>", ctx("https://www.yorck.de/en/films", "berlin")), []);
 });
 
 /* robots.txt --------------------------------------------------------- */

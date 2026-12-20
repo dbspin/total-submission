@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 
 import { getDb } from "../db";
 import { events } from "../db/schema";
+import { setEventDismissed } from "../events/dismiss";
 import { archivePastEvents, refreshAllEventSources, rescoreAllEvents } from "../events/run";
 import { EVENT_KINDS as ALL_EVENT_KINDS } from "../db/schema";
 import { setSetting } from "../settings";
@@ -57,6 +58,17 @@ export async function toggleEventStarAction(formData: FormData): Promise<void> {
     .set({ starred: !row.starred, updatedAt: new Date() })
     .where(eq(events.id, id))
     .run();
+
+  revalidatePath("/focus");
+  revalidatePath("/events");
+  revalidatePath(`/events/${id}`);
+}
+
+/** "Not for me" on an event row, or Restore from the Dismissed view. See events/dismiss.ts. */
+export async function setEventDismissedAction(formData: FormData): Promise<void> {
+  const id = String(formData.get("id") ?? "");
+  if (!id) return;
+  setEventDismissed(id, String(formData.get("dismissed") ?? "") === "1");
 
   revalidatePath("/focus");
   revalidatePath("/events");
