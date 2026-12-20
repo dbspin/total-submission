@@ -1,0 +1,112 @@
+import { ExternalLink } from "lucide-react";
+
+import { cn } from "@/lib/utils";
+import { joinSharedProjectAction } from "@/server/actions";
+import { findSpaceFolders, listSpaces } from "@/server/shared/space";
+import { buttonClass, inputClass, labelClass, primaryButtonClass } from "@/components/settings-ui";
+
+/**
+ * Settings → join a project someone shared with you. The other person shares
+ * a folder; you paste its location (or its web link, which only guides you to
+ * the folder) and the project appears in Projects.
+ */
+export function SharedJoinSection({ params }: { params: { shared?: string; shared_link?: string } }) {
+  const spaces = listSpaces();
+  // Folders already on this Mac that hold a shared project. Only worth scanning after a web link.
+  const nearby = params.shared_link ? findSpaceFolders() : [];
+
+  return (
+    <section id="shared" className="card p-5 lg:col-span-2">
+      <h2 className="font-serif text-sm font-semibold text-ink">Join a shared project</h2>
+      <p className="mt-1 max-w-xl text-[11.5px] leading-relaxed text-ink-faint">
+        Work on one project with someone else, each in your own copy of the app. They share the project
+        from its page; you paste the shared folder&rsquo;s location here (or its web link) and the project
+        appears in Projects. Only that project travels, and the folder is kept in step by iCloud Drive,
+        Dropbox or similar. No server, and your database never leaves this Mac.
+      </p>
+
+      {params.shared ? (
+        <p className="mt-3 rounded-lg border border-line bg-surface px-3 py-2 text-[12.5px] text-ink-soft">
+          {params.shared}
+        </p>
+      ) : null}
+
+      {params.shared_link ? (
+        <div className="mt-3 space-y-2 rounded-lg border border-line bg-surface px-3 py-2.5 text-[12.5px] text-ink-soft">
+          <p>
+            1. Open the link and accept the folder. 2. Wait for it to appear in Finder. 3. Pick it below, or
+            paste its location above.
+          </p>
+          <a
+            href={params.shared_link}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 text-ink underline underline-offset-2"
+          >
+            <ExternalLink className="size-3.5" /> Open the link
+          </a>
+        </div>
+      ) : null}
+
+      <form action={joinSharedProjectAction} className="mt-4 flex flex-wrap items-end gap-3">
+        <div className="min-w-64 flex-[2]">
+          <label htmlFor="shared_folder" className={labelClass}>
+            Shared folder location, or its link
+          </label>
+          <input
+            id="shared_folder"
+            name="folder"
+            type="text"
+            spellCheck={false}
+            autoCorrect="off"
+            autoCapitalize="off"
+            placeholder="/Users/you/Library/Mobile Documents/…  or  https://www.icloud.com/…"
+            className={cn(inputClass, "mt-1.5 font-mono text-[11.5px]")}
+          />
+        </div>
+        <button
+          type="submit"
+          data-tip="Join the project in this folder. You can also drag the folder from Finder onto the box"
+          className={primaryButtonClass}
+        >
+          Join
+        </button>
+      </form>
+
+      {nearby.length > 0 ? (
+        <ul className="mt-3 space-y-1.5">
+          {nearby.map((found) => (
+            <li key={found.folder} className="flex items-center justify-between gap-3 text-[12px]">
+              <span className="min-w-0">
+                <span className="text-ink">{found.name}</span>
+                <span className="ml-2 break-all font-mono text-[11px] text-ink-faint">{found.folder}</span>
+              </span>
+              <form action={joinSharedProjectAction}>
+                <input type="hidden" name="folder" value={found.folder} />
+                <button type="submit" className={buttonClass}>
+                  Join this one
+                </button>
+              </form>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {spaces.length > 0 ? (
+        <div className="mt-4 border-t border-line pt-3">
+          <p className={labelClass}>Shared from this Mac</p>
+          <ul className="mt-2 space-y-1 text-[12px]">
+            {spaces.map((space) => (
+              <li key={space.id} className="flex flex-wrap items-baseline justify-between gap-3">
+                <a href={`/projects/${space.projectId}#shared`} className="text-ink underline underline-offset-2">
+                  {space.name}
+                </a>
+                <span className="break-all font-mono text-[11px] text-ink-faint">{space.folder}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </section>
+  );
+}

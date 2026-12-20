@@ -860,6 +860,62 @@ export const syncAliases = sqliteTable(
   (t) => [uniqueIndex("sync_aliases_remote_idx").on(t.tableName, t.remoteId)],
 );
 
+/**
+ * A project shared with another person through its own folder. One row per
+ * project on this computer; `id` is the same on every member's computer (it is
+ * written into the folder's space.json). The live database is never in the folder.
+ */
+export const sharedSpaces = sqliteTable(
+  "shared_spaces",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id").notNull(),
+    name: text("name").notNull(),
+    folder: text("folder").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().default(now),
+    lastSyncAt: integer("last_sync_at", { mode: "timestamp_ms" }),
+    lastMessage: text("last_message"),
+  },
+  (t) => [uniqueIndex("shared_spaces_project_idx").on(t.projectId)],
+);
+
+/**
+ * The edit time of each shared row at the last sync. A change since then, on
+ * both sides, is a clash. Rows stay here after deletion so the deletion can
+ * still be passed on.
+ */
+export const sharedBase = sqliteTable(
+  "shared_base",
+  {
+    spaceId: text("space_id").notNull(),
+    tableName: text("table_name").notNull(),
+    rowId: text("row_id").notNull(),
+    updatedAt: integer("updated_at").notNull().default(0),
+  },
+  (t) => [uniqueIndex("shared_base_row_idx").on(t.spaceId, t.tableName, t.rowId)],
+);
+
+/** Same row edited on two computers between syncs: held here until someone chooses. */
+export const sharedConflicts = sqliteTable(
+  "shared_conflicts",
+  {
+    id: text("id").primaryKey(),
+    spaceId: text("space_id").notNull(),
+    tableName: text("table_name").notNull(),
+    rowId: text("row_id").notNull(),
+    label: text("label").notNull(),
+    localJson: text("local_json").notNull(),
+    remoteJson: text("remote_json").notNull(),
+    remoteMember: text("remote_member").notNull(),
+    remoteUpdatedAt: integer("remote_updated_at").notNull().default(0),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().default(now),
+    /** Set when someone chose; also the edit time written to the row, so the others follow it. */
+    resolvedAt: integer("resolved_at"),
+    choice: text("choice"),
+  },
+  (t) => [uniqueIndex("shared_conflicts_row_idx").on(t.spaceId, t.tableName, t.rowId)],
+);
+
 /* ------------------------------------------------------------------ */
 /* Inferred types                                                      */
 /* ------------------------------------------------------------------ */

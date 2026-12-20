@@ -1,0 +1,59 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+
+import {
+  joinSpace,
+  resolveConflict,
+  startSharing,
+  stopSharing,
+  syncSpace,
+  spaceForProject,
+} from "../shared/space";
+
+function done(projectId: string | undefined, message: string): never {
+  revalidatePath("/projects");
+  revalidatePath("/settings");
+  if (projectId) {
+    revalidatePath(`/projects/${projectId}`);
+    redirect(`/projects/${projectId}?shared=${encodeURIComponent(message.slice(0, 300))}#shared`);
+  }
+  redirect(`/settings?shared=${encodeURIComponent(message.slice(0, 300))}#shared`);
+}
+
+/** Project page → Share this project: pick the folder it will live in. */
+export async function startSharingAction(formData: FormData): Promise<void> {
+  const projectId = String(formData.get("project_id") ?? "");
+  const result = startSharing(projectId, String(formData.get("folder") ?? ""));
+  done(projectId, result.message);
+}
+
+/** Settings → Join a shared project. `folder` is a pasted location, a picked folder, or a web link. */
+export async function joinSharedProjectAction(formData: FormData): Promise<void> {
+  const result = joinSpace(String(formData.get("folder") ?? ""));
+  if (result.ok && result.projectId) done(result.projectId, result.message);
+  const extra = result.link ? `&shared_link=${encodeURIComponent(result.link)}` : "";
+  revalidatePath("/settings");
+  redirect(`/settings?shared=${encodeURIComponent(result.message.slice(0, 400))}${extra}#shared`);
+}
+
+export async function syncSharedNowAction(formData: FormData): Promise<void> {
+  const projectId = String(formData.get("project_id") ?? "");
+  const space = spaceForProject(projectId);
+  const result = space ? syncSpace(space.id) : { message: "This project isn't shared." };
+  done(projectId, result.message);
+}
+
+export async function stopSharingAction(formData: FormData): Promise<void> {
+  const projectId = String(formData.get("project_id") ?? "");
+  stopSharing(projectId);
+  done(projectId, "Stopped sharing from this Mac. The project and the folder are untouched.");
+}
+
+export async function resolveSharedConflictAction(formData: FormData): Promise<void> {
+  const projectId = String(formData.get("project_id") ?? "");
+  const choice = formData.get("choice") === "theirs" ? "theirs" : "mine";
+  const result = resolveConflict(String(formData.get("conflict_id") ?? ""), choice);
+  done(projectId, result.message);
+}
