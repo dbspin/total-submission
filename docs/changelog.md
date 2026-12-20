@@ -8,6 +8,19 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-20 · Delete applications; clear the Activity list
+
+**Added.** A bin on each application card in Apply, on the application's own page and on its row in
+Activity. It asks first and says what goes with it (checklist, snapshots, attached files); the funding call
+or job stays, and a shared application stops being shared on this Mac. In Activity, a × on each change line
+and a Clear button empty the history list only, never the items. Nothing is renamed or migrated: the delete
+leaves the usual sync tombstone, so a synced Mac removes it too.
+
+**Verified.** `scripts/applications-smoke.ts` deletes an application and checks nothing is left behind.
+Typecheck.
+
+---
+
 ## 2026-12-20 · To do tab; Events moves to a header icon
 
 **Added.** A To do tab (sixth key, ⌘6) with three parts: tasks with an optional reminder time (tick off,

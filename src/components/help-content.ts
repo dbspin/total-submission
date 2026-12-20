@@ -196,6 +196,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       "Every application you've started, from Jobs, Research or Focus, laid out as columns from first steps to result.",
     items: [
       { term: "Columns", text: "Each card sits in the column for its status. Choose a new status under a card and press Move." },
+      { term: "Delete", text: "The bin beside Move, on the application's page, and on its row in Activity removes the application with its checklist, snapshots and attached files, after asking. The funding call or job it came from stays. It can't be undone. If it was shared, sharing stops on this Mac and the others keep their copy." },
       { term: "Celebration", text: "Moving something to Submitted (here or inside the application) gives a small tick burst and two soft bell notes. It only happens when you do it yourself, never when the app loads or syncs. Settings → Celebration switches the sound or the animation off; with Reduce Motion on in macOS you get a calm tick." },
       {
         term: "Checklist",
@@ -233,6 +234,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       { term: "The list", text: "Preparing (soonest next step first), Submitted (waiting to hear) and Decided. Applications and the submissions logged on your projects are in the same list. Filter to one stage, or to Shared. Click a row to open it." },
       { term: "Shared", text: "A tag shows what is shared and with whom. Share a project or application from its own page. Settings → Join a shared project is where someone else joins." },
       { term: "Changes", text: "Who changed what, and when, on anything shared: edited, added, deleted, ticked off. It starts from the moment you started sharing or joined, and is kept on this Mac." },
+      { term: "Remove and Clear", text: "The × on a change removes that line from the list, and Clear empties the list. This only removes the history on this Mac: nothing is deleted from the items themselves or from what you share. To delete an application, use the bin on its row." },
       { term: "New", text: "Changes by other people since you last looked are highlighted. Mark seen clears them." },
       { term: "Restore", text: "On an edit, or on a settled clash, puts the earlier values back as a new edit of yours. It reaches the others on the next sync. It can't bring back something that was deleted." },
       { term: "Your name", text: "The box under Shared with others is the name people see beside your changes. It is the same name Sync gives this Mac." },

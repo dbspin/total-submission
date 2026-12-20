@@ -5,11 +5,13 @@ import { ArrowLeft, Camera, Trash2 } from "lucide-react";
 import { CheckHelp, DraftHelp } from "@/components/ai-apply";
 import { AnswerField } from "@/components/answer-field";
 import { FilePanel } from "@/components/file-panel";
+import { DeleteApplicationButton } from "@/components/delete-application-button";
 import { SharedProjectPanel } from "@/components/shared-project-panel";
 import { OriginalPreview } from "@/components/original-preview";
 import { cn } from "@/lib/utils";
 import { formatDate } from "@/server/format";
 import {
+  deleteApplicationAction,
   deleteRequirementAction,
   insertAnswerAction,
   setApplicationStatusAction,
@@ -17,6 +19,7 @@ import {
   updateRequirementAction,
 } from "@/server/actions";
 import { listAnswers } from "@/server/applications/answers";
+import { applicationDeletionImpact } from "@/server/applications/service";
 import { aiReady } from "@/server/llm/client";
 import { getApplication } from "@/server/queries";
 import { BANK_OWNER_ID, listFiles } from "@/server/projects/service";
@@ -108,6 +111,15 @@ export default async function ApplicationPage({
                 Scheme: {opportunity.title}
               </Link>
             ) : null}
+          </div>
+          <div className="pt-1">
+            <DeleteApplicationButton
+              id={application.id}
+              title={application.title}
+              impact={applicationDeletionImpact(application.id)}
+              action={deleteApplicationAction}
+              variant="full"
+            />
           </div>
           {application.sourceUrl ? (
             <OriginalPreview
