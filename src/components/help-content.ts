@@ -15,7 +15,7 @@ export type HelpTopic = {
   section: string;
   title: string;
   intro: string;
-  items: { term: string; text: string; /** Optional link shown after the text; opens in the browser. */ link?: { label: string; href: string } }[];
+  items: { term: string; text: string; /** Shown only once an AI key has been added. */ ai?: true; /** Replaces the text while there is no key. */ withoutAi?: string; /** Optional link shown after the text; opens in the browser. */ link?: { label: string; href: string } }[];
 };
 
 export const HELP_TOPICS: HelpTopic[] = [
@@ -48,6 +48,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       {
         term: "Your data stays here",
         text: "Everything is stored on this Mac. Nothing leaves it except an AI request you ask for, and the sync folder if you turn sync on.",
+        withoutAi: "Everything is stored on this Mac. Your work only leaves it through the sync folder, if you turn sync on.",
       },
       {
         term: "Status and disclaimer",
@@ -119,6 +120,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       },
       {
         term: "Manually add a funding source",
+        ai: true,
         text: "Paste the link of a page the app doesn't know, such as a council scheme or a new prize. It reads the page once with a small AI call.",
       },
       {
@@ -192,6 +194,16 @@ export const HELP_TOPICS: HelpTopic[] = [
       {
         term: "Checklist",
         text: "Open a card to see what the application needs. Tick items off, add your own, or remove ones that don't apply.",
+      },
+      {
+        term: "Draft with AI",
+        ai: true,
+        text: "On an answer box: drafts or adapts the answer from what is in the box and the stored answers you tick. It names the service your text goes to before you press Send. The draft only goes in the box if you ask, and is kept when you press Save.",
+      },
+      {
+        term: "Check with AI",
+        ai: true,
+        text: "Inside an application: lists word limits exceeded, empty answers and likely gaps against the call, before you submit. It sends your saved answers and file names, not the files. It can be wrong, so check the call yourself.",
       },
       {
         term: "Answer bank",
@@ -327,6 +339,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       {
         term: "Automation",
         text: "AI, the background checks and updates.",
+        withoutAi: "The background checks and updates.",
       },
       {
         term: "Notifications",
@@ -338,7 +351,8 @@ export const HELP_TOPICS: HelpTopic[] = [
       },
       {
         term: "AI",
-        text: "Only used when you ask, for example to read a new funding page. Add a key here and set a monthly cap; the app stops at the cap and logs the cost of every call.",
+        ai: true,
+        text: "Optional, and hidden until you add a key of your own: opencode, OpenRouter, Anthropic or any OpenAI-compatible service (set its base URL and model). Keys stay in the macOS keychain. Allow AI calls switches every AI feature off, and the app stops at the monthly cap. Each provider keeps its own model.",
       },
       {
         term: "Sample data",

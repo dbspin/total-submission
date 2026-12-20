@@ -230,11 +230,12 @@ In the installed app the data folder moves to
 | Variable | Purpose |
 | --- | --- |
 | `OPENCODE_API_KEY` | Paid model access via `https://opencode.ai/inference`. In the installed app this lives in the macOS Keychain instead: `security add-generic-password -a totalsubmission -s ie.totalsubmission.opencode -w <key>` |
+| `OPENROUTER_API_KEY`, `TOTAL_SUBMISSION_ANTHROPIC_API_KEY`, `TOTAL_SUBMISSION_CUSTOM_API_KEY` | Keys for the other providers. Normally added in Settings instead |
 | `TOTAL_SUBMISSION_DATA_DIR` | Override the data folder |
 | `TOTAL_SUBMISSION_DB` | Override the database file |
 | `TOTAL_SUBMISSION_PORT` | Change the port (default 4317) before installing |
 
-AI is optional. With no key, everything except AI-assisted extraction and drafting still works:
+AI is optional and hidden until a key is added. Everything except AI extraction, drafting and checking works without one:
 scraping is deterministic and costs nothing, and search runs on SQLite FTS5.
 
 ## Jobs
@@ -359,7 +360,10 @@ cost from the provider's `usage` into `llm_runs`. A monthly cap (default $2) sto
 missing key disables the feature with an explanatory message, and a refused call writes no ledger row.
 GPT-family models go to `/responses`, open models to `/chat/completions`, chosen by the model name.
 
-**URL capture** is the one AI feature: paste a funder page with no adapter and it comes back as a
+**AI features** (only with a key): URL capture, Draft with AI on an answer box, and Check with AI on an
+application. Providers are opencode, OpenRouter, Anthropic or any OpenAI-compatible base URL.
+
+**URL capture:** paste a funder page with no adapter and it comes back as a
 structured opportunity. Results are cached by page content hash, so no page is parsed twice.
 
 **Outcomes** on the Apply tab count applications, success rate across decided ones, and requested vs

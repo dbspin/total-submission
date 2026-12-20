@@ -59,7 +59,7 @@ export function SearchField() {
         aria-hidden
         className="pointer-events-none absolute left-2.5 size-4 text-ink-faint"
       />
-      <input
+      <input spellCheck={false} autoCorrect="off" autoCapitalize="off"
         ref={inputRef}
         type="search"
         name="q"

@@ -187,7 +187,7 @@ export default async function ProjectPage({
               </p>
               <form action={fetchProjectFilmDetailsAction} className="mt-3 flex flex-wrap items-center gap-2">
                 <input type="hidden" name="id" value={project.id} />
-                <input
+                <input spellCheck={false} autoCorrect="off" autoCapitalize="off"
                   name="profile"
                   defaultValue={getSetting("filmfreeway.profile", "")}
                   placeholder="filmfreeway.com/YourName"
@@ -218,7 +218,7 @@ export default async function ProjectPage({
                 {[...project.castCrew, { role: "", name: "" }, { role: "", name: "" }].map((credit, i) => (
                   <div key={`${i}-${credit.role}-${credit.name}`} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-2">
                     <input name="role" defaultValue={credit.role} placeholder="Role (Director, Lead…)" aria-label="Role" className={fieldClass} />
-                    <input name="name" defaultValue={credit.name} placeholder="Name" aria-label="Name" className={fieldClass} />
+                    <input spellCheck={false} autoCorrect="off" name="name" defaultValue={credit.name} placeholder="Name" aria-label="Name" className={fieldClass} />
                   </div>
                 ))}
                 <button
@@ -397,7 +397,7 @@ export default async function ProjectPage({
                   </label>
                 </div>
                 <input name="response" placeholder="Response, if any" className={fieldClass} />
-                <input name="url" placeholder="Link (optional)" className={fieldClass} />
+                <input spellCheck={false} autoCorrect="off" autoCapitalize="off" name="url" placeholder="Link (optional)" className={fieldClass} />
                 <button
                   data-tip="Record where this piece was sent"
                   type="submit"

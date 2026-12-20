@@ -1,5 +1,7 @@
 import { execFileSync } from "node:child_process";
 
+import type { LlmProvider } from "./llm/providers";
+
 /**
  * Secret storage.
  *
@@ -8,11 +10,14 @@ import { execFileSync } from "node:child_process";
  * in memory. Nothing sensitive is ever written to SQLite or to config.json.
  */
 
-export type SecretName = "opencode" | "openrouter" | "google_token_key";
+export type SecretName = LlmProvider | "google_token_key";
 
 const ENV_VARS: Record<SecretName, string> = {
   opencode: "OPENCODE_API_KEY",
   openrouter: "OPENROUTER_API_KEY",
+  // Prefixed: a key exported for other tools must not switch AI on here.
+  anthropic: "TOTAL_SUBMISSION_ANTHROPIC_API_KEY",
+  custom: "TOTAL_SUBMISSION_CUSTOM_API_KEY",
   google_token_key: "TOTAL_SUBMISSION_TOKEN_KEY",
 };
 
@@ -69,9 +74,6 @@ export function maskSecret(name: SecretName): string | null {
 export function clearSecretCache(): void {
   cache.clear();
 }
-
-/** The providers a user can hold a key for; the Keychain account is shared. */
-export const AI_SECRETS: Array<"opencode" | "openrouter"> = ["opencode", "openrouter"];
 
 const ACCOUNT = "totalsubmission";
 

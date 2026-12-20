@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
  * topic. Pressing "?" anywhere outside a text field opens it too, and Escape
  * closes it.
  */
-export function HelpButton() {
+export function HelpButton({ ai }: { ai: boolean }) {
   const pathname = usePathname();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [topicId, setTopicId] = useState(() => topicForPath(pathname));
@@ -127,12 +127,12 @@ export function HelpButton() {
             <p className="mt-2 text-[14px] leading-relaxed text-ink-soft">{topic.intro}</p>
 
             <dl className="mt-5 divide-y divide-line border-y border-line">
-              {topic.items.map((item) => (
+              {topic.items.filter((item) => ai || !item.ai).map((item) => (
                 <div key={item.term} className="grid gap-1 py-3 sm:grid-cols-[9.5rem_1fr] sm:gap-4">
                   <dt className="font-mono text-[11.5px] font-semibold uppercase tracking-[0.06em] text-ink">
                     {item.term}
                   </dt>
-                  <dd className="text-[13.5px] leading-relaxed text-ink-soft">{item.text}
+                  <dd className="text-[13.5px] leading-relaxed text-ink-soft">{(!ai && item.withoutAi) || item.text}
                     {item.link && (
                       <>
                         {" "}

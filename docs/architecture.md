@@ -69,7 +69,7 @@ funding/job pages and (b) AI calls the user explicitly triggers.
 | `data/raw/` | untouched page snapshots from scraping runs |
 | `data/backups/app-YYYY-MM-DD-HHMM.db` | `VACUUM INTO` snapshots, 14-day retention |
 | `~/Documents/Total Submission/` | the person's own material: `Imports/` JSON lists, `Writing/`, their tools. Created on boot, never in the repo (`TOTAL_SUBMISSION_DOCUMENTS_DIR` overrides) |
-| login keychain | `ie.totalsubmission.opencode`, `.openrouter`, `.google_token_key` |
+| login keychain | `ie.totalsubmission.opencode`, `.openrouter`, `.anthropic`, `.custom`, `.google_token_key` |
 
 `TOTAL_SUBMISSION_DATA_DIR` overrides the data root and `TOTAL_SUBMISSION_DB` the file. That is how a
 script can act on the **installed** database from the repo (`npm run db:reset` uses the same paths).
@@ -248,7 +248,8 @@ callJson({feature, system, user, schema})
    ─▶ JSON.parse against the supplied schema
 ```
 
-- Providers: `opencode` (default) and `openrouter`; base URL overridable via `llm.base_url`.
+- Providers (`llm/providers.ts`): `opencode` (default), `openrouter`, `anthropic` (official SDK) and `custom`
+  (any OpenAI-compatible base URL; https, or http to this computer). `aiReady()` gates every AI control.
 - Keys are read from the macOS keychain (`ie.totalsubmission.<provider>`) with an env fallback; they
   never touch SQLite.
 - Models are per provider (`llm.model_opencode`, `llm.model_openrouter`), so switching provider does
