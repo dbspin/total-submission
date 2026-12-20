@@ -271,7 +271,7 @@ export function listPlaceOpportunities(placeId: string | null, limit = 12): Oppo
   return shape(rows);
 }
 
-/** Rising deadlines for the radar — soonest first. */
+/** Rising deadlines for the radar — soonest first. Calls with a submitted application are left out. */
 export function upcomingDeadlines(limit = 8, now = new Date(), scope: Scope = profileScope()): OpportunityWithSource[] {
   const rows = getDb()
     .select(opportunitySelection)
@@ -283,6 +283,8 @@ export function upcomingDeadlines(limit = 8, now = new Date(), scope: Scope = pr
         gte(opportunities.closesAt, now),
         eq(opportunities.status, "open"),
         eq(opportunities.archived, false),
+        // Already sent in: nothing left to be reminded of.
+        sql`not exists (select 1 from applications a where a.opportunity_id = ${opportunities.id} and a.status in ('submitted','under_review','awarded','rejected'))`,
       ),
     )
     .orderBy(opportunities.closesAt)
