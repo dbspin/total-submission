@@ -8,6 +8,37 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-20 · Shared projects (phase 1): work on one project with someone else
+
+**Added.** A project, or a single application not under any project, can be shared through its own folder in iCloud Drive or Dropbox, so two people
+can work on it in separate copies of the app. The project page has Share this project (pick a new,
+empty folder) and, once shared, the folder, who last wrote, Sync now, Stop sharing and a list of clashes.
+Settings → Join a shared project takes a pasted folder location (quotes, `~`, backslashed spaces and
+`file://` all work) or a web link. The app can't read a web link, so it says what to do (open it, accept
+the folder, wait for it to appear) and lists shared folders already on the Mac to pick from. Every
+two minutes a "Sync shared projects" job swaps changes. What travels: the project, its submissions,
+applications with checklists and answers, notes and attached files (bytes in `files/<sha256>`).
+Other projects, the answer bank, settings and keys never do. The live database never goes in the folder.
+
+**Clashes ask.** Each row remembers its edit time at the last sync (`shared_base`). If both sides changed
+a row since, and it differs, neither copy is touched: it goes on a list (`shared_conflicts`) with both
+versions, and the person chooses Keep mine or Use theirs. The choice is written back with a fresh edit
+time and recorded in this Mac's file, so the other person's copy follows it without being asked again.
+Edits to different things merge without a question.
+
+**Changed.** `mergeSnapshot` takes options (hold a row back, turn off matching by title) and
+`exportFileBytes` can be limited to some files. Device sync is unchanged. New migration `0009` adds
+`shared_spaces` (with `kind`: project or application), `shared_base`, `shared_conflicts`. The application page has the same Share panel.
+
+**Not yet.** The Activity panel (who changed what, when) is the next change. Clock differences
+between Macs can matter when two people edit within seconds of each other.
+
+**Verified.** `npm run smoke:shared` (two throwaway data folders and one shared folder: join, the
+other project staying private, quiet merges, a held clash on both sides, a choice both ways, a deletion,
+a web link, stopping). Typecheck.
+
+---
+
 ## 2026-12-20 · Rural film schemes checked, and add a funding call by typing
 
 **Added.** 22 short-film funding schemes are in Research as hand-checked rows, each with its last known

@@ -11,6 +11,7 @@ import { backupDatabase } from "./backup";
 import { archivePastEvents, refreshAllEventSources } from "../events/run";
 import { sweepDeadlines, sweepApplications } from "./deadline-sweep";
 import { runSync } from "../sync/engine";
+import { syncAllSpaces } from "../shared/space";
 import { sendDailyNudge } from "../focus/service";
 import { flushDesktopNotifications, notify } from "../notify";
 
@@ -80,6 +81,16 @@ export const JOBS: JobDefinition[] = [
     everyMs: 5 * MINUTE,
     run: async () => {
       const result = runSync();
+      if (!result.ok) throw new Error(result.message);
+      return result.message;
+    },
+  },
+  {
+    name: "shared-sync",
+    label: "Sync shared projects",
+    everyMs: 2 * MINUTE,
+    run: async () => {
+      const result = syncAllSpaces();
       if (!result.ok) throw new Error(result.message);
       return result.message;
     },

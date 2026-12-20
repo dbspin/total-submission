@@ -218,6 +218,18 @@ changed).
   up on the next pass.
 - Covered by `npm run smoke:sync` (two throwaway data folders, one shared folder).
 
+## 6b. Shared projects
+
+`src/server/shared/space.ts`. One folder per shared project: `space.json`, `member-<id>.json` (one per
+computer, written only by it) and `files/<sha256>`. It reuses `mergeSnapshot` with a scoped snapshot
+(the project and its submissions, applications, checklists, notes, files) and two options: `holdBack`
+and `matchByNaturalKey: false`. Clash rule: `shared_base` stores each row's `updated_at` as of the last
+time the other side's copy matched; changed on both sides and different means a row in
+`shared_conflicts`, untouched until chosen. A choice writes the row with a fresh `updated_at` and the
+member file lists it under `resolutions`, so the other side applies it instead of asking. Tombstones
+travel only for rows in `shared_base`. Not covered: answer bank (global), activity log (next).
+Covered by `npm run smoke:shared`.
+
 ## 7. Scheduling
 
 Defined in `scheduler.ts` as `JOBS`. Intervals are read at decision time, not at boot, so a settings

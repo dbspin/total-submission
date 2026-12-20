@@ -15,6 +15,7 @@ import { DISCLAIMER_POINTS, DISCLAIMER_TITLE } from "@/lib/disclaimer";
 import { PlacesSection } from "@/components/places-section";
 import { SampleDataSection } from "@/components/sample-data-section";
 import { ShareSection } from "@/components/share-section";
+import { SharedJoinSection } from "@/components/shared-join-section";
 import { SettingsFilter } from "@/components/settings-filter";
 import { SyncSection } from "@/components/sync-section";
 import { UpdatesSection } from "@/components/updates-section";
@@ -33,6 +34,8 @@ export default async function SettingsPage({
     sync_error?: string;
     import?: string;
     share?: string;
+    shared?: string;
+    shared_link?: string;
     places?: string;
     sample?: string;
   }>;
@@ -115,6 +118,7 @@ export default async function SettingsPage({
         <BackupSection />
         <DocumentsSection params={params} />
         <PlacesSection params={params} />
+        <SharedJoinSection params={params} />
         <ShareSection params={params} />
         <SampleDataSection params={params} />
         <section className="card p-5" id="disclaimer">
