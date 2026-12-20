@@ -8,6 +8,17 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-20 · Projects remembers the kind-of-work filter and Cards/List
+
+**Changed.** Pick Film or Writing (or List view) on Projects, open a project, and return: the
+same filter and layout are still selected. Choosing All or Cards is remembered too.
+
+**Why.** Going back through the sidebar or the back link dropped you onto All every time.
+
+**How.** A small cookie holds the choice; a bare `/projects` restores it. Typecheck passes.
+
+---
+
 ## 2026-12-20 · Activity: a 7th tab for everything going out, with who changed what
 
 **Added.** A seventh tab, Activity (⌘7, lime), beside Events. One list of every application and every
