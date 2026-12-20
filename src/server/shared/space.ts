@@ -11,6 +11,7 @@ import os from "node:os";
 import path from "node:path";
 
 import { getSqlite } from "../db";
+import { dataRoot } from "../db/paths";
 import { getSetting, setSetting } from "../settings";
 import {
   SYNC_VERSION,
@@ -50,6 +51,23 @@ import { baselineLog, logEvent, logIsStarted, logResolution, recordChanges } fro
  * announced in the member file, so the other person's copy follows it instead
  * of asking the same question again.
  */
+
+/**
+ * A space's folder does not have to be one that iCloud or Dropbox keeps in step.
+ * A "mailbox" is a folder the app owns (`<data>/shared/<space id>`) with the very
+ * same layout. Anything that can carry the files in it to the other Mac (an
+ * update file, a direct connection) is a transport; the merge, the clash
+ * prompts and the Activity log run on the mailbox exactly as they do on a
+ * synced folder.
+ */
+export function mailboxFolder(spaceId: string): string {
+  return path.join(dataRoot(), "shared", spaceId);
+}
+
+/** True for a space whose folder is a mailbox the app owns. */
+export function isMailbox(space: Pick<SharedSpace, "folder">): boolean {
+  return space.folder.startsWith(`${path.join(dataRoot(), "shared")}${path.sep}`);
+}
 
 export const SPACE_FORMAT = "total-submission-shared-space";
 export const MEMBER_FORMAT = "total-submission-shared";
@@ -312,15 +330,49 @@ export function findSpaceFolders(): Array<{ folder: string; name: string }> {
 
 export type ActionResult = { ok: boolean; message: string; projectId?: string; kind?: SpaceKind };
 
-export function startSharing(projectId: string, rawFolder: string, kind: SpaceKind = "project"): ActionResult {
-  const sqlite = getSqlite();
-  const project = sqlite
+function shareable(projectId: string, kind: SpaceKind): { ok: true; title: string } | { ok: false; message: string } {
+  const project = getSqlite()
     .prepare(`SELECT id, title FROM ${kind === "application" ? "applications" : "projects"} WHERE id = ?`)
     .get(projectId) as { id: string; title: string } | undefined;
   const noun = kind === "application" ? "application" : "project";
   if (!project) return { ok: false, message: `That ${noun} no longer exists.` };
   if (project.id.startsWith("sample-")) return { ok: false, message: `Sample ${noun}s can't be shared.` };
   if (spaceForProject(projectId)) return { ok: false, message: `This ${noun} is already shared.` };
+  return { ok: true, title: project.title };
+}
+
+/**
+ * Starts sharing through a mailbox the app owns, with no iCloud or Dropbox
+ * folder involved. Nothing is revealed in Finder: how the files reach the
+ * other person is up to the transport.
+ */
+export function startSharingMailbox(projectId: string, kind: SpaceKind = "project"): ActionResult {
+  const check = shareable(projectId, kind);
+  if (!check.ok) return check;
+  const id = crypto.randomUUID();
+  const folder = mailboxFolder(id);
+  try {
+    mkdirSync(folder, { recursive: true });
+    writeAtomically(
+      path.join(folder, "space.json"),
+      JSON.stringify({ format: SPACE_FORMAT, version: 1, id, kind, projectId, name: check.title, createdAt: new Date().toISOString() }, null, 2),
+    );
+    getSqlite()
+      .prepare(`INSERT INTO shared_spaces (id, kind, project_id, name, folder) VALUES (?, ?, ?, ?, ?)`)
+      .run(id, kind, projectId, check.title, folder);
+  } catch (error) {
+    return { ok: false, message: `Couldn't start sharing: ${error instanceof Error ? error.message : String(error)}` };
+  }
+  const result = syncSpace(id);
+  logEvent(id, "started", check.title, { member: "You", mine: true });
+  return { ok: result.ok, message: result.ok ? "Sharing started." : result.message, projectId, kind };
+}
+
+export function startSharing(projectId: string, rawFolder: string, kind: SpaceKind = "project"): ActionResult {
+  const sqlite = getSqlite();
+  const check = shareable(projectId, kind);
+  if (!check.ok) return check;
+  const project = { id: projectId, title: check.title };
 
   let chosen = rawFolder;
   if (!chosen.trim()) {
@@ -414,6 +466,18 @@ export function joinSpace(raw: string): JoinResult {
   if (info.format !== SPACE_FORMAT || !info.id || !info.projectId) {
     return { ok: false, message: "That folder isn't a shared project from this app." };
   }
+  return adoptSpace(folder, { id: info.id, kind: info.kind, projectId: info.projectId, name: info.name });
+}
+
+/**
+ * Joins the space whose files are already in `folder` (a synced folder, or a
+ * mailbox the files were just unpacked into). Used by joining from a folder and
+ * by taking in an update from someone who shares a project this Mac doesn't have yet.
+ */
+export function adoptSpace(
+  folder: string,
+  info: { id: string; kind?: string; projectId: string; name?: string },
+): JoinResult {
   if (spaceById(info.id)) return { ok: false, message: "You've already joined this one.", projectId: info.projectId };
   if (spaceForProject(info.projectId)) return { ok: false, message: "This is already shared from this Mac." };
   const kind: SpaceKind = info.kind === "application" ? "application" : "project";

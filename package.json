@@ -19,6 +19,7 @@
     "smoke:projects": "tsx scripts/projects-smoke.ts",
     "smoke:sync": "tsx scripts/sync-smoke.ts",
     "smoke:shared": "tsx scripts/shared-smoke.ts",
+    "smoke:mailbox": "tsx scripts/mailbox-smoke.ts",
     "smoke:focus": "tsx scripts/focus-smoke.ts",
     "smoke:submittable": "tsx scripts/submittable-smoke.ts",
     "smoke:filmfreeway": "tsx scripts/filmfreeway-smoke.ts",

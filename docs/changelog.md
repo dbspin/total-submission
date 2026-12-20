@@ -8,6 +8,19 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-20 · Shared spaces can live in an app-owned mailbox
+
+**Added.** Groundwork for sharing without an iCloud or Dropbox folder. A shared project or application can
+now use a folder the app owns (`<data>/shared/<space id>`, called a mailbox) with the same layout as a
+synced folder, and `adoptSpace` joins from files already on this Mac. Nothing in the app uses it yet, so
+nothing you see changes. Sharing through a synced folder behaves exactly as before.
+
+**Verified.** New `npm run smoke:mailbox` (two throwaway data folders, files copied between mailboxes):
+start with no folder, join, an edit crossing, a clash held, the choice following. `smoke:shared` unchanged
+and passing. Typecheck.
+
+---
+
 ## 2026-12-20 · To do tab; Events moves to a header icon
 
 **Added.** A To do tab (sixth key, ⌘6) with three parts: tasks with an optional reminder time (tick off,
