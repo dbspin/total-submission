@@ -417,6 +417,8 @@ export const events = sqliteTable(
       .default([]),
     starred: integer("starred", { mode: "boolean" }).notNull().default(false),
     archived: integer("archived", { mode: "boolean" }).notNull().default(false),
+    /** "Not for me": hidden from the lists on this computer, restorable. Listing runs never touch it. */
+    dismissed: integer("dismissed", { mode: "boolean" }).notNull().default(false),
     firstSeenAt: integer("first_seen_at", { mode: "timestamp_ms" }).notNull().default(now),
     lastSeenAt: integer("last_seen_at", { mode: "timestamp_ms" }).notNull().default(now),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().default(now),

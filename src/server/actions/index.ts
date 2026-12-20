@@ -32,6 +32,7 @@ export {
 export {
   refreshEventsAction,
   saveEventSettingsAction,
+  setEventDismissedAction,
   toggleEventStarAction,
 } from "./events";
 export {

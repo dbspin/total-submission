@@ -271,6 +271,8 @@ export const HELP_TOPICS: HelpTopic[] = [
       { term: "Eye button", text: "On each row of the list, the eye still previews the event's page right there under the row, without opening its page." },
       { term: "Filters", text: "A button under the city and day keys opens the second row: kind of event, free, cheap, starred only. It opens by itself when one of them is on." },
       { term: "Star", text: "Keeps an event on a short list, and Focus asks you to make a plan to go." },
+      { term: "Dismiss (×)", text: "The small × beside each event hides it on this Mac, for good: reading the listings again does not bring it back, and it also leaves the counts and Focus. If it was starred, the star comes off. To change your mind, open Filters → Dismissed (it appears once you have dismissed something) and press the undo arrow on the event. Dismissed events stay on this Mac and do not sync." },
+      { term: "Cinemas", text: "The IFI and the Light House in Dublin, and the Yorck cinemas in Berlin, add the films showing or opening: one row per film, from its first showing to its last, or its release date at Yorck. Only the title, the dates and times and the link are kept; the cinemas' own descriptions and posters stay on their sites." },
       { term: "Check listings", text: "Reads every listing now." },
       { term: "Where these come from", text: "Each listing, when it was last read and whether it worked. Turn listings on or off in Settings → Events." },
     ],

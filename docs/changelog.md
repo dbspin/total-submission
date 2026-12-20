@@ -8,6 +8,31 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-20 · Events: dismiss button; IFI, Light House and Yorck films
+
+**Added.** A small × beside each event hides it on this computer. A dismissed event stays gone when its
+listing is read again, drops out of the city counts and Focus, and loses its star. Filters → Dismissed
+(shown once something is dismissed) lists them, each with an undo arrow to restore it. New column
+`events.dismissed` (migration 0012, default false); scraped events never sync, so a dismissal stays on
+this Mac.
+
+Three film listings: the Irish Film Institute (its What's On pages for the next 14 days), the Light House
+Cinema (new releases and coming soon) in Dublin, and the Yorck Kinogruppe (new releases from the JSON the
+films page embeds) in Berlin. Each film is one row: first to last showing, or the release date at Yorck.
+A film listed on several pages is now folded into one row (earliest start, latest end) for every listing.
+
+**Terms, checked 2026-12-20.** All three robots.txt files allow ordinary reading (the app still checks on
+every page). The IFI's terms allow personal viewing and downloading and bar commercial use; its
+robots.txt also reserves AI training (`ai-train=no`), which this app never does. Light House publishes no
+site terms we could find. Yorck's terms cover ticket sales, not reading the programme. None forbids
+automated reading, so they are read, not link-only. To stay on the safe side only the title, dates, times
+and link are stored, never synopses, notes or posters.
+
+**Verified.** Live dry runs on the Mac against all three sites (`npm run events:dry`). Parser fixtures in
+`events:check`; new `npm run smoke:events-dismiss` (fold, dismiss, survive a re-read, restore). Typecheck.
+
+---
+
 ## 2026-12-20 · Delete applications; clear the Activity list
 
 **Added.** A bin on each application card in Apply, on the application's own page and on its row in

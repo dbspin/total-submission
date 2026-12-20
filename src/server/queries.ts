@@ -910,6 +910,8 @@ export type EventFilters = {
   /** Free, or priced at or below this many euro. */
   cheapUnder?: number;
   starredOnly?: boolean;
+  /** Show the events dismissed on this computer instead of the rest. */
+  dismissedOnly?: boolean;
   /** Kinds never shown (Settings → Events). */
   hiddenKinds?: string[];
   /** Only events scoring at least this; undefined shows everything. */
@@ -983,7 +985,7 @@ export function eventWindow(when: EventWhen, now = new Date()): { from: Date; to
 export function listEvents(filters: EventFilters = {}, now = new Date()): EventListRow[] {
   const db = getDb();
   const { from, to } = eventWindow(filters.when ?? "month", now);
-  const clauses: SQL[] = [eq(events.archived, false)];
+  const clauses: SQL[] = [eq(events.archived, false), eq(events.dismissed, !!filters.dismissedOnly)];
 
   if (filters.city && filters.city !== "all") clauses.push(eq(events.city, filters.city));
   if (filters.kind && filters.kind !== "all") clauses.push(eq(events.kind, filters.kind));
@@ -1022,6 +1024,23 @@ export function listEvents(filters: EventFilters = {}, now = new Date()): EventL
     .map(({ event, sourceName }) => ({ ...event, sourceName }));
 }
 
+/** How many upcoming events are dismissed on this computer, for the "Dismissed" chip. */
+export function dismissedEventCount(now = new Date()): number {
+  return (
+    getDb()
+      .select({ total: count() })
+      .from(events)
+      .where(
+        and(
+          eq(events.archived, false),
+          eq(events.dismissed, true),
+          sql`(${events.startsAt} is null or coalesce(${events.endsAt}, ${events.startsAt} + ${EVENT_DAY}) >= ${now.getTime()})`,
+        ),
+      )
+      .get()?.total ?? 0
+  );
+}
+
 export function eventCityCounts(
   now = new Date(),
   filters: { hiddenKinds?: string[]; minScore?: number } = {},
@@ -1032,6 +1051,7 @@ export function eventCityCounts(
     .where(
       and(
         eq(events.archived, false),
+        eq(events.dismissed, false),
         filters.hiddenKinds && filters.hiddenKinds.length > 0
           ? notInArray(events.kind, filters.hiddenKinds as EventKind[])
           : undefined,

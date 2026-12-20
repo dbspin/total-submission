@@ -85,6 +85,13 @@
       "when": 1797804572485,
       "tag": "0011_clumsy_gravity",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1797807452479,
+      "tag": "0012_bumpy_goliath",
+      "breakpoints": true
     }
   ]
 }

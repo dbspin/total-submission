@@ -162,7 +162,29 @@ export async function runEventSource(
     const prepared = parsed
       .map((event) => prepare(event, now, adapter.allFree ?? false))
       .filter((event): event is ScrapedEvent => !!event);
-    const unique = [...new Map(prepared.map((event) => [event.url, event])).values()];
+    // The same page listed twice (a film on several days' pages) becomes one
+    // row that runs from the earliest start to the latest end.
+    const byUrl = new Map<string, ScrapedEvent>();
+    for (const event of prepared) {
+      const earlier = byUrl.get(event.url);
+      if (!earlier) {
+        byUrl.set(event.url, event);
+        continue;
+      }
+      const starts = [earlier.startsAt, event.startsAt].filter((date): date is Date => !!date);
+      const ends = [earlier.endsAt ?? earlier.startsAt, event.endsAt ?? event.startsAt].filter(
+        (date): date is Date => !!date,
+      );
+      const startsAt = starts.length ? new Date(Math.min(...starts.map((date) => date.getTime()))) : null;
+      const endsAt = ends.length ? new Date(Math.max(...ends.map((date) => date.getTime()))) : null;
+      byUrl.set(event.url, {
+        ...event,
+        startsAt,
+        endsAt: endsAt && startsAt && endsAt.getTime() > startsAt.getTime() ? endsAt : null,
+        allDay: startsAt && earlier.startsAt?.getTime() === startsAt.getTime() ? earlier.allDay : event.allDay,
+      });
+    }
+    const unique = [...byUrl.values()];
 
     let created = 0;
     let updated = 0;

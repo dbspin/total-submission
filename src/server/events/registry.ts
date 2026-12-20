@@ -4,9 +4,12 @@ import { cardsAdapter } from "./adapters/cards";
 import { dublinCityAdapter } from "./adapters/dublin-city";
 import { dublinEventGuideAdapter } from "./adapters/dublin-event-guide";
 import { dublinIeAdapter } from "./adapters/dublin-ie";
+import { ifiAdapter } from "./adapters/ifi";
 import { icalAdapter } from "./adapters/ical";
 import { indexBerlinAdapter } from "./adapters/index-berlin";
+import { lighthouseAdapter } from "./adapters/lighthouse";
 import { ticketsolveAdapter } from "./adapters/ticketsolve";
+import { yorckAdapter } from "./adapters/yorck";
 import { placeFeedEventsAdapter } from "../feeds/adapters";
 import type { EventSourceAdapter } from "./types";
 
@@ -21,6 +24,9 @@ export const EVENT_ADAPTERS: Record<string, EventSourceAdapter> = {
   cards: cardsAdapter,
   index_berlin: indexBerlinAdapter,
   artatberlin_rss: artAtBerlinAdapter,
+  ifi_whats_on: ifiAdapter,
+  lighthouse_cinema: lighthouseAdapter,
+  yorck_kinos: yorckAdapter,
   place_feed_events: placeFeedEventsAdapter,
 };
 
