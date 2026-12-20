@@ -127,5 +127,8 @@ export function categoryOfFormat(format: string): ProjectCategoryKey {
   return PROJECT_CATEGORIES.find((c) => c.group === group?.label)?.key ?? "other";
 }
 
+/** Stories, books and poems have no budget to aim for. */
+export const hasBudgetTarget = (format: string) => categoryOfFormat(format) !== "writing";
+
 /** A title with no letters ("2270") is only a number from an import, not a name. */
 export const isBareNumberTitle = (title: string) => !/\p{L}/u.test(title);

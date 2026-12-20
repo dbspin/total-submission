@@ -140,22 +140,23 @@ export const HELP_TOPICS: HelpTopic[] = [
     items: [
       { term: "Kind of work", text: "The toggle at the top switches between All, Film, Writing, Stage, Audio, Fine art and Other. The stage keys and cards below follow it." },
       { term: "Cards and List", text: "Projects open as cards by default. List shows the same projects as a table with counts of applications, submissions and schemes." },
+      { term: "Card and list icons", text: "A paperclip means files are attached to the project. An hourglass means it is awaiting a reply to a submission or a submitted application. Rest the pointer on one for the count." },
       { term: "Only a number as a title", text: "Some imports (Submittable) give only a number such as 2270. Those are listed at the top with a box to type the real title; press Enter and the submissions stay with it." },
       { term: "Delete a project", text: "The bin button on a card, a table row or inside the project asks first. Deleting removes the project with its submissions, files and scheme links. Applications and research notes stay, no longer tied to a project. It can't be undone, and importing from Submittable or FilmFreeway again won't bring it back. Adding a project with the same title yourself clears that." },
       { term: "Fetch film details", text: "Inside each film project: reads that film's public FilmFreeway page and fills its blank logline and synopsis. Your own text is kept." },
       { term: "Cast & crew", text: "On film projects: a role and a name per row, editable. Fetch film details adds the credits FilmFreeway lists. \"Add credits from IMDb\" reads an IMDb Full cast & crew page you saved (or pasted text); the app never contacts IMDb itself, as its terms forbid automatic access. Both only add missing credits and never change yours." },
       { term: "Stage keys", text: "Filter the list by stage, from idea to published. Ready to Submit is for finished work that is not out anywhere yet. Films have a Final delivery stage (after Post) for the delivery masters, deliverables and paperwork a sale or festival asks for. Press a key again to show every stage." },
       { term: "Add a project", text: "Give it a working title, a format and a stage. The logline is optional." },
-      { term: "Files", text: "Attach drafts, treatments and budgets. Each upload keeps earlier versions." },
+      { term: "Budget target", text: "Shown for every format except writing (novels, stories, poems and non-fiction books). An amount saved earlier is kept if you change the format." },
+      { term: "Files", text: "Attach drafts, treatments and budgets. Pick the kind first, then choose the file: it is added straight away. Each upload keeps earlier versions." },
       {
-        term: "Submissions",
-        text: "Where this piece has been sent and what happened: festivals, magazines, competitions. Submittable and FilmFreeway imports land here.",
+        term: "Applications & submissions",
+        text: "One list of everywhere this piece has gone or is going. Applications open their checklist on Apply. Submissions are sends you record here (festivals, magazines, competitions); Submittable and FilmFreeway imports land here too. The counts include applications you have sent.",
       },
       {
         term: "Fits these schemes",
         text: "Link the project to calls in Research it could go to. Linked calls show up as suggestions.",
       },
-      { term: "Applications", text: "Every application made for this project, with its status." },
     ],
   },
   {
@@ -256,7 +257,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       },
       {
         term: "Submittable",
-        text: "On Submittable, open My Submissions, clear any filters and press the Download icon. Pick that .csv. Your submissions appear under each project's Submissions.",
+        text: "On Submittable, open My Submissions, clear any filters and press the Download icon. Pick that .csv. Your submissions appear under each project's Applications & submissions.",
       },
       {
         term: "FilmFreeway",

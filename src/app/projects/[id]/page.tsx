@@ -4,8 +4,10 @@ import { getFormatPrefs } from "@/server/format";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, Link2, X } from "lucide-react";
 
+import { AutoFileInput } from "@/components/auto-file-input";
 import { DeleteProjectButton } from "@/components/delete-project-button";
 import { FilePanel } from "@/components/file-panel";
+import { ProjectTypeFields } from "@/components/project-type-fields";
 import { cn } from "@/lib/utils";
 import { formatDate } from "@/server/format";
 import {
@@ -21,11 +23,9 @@ import {
 } from "@/server/actions";
 import { getSetting } from "@/server/settings";
 import {
-  PROJECT_FORMAT_GROUPS,
-  PROJECT_FORMAT_LABELS,
-  PROJECT_STAGES,
   PROJECT_STAGE_LABELS,
   categoryOfFormat,
+  hasBudgetTarget,
 } from "@/server/projects/constants";
 import { applicationsForProject, notesForProject } from "@/server/queries";
 import {
@@ -41,10 +41,56 @@ import { SUBMISSION_KINDS, SUBMISSION_STATUSES } from "@/server/db/schema";
 
 export const dynamic = "force-dynamic";
 
-const FORMATS = PROJECT_FORMAT_GROUPS.flatMap((group) => group.formats);
-
 const fieldClass =
   "w-full rounded-md border border-line bg-surface px-2.5 py-1.5 text-[13px] text-ink placeholder:text-ink-faint focus:border-line-strong focus:outline-none";
+
+type Application = ReturnType<typeof applicationsForProject>[number];
+type Submission = ReturnType<typeof submissionsForProject>[number];
+type Entry =
+  | { application: Application; submission?: never }
+  | { application?: never; submission: Submission };
+
+/** One list: applications still being written first, then sends newest first, undated last. */
+function combineSends(applications: Application[], submissions: Submission[]): Entry[] {
+  const unsent = (a: Application) => !a.submittedAt && ["draft", "gathering_docs", "ready"].includes(a.status);
+  const rank = (entry: Entry) => {
+    if (entry.application && unsent(entry.application)) return Number.MAX_SAFE_INTEGER;
+    const date = entry.application ? entry.application.submittedAt : entry.submission.submittedAt;
+    return date?.getTime() ?? 0;
+  };
+  return [
+    ...applications.map((application): Entry => ({ application })),
+    ...submissions.map((submission): Entry => ({ submission })),
+  ].sort((a, b) => rank(b) - rank(a));
+}
+
+/** The counts above the list: recorded submissions plus applications that have gone out. */
+function sendTotals(applications: Application[], stats: ReturnType<typeof submissionStats>) {
+  const totals = {
+    sent: stats.total,
+    accepted: stats.accepted,
+    rejected: stats.rejected,
+    pending: stats.pending,
+  };
+  for (const { status, submittedAt } of applications) {
+    if (status === "awarded") totals.accepted += 1;
+    else if (status === "rejected") totals.rejected += 1;
+    else if (status === "submitted" || status === "under_review") totals.pending += 1;
+    else if (!submittedAt) continue;
+    totals.sent += 1;
+  }
+  return totals;
+}
+
+function statusClass(status: string): string {
+  return cn(
+    "rounded-full border px-1.5 py-px text-[10px]",
+    (status === "accepted" || status === "awarded") && "border-accent/30 bg-accent-soft text-accent-strong",
+    ["sent", "submitted", "under_review"].includes(status) && "border-amber/25 bg-amber-soft text-amber",
+    ["rejected", "withdrawn", "no_response", "draft", "gathering_docs", "ready"].includes(status) &&
+      "border-line bg-surface-muted text-ink-faint",
+  );
+}
 
 export default async function ProjectPage({
   params,
@@ -65,7 +111,8 @@ export default async function ProjectPage({
   const suggestions = suggestOpportunitiesForProject(id, 5);
   const applications = applicationsForProject(id);
   const submissions = submissionsForProject(id);
-  const stats = submissionStats(id);
+  const entries = combineSends(applications, submissions);
+  const totals = sendTotals(applications, submissionStats(id));
 
   return (
     <div className="space-y-6">
@@ -79,7 +126,9 @@ export default async function ProjectPage({
       <header className="max-w-3xl space-y-2">
         <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-ink-faint">
           {project.format.replace("_", " ")} · {PROJECT_STAGE_LABELS[project.stage]}
-          {project.budgetTarget ? ` · ${fmtMoney(project.budgetTarget, fmt)}` : ""}
+          {project.budgetTarget && hasBudgetTarget(project.format)
+            ? ` · ${fmtMoney(project.budgetTarget, fmt)}`
+            : ""}
         </p>
         <h1 className="font-serif text-3xl leading-tight text-ink">{project.title}</h1>
         {project.logline ? <p className="text-sm italic text-ink-soft">{project.logline}</p> : null}
@@ -101,31 +150,13 @@ export default async function ProjectPage({
             <form action={updateProjectAction} className="mt-3 space-y-2">
               <input type="hidden" name="id" value={project.id} />
               <input name="title" defaultValue={project.title} className={fieldClass} />
-              <div className="grid gap-2 sm:grid-cols-3">
-                <select name="format" defaultValue={project.format} className={fieldClass}>
-                  {FORMATS.map((format) => (
-                    <option key={format} value={format}>
-                      {PROJECT_FORMAT_LABELS[format]}
-                    </option>
-                  ))}
-                </select>
-                <select name="stage" defaultValue={project.stage} className={fieldClass}>
-                  {PROJECT_STAGES.map((stage) => (
-                    <option key={stage} value={stage}>
-                      {PROJECT_STAGE_LABELS[stage]}
-                    </option>
-                  ))}
-                </select>
-                <input
-                  name="budget"
-                  type="number"
-                  min="0"
-                  step="500"
-                  defaultValue={project.budgetTarget ?? ""}
-                  placeholder="Budget target"
-                  className={fieldClass}
-                />
-              </div>
+              <ProjectTypeFields
+                key={`${project.format}-${project.stage}`}
+                format={project.format}
+                stage={project.stage}
+                budget={project.budgetTarget}
+                fieldClass={fieldClass}
+              />
               <input
                 name="logline"
                 defaultValue={project.logline ?? ""}
@@ -203,14 +234,14 @@ export default async function ProjectPage({
                 <h3 className="text-[12.5px] font-medium text-ink">Add from IMDb</h3>
                 <p className="text-[12px] leading-relaxed text-ink-soft">
                   IMDb doesn't allow automatic fetching, so the app never contacts it. On your film's IMDb page open
-                  “Full cast &amp; crew”, then either save the page (File → Save Page As) and choose it here, or select
-                  all, copy and paste below. Only missing credits are added.
+                  “Full cast &amp; crew”, then either save the page (File → Save Page As) and choose it here, which adds
+                  it straight away, or select all, copy and paste below. Only missing credits are added.
                 </p>
-                <input type="file" name="file" accept=".html,.htm,.txt" aria-label="Saved IMDb page" className="text-[12px] text-ink-soft" />
+                <AutoFileInput name="file" accept=".html,.htm,.txt" aria-label="Saved IMDb page" className="text-[12px] text-ink-soft" />
                 <textarea name="paste" rows={3} placeholder="…or paste the credits text here" className={fieldClass} />
                 <button
                   type="submit"
-                  data-tip="Reads the saved page or pasted text on this computer and adds credits not already listed"
+                  data-tip="Reads the pasted text on this computer and adds credits not already listed"
                   className="rounded-md border border-line bg-surface px-3 py-1.5 text-[13px] font-medium text-ink hover:border-line-strong"
                 >
                   Add credits from IMDb
@@ -222,97 +253,91 @@ export default async function ProjectPage({
           <FilePanel ownerType="project" ownerId={project.id} files={files} heading="Scripts & documents" />
 
           <section className="card p-4">
-            <h2 className="font-serif text-sm font-semibold text-ink">Applications</h2>
-            {applications.length === 0 ? (
-              <p className="mt-2 text-[12.5px] leading-relaxed text-ink-soft">
-                None yet. Link a scheme on the right, then start an application from Research.
-              </p>
-            ) : (
-              <ul className="mt-2 space-y-1.5">
-                {applications.map((application) => (
-                  <li key={application.id}>
-                    <Link
-                      href={`/apply/${application.id}`}
-                      className="flex items-center justify-between gap-2 rounded-md border border-line bg-surface-muted px-2.5 py-1.5 text-[12.5px] text-ink hover:border-line-strong"
-                    >
-                      <span className="truncate">{application.title}</span>
-                      <span className="shrink-0 text-[11px] text-ink-faint">
-                        {application.status.replace("_", " ")} · {application.doneCount}/
-                        {application.requirementCount}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          <section className="card p-4">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="font-serif text-sm font-semibold text-ink">Submissions</h2>
+              <h2 className="font-serif text-sm font-semibold text-ink">Applications &amp; submissions</h2>
               <span className="text-[11px] text-ink-faint">
-                {stats.total} sent · {stats.accepted} accepted · {stats.rejected} declined ·{" "}
-                {stats.pending} awaiting
+                {totals.sent} sent · {totals.accepted} accepted · {totals.rejected} declined ·{" "}
+                {totals.pending} awaiting
               </span>
             </div>
             <p className="mt-1 text-[12px] leading-relaxed text-ink-soft">
-              A work goes out many times — different magazines, agents, festivals. Each send is its
-              own row; nothing here is limited to one per round.
+              Everywhere this work has gone or is going. Applications open their checklist; a submission
+              is a send you record here or import, and the same work can go out many times.
             </p>
 
-            {submissions.length === 0 ? (
-              <p className="mt-3 text-[12.5px] text-ink-faint">No submissions recorded yet.</p>
+            {applications.length === 0 && submissions.length === 0 ? (
+              <p className="mt-3 text-[12.5px] leading-relaxed text-ink-faint">
+                Nothing yet. Record a submission below, or start an application from Research.
+              </p>
             ) : (
               <ul className="mt-3 divide-y divide-line">
-                {submissions.map((row) => (
-                  <li key={row.id} className="flex items-start gap-2 py-2">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-baseline gap-x-2">
-                        <span className="truncate text-[12.5px] font-medium text-ink">
-                          {row.outlet}
-                        </span>
-                        <span className="text-[10.5px] uppercase tracking-wide text-ink-faint">
-                          {row.kind}
-                        </span>
-                        <span
-                          className={cn(
-                            "rounded-full border px-1.5 py-px text-[10px]",
-                            row.status === "accepted" && "border-accent/30 bg-accent-soft text-accent-strong",
-                            row.status === "sent" && "border-amber/25 bg-amber-soft text-amber",
-                            (row.status === "rejected" ||
-                              row.status === "withdrawn" ||
-                              row.status === "no_response") &&
-                              "border-line bg-surface-muted text-ink-faint",
-                          )}
-                        >
-                          {row.status.replace("_", " ")}
-                        </span>
-                        {row.feeCents ? (
-                          <span className="text-[10.5px] text-ink-faint">
-                            {fmtMoney(row.feeCents / 100, fmt, { decimals: true })}
+                {entries.map((entry) =>
+                  entry.application ? (
+                    <li key={entry.application.id} className="py-2">
+                      <Link href={`/apply/${entry.application.id}`} className="group block">
+                        <div className="flex flex-wrap items-baseline gap-x-2">
+                          <span className="truncate text-[12.5px] font-medium text-ink group-hover:underline">
+                            {entry.application.title}
                           </span>
-                        ) : null}
+                          <span className="text-[10.5px] uppercase tracking-wide text-ink-faint">
+                            application
+                          </span>
+                          <span className={statusClass(entry.application.status)}>
+                            {entry.application.status.replace("_", " ")}
+                          </span>
+                        </div>
+                        <div className="mt-0.5 text-[11.5px] text-ink-faint">
+                          {entry.application.submittedAt
+                            ? formatDate(entry.application.submittedAt)
+                            : "not sent yet"}
+                          {` · checklist ${entry.application.doneCount}/${entry.application.requirementCount}`}
+                        </div>
+                      </Link>
+                    </li>
+                  ) : (
+                    <li key={entry.submission.id} className="flex items-start gap-2 py-2">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-baseline gap-x-2">
+                          <span className="truncate text-[12.5px] font-medium text-ink">
+                            {entry.submission.outlet}
+                          </span>
+                          <span className="text-[10.5px] uppercase tracking-wide text-ink-faint">
+                            {entry.submission.kind}
+                          </span>
+                          <span className={statusClass(entry.submission.status)}>
+                            {entry.submission.status.replace("_", " ")}
+                          </span>
+                          {entry.submission.feeCents ? (
+                            <span className="text-[10.5px] text-ink-faint">
+                              {fmtMoney(entry.submission.feeCents / 100, fmt, { decimals: true })}
+                            </span>
+                          ) : null}
+                        </div>
+                        <div className="mt-0.5 text-[11.5px] text-ink-faint">
+                          {entry.submission.submittedAt
+                            ? formatDate(entry.submission.submittedAt)
+                            : "date not recorded"}
+                          {entry.submission.respondedAt
+                            ? ` · replied ${formatDate(entry.submission.respondedAt)}`
+                            : ""}
+                          {entry.submission.response ? ` · ${entry.submission.response}` : ""}
+                        </div>
                       </div>
-                      <div className="mt-0.5 text-[11.5px] text-ink-faint">
-                        {row.submittedAt ? formatDate(row.submittedAt) : "date not recorded"}
-                        {row.respondedAt ? ` · replied ${formatDate(row.respondedAt)}` : ""}
-                        {row.response ? ` · ${row.response}` : ""}
-                      </div>
-                    </div>
-                    <form action={deleteSubmissionAction}>
-                      <input type="hidden" name="id" value={row.id} />
-                      <input type="hidden" name="projectId" value={project.id} />
-                      <button
-                        data-tip="Delete this submission record"
-                        type="submit"
-                        aria-label={`Delete submission to ${row.outlet}`}
-                        className="grid size-5 place-items-center rounded text-ink-faint hover:bg-danger-soft hover:text-danger"
-                      >
-                        <X className="size-3" />
-                      </button>
-                    </form>
-                  </li>
-                ))}
+                      <form action={deleteSubmissionAction}>
+                        <input type="hidden" name="id" value={entry.submission.id} />
+                        <input type="hidden" name="projectId" value={project.id} />
+                        <button
+                          data-tip="Delete this submission record"
+                          type="submit"
+                          aria-label={`Delete submission to ${entry.submission.outlet}`}
+                          className="grid size-5 place-items-center rounded text-ink-faint hover:bg-danger-soft hover:text-danger"
+                        >
+                          <X className="size-3" />
+                        </button>
+                      </form>
+                    </li>
+                  ),
+                )}
               </ul>
             )}
 

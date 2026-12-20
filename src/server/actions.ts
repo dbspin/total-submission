@@ -596,13 +596,13 @@ export async function deleteFileAction(formData: FormData): Promise<void> {
  * story is the normal case, not an error.
  */
 export async function addSubmissionAction(formData: FormData): Promise<void> {
-  const projectId = String(formData.get("project_id") ?? "");
+  const projectId = String(formData.get("projectId") ?? "");
   const outlet = String(formData.get("outlet") ?? "").trim();
   if (!projectId || !outlet) return;
 
   const kindRaw = String(formData.get("kind") ?? "publication");
   const statusRaw = String(formData.get("status") ?? "sent");
-  const dateRaw = String(formData.get("submitted_at") ?? "").trim();
+  const dateRaw = String(formData.get("submittedAt") ?? "").trim();
   const feeRaw = String(formData.get("fee") ?? "").trim();
   const fee = Number(feeRaw);
 
@@ -628,7 +628,7 @@ export async function addSubmissionAction(formData: FormData): Promise<void> {
 
 export async function deleteSubmissionAction(formData: FormData): Promise<void> {
   const id = String(formData.get("id") ?? "");
-  const projectId = String(formData.get("project_id") ?? "");
+  const projectId = String(formData.get("projectId") ?? "");
   if (!id) return;
 
   deleteSubmission(id);
