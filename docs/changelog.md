@@ -8,6 +8,11 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-21 · Pages no longer stall while looking for shared-folder invitations
+
+**Fixed.** Every few minutes, one page (Settings, Projects, any tab) took 6–7 s to open, more often after the app had been running for hours. Cause: the invitation banner is in the layout of every page, and every 20 seconds it listed folders in iCloud Drive, Dropbox, Documents and each cloud drive under Library/CloudStorage, synchronously, while the page waited. A slow or stale cloud mount made that listing last seconds. Now the pages answer from the last scan at once and the scan runs in the background, folder by folder, with an 8-second limit. A new invitation can show one page later than before; joining by pasted link still looks straight away.
+
+**Verified.** `npm run check shared`, typecheck; the call that used to cost about 100 ms per cold page here (6–7 s on the installed app) now returns in about 1 ms.
 ## 2026-12-21 · Tabs remember where you were
 
 **Added.** Each tab remembers its place while the app is open: its filters, status button, search, an opened item and how far down you had scrolled. Pressing a tab key (or ⌘1–⌘7) returns there instead of to the top. Pressing the key of the tab you are already on goes to its front page. The place is kept in a session cookie (`ts-tabs`, one JSON object, section to address; only same-section paths are accepted back) and the scroll in `sessionStorage`; one-off messages such as error banners are not remembered. Quitting the app forgets it all, so Projects starts on **All** each launch (the Projects filter cookie is now a session cookie too, and also keeps the status button).
