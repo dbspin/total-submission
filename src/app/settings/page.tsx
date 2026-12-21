@@ -32,6 +32,7 @@ export default async function SettingsPage({
   searchParams: Promise<{
     ai_key_error?: string;
     sync_error?: string;
+    sync_help?: string;
     import?: string;
     share?: string;
     shared?: string;

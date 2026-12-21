@@ -16,6 +16,7 @@ import path from "node:path";
 import { getSqlite } from "../db";
 import { filesDir } from "../db/paths";
 import { getSetting, setSetting } from "../settings";
+import { probeSyncFolder } from "./folder-access";
 import { SYNCED_TABLES, type SyncedTable } from "./triggers";
 
 /**
@@ -75,6 +76,8 @@ export type SyncResult = {
   ok: boolean;
   at: string;
   message: string;
+  /** "permission": macOS blocked the folder, so Settings shows the steps to allow it. */
+  help?: "permission";
   devices: Array<{ id: string; name: string; writtenAt: string; counts?: MergeCounts; error?: string }>;
 };
 
@@ -723,11 +726,15 @@ export function runSync(options: { files?: boolean } = {}): SyncResult {
     return { ok: true, at, message: "not set up", devices: [] };
   }
 
-  try {
-    mkdirSync(folder, { recursive: true });
-  } catch (error) {
-    const message = `can't open the sync folder: ${error instanceof Error ? error.message : String(error)}`;
-    return record({ ok: false, at, message, devices: [] });
+  const problem = probeSyncFolder(folder);
+  if (problem) {
+    return record({
+      ok: false,
+      at,
+      message: problem.message,
+      help: problem.permission ? "permission" : undefined,
+      devices: [],
+    });
   }
 
   const me = deviceIdentity();

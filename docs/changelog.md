@@ -8,6 +8,27 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-21 · Sync: choose the folder, and clear help when macOS blocks it
+
+**Fixed.** Turning on sync with an iCloud Drive folder failed on a Mac with "Sync problem: EACCES: permission
+denied, mkdir …". macOS keeps iCloud Drive (also Documents and Desktop) private until the app is let in, and
+the app is signed ad hoc, so macOS treats each new build as a new app and may not remember the answer.
+
+**Added.** A **Choose…** button beside the shared folder opens the system folder picker (the Mac app only;
+a new `tsNative` message from the Settings page to `launcher/MenuBar.swift`, accepted from localhost only). A
+folder picked in macOS's own window is one the app may use, and the app touches it straight away so any
+macOS question appears in front of you. When the folder is blocked, Settings now says so in plain words,
+with numbered steps and buttons that open System Settings at Files & Folders and at Full Disk Access.
+
+**Changed.** The check of the folder moved to `src/server/sync/folder-access.ts`, which also turns other
+failures (full disk, read-only, a file in the way) into plain sentences. A failed Turn on sync no longer
+leaves sync switched on at the folder it couldn't use. The old default path is still suggested; typing a
+path still works.
+
+**Verified.** `npm run smoke:sync` (new message and probe checks), typecheck, the launcher compiles with
+`swiftc`. **Not verified:** the macOS permission prompt and the picker window can't be driven from a coding
+session, so whether the picker alone clears the block on the laptop needs trying there.
+
 ## 2026-12-21 · Share code box sits above Cards / List
 
 **Changed.** On Projects, the **Have a share code** box moved from the top of the page to just above the kind

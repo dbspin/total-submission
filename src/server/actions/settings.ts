@@ -2,15 +2,16 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { mkdirSync } from "node:fs";
+import { spawn } from "node:child_process";
 
 import { FORMAT_KEYS } from "../format";
 import { THEME_KEY, normalizeTheme } from "@/lib/theme";
 import { CELEBRATION_KEY, SOUND_KEY } from "@/lib/celebrate";
 import { CURRENCY_CHOICES } from "@/lib/locale";
 import { runSyncInBackground, syncFolder } from "../sync/engine";
+import { probeSyncFolder } from "../sync/folder-access";
 import { DISCLAIMER_SETTING } from "@/lib/disclaimer";
-import { setSetting } from "../settings";
+import { getSetting, setSetting } from "../settings";
 
 /** Flips the app between its two looks: "field" (calm hardware) and "loud" (graphic poster). */
 export async function setLookAction(formData: FormData): Promise<void> {
@@ -70,28 +71,49 @@ export async function saveSyncSettingsAction(formData: FormData): Promise<void> 
   if (formData.has("device_name")) await saveDeviceNameAction(formData);
 
   let failure: string | null = null;
+  let help = "";
   if (!folder.startsWith("/") && !folder.startsWith("~")) {
     failure = "Give the full path of a folder, starting with / or ~.";
   } else {
+    const before = getSetting("sync.folder", "");
     setSetting("sync.folder", folder);
-    try {
-      mkdirSync(syncFolder()!, { recursive: true });
+    const problem = probeSyncFolder(syncFolder()!);
+    if (problem) {
+      // Don't leave sync switched on at a folder the app can't use.
+      setSetting("sync.folder", before);
+      failure = problem.message;
+      if (problem.permission) help = "permission";
+    } else {
       // Saved; the first sync (it may copy many files) carries on behind the page.
+      // A failure there shows under "Last sync" with the same help.
       void runSyncInBackground().catch(() => undefined);
-    } catch (error) {
-      failure = error instanceof Error ? error.message : String(error);
     }
   }
 
   revalidatePath("/settings");
   revalidatePath("/projects");
   revalidatePath("/apply");
-  if (failure) redirect(`/settings?sync_error=${encodeURIComponent(failure.slice(0, 240))}`);
+  if (failure) {
+    const tail = help ? `&sync_help=${help}` : "";
+    redirect(`/settings?sync_error=${encodeURIComponent(failure.slice(0, 300))}${tail}`);
+  }
 }
 
 export async function syncNowAction(): Promise<void> {
   void runSyncInBackground().catch(() => undefined);
   revalidatePath("/settings");
+}
+
+/** Opens System Settings → Privacy & Security at the pane where the app can be allowed into folders. */
+export async function openPrivacySettingsAction(formData: FormData): Promise<void> {
+  if (process.platform !== "darwin") return;
+  const pane = formData.get("pane") === "disk" ? "Privacy_AllFiles" : "Privacy_FilesAndFolders";
+  const child = spawn("open", [`x-apple.systempreferences:com.apple.preference.security?${pane}`], {
+    stdio: "ignore",
+    detached: true,
+  });
+  child.on("error", () => {});
+  child.unref();
 }
 
 /** Settings → Updates. The Mac app reads this from /api/health and never installs on its own. */

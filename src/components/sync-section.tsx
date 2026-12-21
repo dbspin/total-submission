@@ -5,7 +5,13 @@ import { getFormatPrefs } from "@/server/format";
 import { cn } from "@/lib/utils";
 import { AutoSaveForm } from "@/components/auto-save-form";
 import { buttonClass, inputClass, labelClass, primaryButtonClass } from "@/components/settings-ui";
-import { saveDeviceNameAction, saveSyncSettingsAction, syncNowAction } from "@/server/actions";
+import {
+  openPrivacySettingsAction,
+  saveDeviceNameAction,
+  saveSyncSettingsAction,
+  syncNowAction,
+} from "@/server/actions";
+import { ChooseFolderButton } from "@/components/choose-folder-button";
 import { getSetting } from "@/server/settings";
 import { SyncProgress, SyncSubmit } from "@/components/sync-controls";
 import { deviceIdentity, lastSyncResult, suggestedSyncFolder, syncRunning } from "@/server/sync/engine";
@@ -20,11 +26,12 @@ function when(iso: string): string {
 }
 
 /** Settings → share projects and applications with the app on other computers. */
-export function SyncSection({ params }: { params: { sync_error?: string } }) {
+export function SyncSection({ params }: { params: { sync_error?: string; sync_help?: string } }) {
   const folder = getSetting("sync.folder", "");
   const device = deviceIdentity();
   const result = lastSyncResult();
   const enabled = folder.length > 0;
+  const needsPermission = params.sync_help === "permission" || (enabled && result?.ok === false && result.help === "permission");
   const running = syncRunning();
 
   return (
@@ -58,6 +65,38 @@ export function SyncSection({ params }: { params: { sync_error?: string } }) {
         <p className="mt-3 rounded-lg border border-amber/25 bg-amber-soft px-3 py-2 text-[12.5px] text-amber">
           Sync problem: {params.sync_error}
         </p>
+      ) : null}
+
+      {needsPermission ? (
+        <div className="mt-3 rounded-lg border border-line bg-surface-muted px-3 py-3 text-[12px] leading-relaxed text-ink-soft">
+          <p className="font-medium text-ink">macOS needs your OK before this app can use that folder</p>
+          <ol className="mt-1.5 list-decimal space-y-0.5 pl-5">
+            <li>Press <b>Choose…</b> below and pick (or create) the folder in the window that opens. This usually settles it.</li>
+            <li>
+              If it still fails, open <b>System Settings → Privacy &amp; Security → Files &amp; Folders</b>, find
+              Total Submission and switch on <b>iCloud Drive</b> (or the folder it lists). If it isn&rsquo;t listed, add it under{" "}
+              <b>Full Disk Access</b> instead.
+            </li>
+            <li>Quit and reopen Total Submission, then press Turn on sync again.</li>
+          </ol>
+          <p className="mt-1.5 text-[11.5px] text-ink-faint">
+            After an app update macOS can ask again, because it treats the new version as a new app. Any
+            folder that both Macs can reach works, so a folder outside iCloud Drive, such as in Dropbox, avoids this.
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <form action={openPrivacySettingsAction}>
+              <button type="submit" data-tip="Opens System Settings at Files & Folders" className={buttonClass}>
+                Open Files &amp; Folders settings
+              </button>
+            </form>
+            <form action={openPrivacySettingsAction}>
+              <input type="hidden" name="pane" value="disk" />
+              <button type="submit" data-tip="Opens System Settings at Full Disk Access" className={buttonClass}>
+                Open Full Disk Access
+              </button>
+            </form>
+          </div>
+        </div>
       ) : null}
 
       {enabled ? null : (
