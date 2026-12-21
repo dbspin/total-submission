@@ -8,6 +8,14 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-21 · Pages no longer stall while looking for shared-folder invitations
+
+**Fixed.** Every few minutes, one page (Settings, Projects, any tab) took 6–7 s to open, more often after the app had been running for hours. Cause: the invitation banner is in the layout of every page, and every 20 seconds it listed folders in iCloud Drive, Dropbox, Documents and each cloud drive under Library/CloudStorage, synchronously, while the page waited. A slow or stale cloud mount made that listing last seconds. Now the pages answer from the last scan at once and the scan runs in the background, folder by folder, with an 8-second limit. A new invitation can show one page later than before; joining by pasted link still looks straight away.
+
+**Verified.** `npm run check shared`, typecheck; the call that used to cost about 100 ms per cold page here (6–7 s on the installed app) now returns in about 1 ms.
+
+---
+
 ## 2026-12-21 · Projects tab loads quickly with thousands of projects
 
 **Fixed.** With 3,000 invented projects the Projects tab took 1.0–1.5 s to render and sent a 19 MB page. Now it takes about 0.06 s and 380 KB. Causes: every card and row carried its own delete dialog, with five count queries run per project (one of them scanning research notes, which have no project index); the page read every column, including long synopses, for every project; the list view's counts were worked out even in Cards view; and every card was drawn at once.
