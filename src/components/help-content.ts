@@ -345,7 +345,8 @@ export const HELP_TOPICS: HelpTopic[] = [
     intro:
       "Sync keeps your projects, submissions, applications, notes, answer bank, attached files, starred jobs, Focus choices and preferences the same on more than one Mac, through a folder that iCloud Drive, Dropbox or similar already keeps in step.",
     items: [
-      { term: "Turn it on", text: "Settings → Sync between computers. Pick the shared folder, then do the same on the other Mac." },
+      { term: "Turn it on", text: "Settings → Sync between computers. Press Choose… and pick (or create) the shared folder, then do the same on the other Mac." },
+      { term: "“macOS needs your OK”", text: "iCloud Drive, Documents and Desktop are private on a Mac until an app is let in. Choosing the folder with Choose… usually settles it. If not, Settings shows buttons for System Settings → Privacy & Security → Files & Folders (or Full Disk Access); switch Total Submission on there, quit and reopen the app, and turn sync on again. After an app update macOS can ask again. A folder outside iCloud Drive, such as in Dropbox, never needs this." },
       { term: "When it syncs", text: "Every five minutes, or straight away with Sync now." },
       { term: "If both changed", text: "The later edit wins." },
       { term: "Attached files", text: "Their contents are copied into a files folder inside the shared folder, so big files take a moment to appear on the other Mac." },

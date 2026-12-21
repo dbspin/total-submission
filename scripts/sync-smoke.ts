@@ -14,9 +14,11 @@
  * ./data.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+
+import { describeFolderError, probeSyncFolder } from "../src/server/sync/folder-access";
 
 type Step = () => unknown;
 
@@ -333,6 +335,19 @@ function main() {
     run("B", "sync");
     const bx3 = run("B", "extras");
     check("deleting a file on A removes it, and its bytes, on B", bx3.files.length === 0, bx3.files);
+    // A folder macOS or the file system refuses: a plain-words message, and the right help flag.
+    {
+      const icloud = path.join(os.homedir(), "Library/Mobile Documents/com~apple~CloudDocs/Total Submission Sync");
+      const denied = describeFolderError(Object.assign(new Error("EACCES: permission denied"), { code: "EACCES" }), icloud);
+      check("EACCES in iCloud Drive offers the permission steps", denied.permission && /iCloud Drive/.test(denied.message), denied);
+      check("the message has no raw error code", !/EACCES|mkdir/.test(denied.message), denied.message);
+      const full = describeFolderError(Object.assign(new Error("x"), { code: "ENOSPC" }), "/tmp/x");
+      check("a full disk is not a permission problem", !full.permission && /room/.test(full.message), full);
+      const asFile = path.join(root, "not-a-folder.txt");
+      writeFileSync(asFile, "x");
+      check("a file is refused as the sync folder", probeSyncFolder(asFile) !== null);
+      check("a usable folder passes the probe", probeSyncFolder(path.join(root, "fresh-sync-folder")) === null);
+    }
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

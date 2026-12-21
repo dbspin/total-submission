@@ -643,7 +643,7 @@ final class Controller: NSObject, NSApplicationDelegate {
 
 /// The app's own window: a web view on the local server, with the few things
 /// a browser would otherwise do (downloads, file pickers, dialogs, links out).
-final class MainWindow: NSObject, NSWindowDelegate, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
+final class MainWindow: NSObject, NSWindowDelegate, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate, WKScriptMessageHandlerWithReply {
     let window: NSWindow
     let webView: WKWebView
     private var loadedApp = false
@@ -687,6 +687,9 @@ final class MainWindow: NSObject, NSWindowDelegate, WKNavigationDelegate, WKUIDe
         window.delegate = self
         webView.navigationDelegate = self
         webView.uiDelegate = self
+        // The Settings page asks for a system folder picker through this. It is the way into
+        // iCloud Drive: macOS lets the app use a folder the person picked in its own window.
+        webView.configuration.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "tsNative")
     }
 
     func show() {
@@ -856,6 +859,47 @@ final class MainWindow: NSObject, NSWindowDelegate, WKNavigationDelegate, WKUIDe
     }
 
     // MARK: File pickers and dialogs
+
+    /// Messages from the app's own pages (localhost only). Today: `chooseFolder`.
+    func userContentController(
+        _ userContentController: WKUserContentController,
+        didReceive message: WKScriptMessage,
+        replyHandler: @escaping (Any?, String?) -> Void
+    ) {
+        let host = message.frameInfo.request.url?.host
+        guard host == "localhost" || host == "127.0.0.1",
+              let body = message.body as? [String: Any],
+              body["action"] as? String == "chooseFolder" else {
+            replyHandler(nil, "not allowed")
+            return
+        }
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.canCreateDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.prompt = "Use This Folder"
+        panel.message = (body["message"] as? String) ?? "Choose a folder"
+        // Start at what is already typed, else iCloud Drive, else the home folder.
+        let typed = ((body["start"] as? String) ?? "").replacingOccurrences(of: "~", with: NSHomeDirectory())
+        let icloud = NSHomeDirectory() + "/Library/Mobile Documents/com~apple~CloudDocs"
+        var isDir: ObjCBool = false
+        for candidate in [typed, (typed as NSString).deletingLastPathComponent, icloud] where !candidate.isEmpty {
+            if FileManager.default.fileExists(atPath: candidate, isDirectory: &isDir), isDir.boolValue {
+                panel.directoryURL = URL(fileURLWithPath: candidate)
+                break
+            }
+        }
+        panel.beginSheetModal(for: window) { response in
+            if response == .OK, let url = panel.url {
+                // Touch it from the app itself, so any macOS question is asked here, in front of the person.
+                _ = try? FileManager.default.contentsOfDirectory(atPath: url.path)
+                replyHandler(url.path, nil)
+            } else {
+                replyHandler(NSNull(), nil)
+            }
+        }
+    }
 
     func webView(
         _ webView: WKWebView,

@@ -77,6 +77,7 @@ export {
   saveDeviceNameAction,
   saveSyncSettingsAction,
   syncNowAction,
+  openPrivacySettingsAction,
   saveNotificationSettingsAction,
   saveUpdateSettingsAction,
 } from "./settings";
