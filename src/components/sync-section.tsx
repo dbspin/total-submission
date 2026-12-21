@@ -60,6 +60,13 @@ export function SyncSection({ params }: { params: { sync_error?: string } }) {
         </p>
       ) : null}
 
+      {enabled ? null : (
+        <p className="mt-3 rounded-lg border border-amber/25 bg-amber-soft px-3 py-2 text-[12.5px] text-amber">
+          Sync is off on this Mac, so nothing is being shared or received. Choose the same folder on every
+          Mac and press Turn on sync.
+        </p>
+      )}
+
       <form action={saveSyncSettingsAction} className="mt-4 flex flex-wrap items-end gap-3">
         <div className="min-w-64 flex-[2]">
           <label htmlFor="sync_folder" className={labelClass}>
@@ -120,6 +127,12 @@ export function SyncSection({ params }: { params: { sync_error?: string } }) {
             className={cn(inputClass, "mt-1.5")}
           />
         </AutoSaveForm>
+      ) : null}
+
+      {enabled && !result ? (
+        <p className="mt-4 border-t border-line pt-3 text-[12px] text-ink-faint">
+          Sync is on but has not run yet. Press Sync now.
+        </p>
       ) : null}
 
       {enabled && result ? (

@@ -6,6 +6,7 @@ import { CelebrationHost } from "@/components/celebration-host";
 import { HelpButton } from "@/components/help-panel";
 import { NavTabs } from "@/components/nav-tabs";
 import { SearchField } from "@/components/search-field";
+import { TabMemory } from "@/components/tab-memory";
 import { TooltipLayer } from "@/components/tooltip-layer";
 import { CELEBRATION_KEY, SOUND_KEY, settingOn } from "@/lib/celebrate";
 import { aiKeyAdded } from "@/server/llm/client";
@@ -44,6 +45,9 @@ export function AppShell({
 
           <div className="order-last flex w-full min-w-0 overflow-x-auto min-[1180px]:order-none min-[1180px]:w-auto min-[1180px]:shrink-0 min-[1180px]:overflow-visible">
             <NavTabs hidden={hidden} />
+            <Suspense fallback={null}>
+              <TabMemory />
+            </Suspense>
           </div>
 
           <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-2">

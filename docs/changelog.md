@@ -11,6 +11,18 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 ## 2026-12-21 · Turning on sync no longer freezes the app
 
 **Fixed.** Turn on sync and Sync now ran the whole first sync inside the click, copying every attached file into the shared folder (often iCloud) one after another on the app's only thread, so the button hung and every page waited behind it. **Changed.** The click now saves the folder and returns at once (buttons say "Turning on…" / "Starting…"); the other Mac's changes merge straight away and attached files are copied across a few at a time in the background, with Settings showing "Syncing now" and refreshing itself. The 5-minute job does the same. **Checked.** Typecheck, `npm run check sync`.
+## 2026-12-21 · Pages no longer stall while looking for shared-folder invitations
+
+**Fixed.** Every few minutes, one page (Settings, Projects, any tab) took 6–7 s to open, more often after the app had been running for hours. Cause: the invitation banner is in the layout of every page, and every 20 seconds it listed folders in iCloud Drive, Dropbox, Documents and each cloud drive under Library/CloudStorage, synchronously, while the page waited. A slow or stale cloud mount made that listing last seconds. Now the pages answer from the last scan at once and the scan runs in the background, folder by folder, with an 8-second limit. A new invitation can show one page later than before; joining by pasted link still looks straight away.
+
+**Verified.** `npm run check shared`, typecheck; the call that used to cost about 100 ms per cold page here (6–7 s on the installed app) now returns in about 1 ms.
+## 2026-12-21 · Tabs remember where you were
+
+**Added.** Each tab remembers its place while the app is open: its filters, status button, search, an opened item and how far down you had scrolled. Pressing a tab key (or ⌘1–⌘7) returns there instead of to the top. Pressing the key of the tab you are already on goes to its front page. The place is kept in a session cookie (`ts-tabs`, one JSON object, section to address; only same-section paths are accepted back) and the scroll in `sessionStorage`; one-off messages such as error banners are not remembered. Quitting the app forgets it all, so Projects starts on **All** each launch (the Projects filter cookie is now a session cookie too, and also keeps the status button).
+
+**Changed.** Going back to a tab within 30 seconds shows it from the browser-side cache at once (`staleTimes.dynamic`); any save clears it, so edits show straight away. The chosen type and status cards under Projects, and the status cards, show their choice with a light tint instead of the solid colour of the row above (loud, calm, light and dark); in the calm look the chosen status card was not marked at all before. No migration, no stored setting changed.
+
+**Verified.** `npm run check`; production build against 3,000 projects and 5,000 calls: a bare tab key sends to the remembered address, an address from another site or section in the cookie is ignored, Screen → Drafting → Research → back restores both filters and the scroll; the four looks (loud/calm, light/dark) checked in the browser pane. Not measured: the Mac window itself (WKWebView). The server render of Projects is about 30 ms on the installed copy and a tab change took about 90 ms in the browser pane, so a multi-second wait was not reproduced; see the PR.
 
 ---
 
@@ -333,6 +345,12 @@ between Macs can matter when two people edit within seconds of each other.
 **Verified.** `npm run smoke:shared` (two throwaway data folders and one shared folder: join, the
 other project staying private, quiet merges, a held clash on both sides, a choice both ways, a deletion,
 a web link, stopping). Typecheck.
+## 2026-12-21 · Settings says plainly when sync is off
+
+**Changed.** Settings → Sync between computers now shows a warning when no shared folder is turned on
+(the folder box is pre-filled with the iCloud suggestion, which looked like it was already in use), and a
+note when sync is on but has not run yet. **Why.** A Mac that never pressed Turn on sync silently reported
+"not set up", so projects did not move between two Macs. **Checked.** Typecheck.
 
 ---
 
