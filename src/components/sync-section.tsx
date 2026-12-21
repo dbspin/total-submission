@@ -7,7 +7,8 @@ import { AutoSaveForm } from "@/components/auto-save-form";
 import { buttonClass, inputClass, labelClass, primaryButtonClass } from "@/components/settings-ui";
 import { saveDeviceNameAction, saveSyncSettingsAction, syncNowAction } from "@/server/actions";
 import { getSetting } from "@/server/settings";
-import { deviceIdentity, lastSyncResult, suggestedSyncFolder } from "@/server/sync/engine";
+import { SyncProgress, SyncSubmit } from "@/components/sync-controls";
+import { deviceIdentity, lastSyncResult, suggestedSyncFolder, syncRunning } from "@/server/sync/engine";
 
 function when(iso: string): string {
   return fmtDate(new Date(iso), getFormatPrefs(), {
@@ -24,6 +25,7 @@ export function SyncSection({ params }: { params: { sync_error?: string } }) {
   const device = deviceIdentity();
   const result = lastSyncResult();
   const enabled = folder.length > 0;
+  const running = syncRunning();
 
   return (
     <section className="card p-5 lg:col-span-2">
@@ -41,13 +43,13 @@ export function SyncSection({ params }: { params: { sync_error?: string } }) {
         </div>
         {enabled ? (
           <form action={syncNowAction}>
-            <button
-              data-tip="Swap changes with the other Mac now instead of waiting up to five minutes"
-              type="submit"
+            <SyncSubmit
+              tip="Swap changes with the other Mac now instead of waiting up to five minutes"
+              pendingLabel="Starting…"
               className={buttonClass}
             >
               <RefreshCw className="size-3.5" /> Sync now
-            </button>
+            </SyncSubmit>
           </form>
         ) : null}
       </div>
@@ -57,6 +59,13 @@ export function SyncSection({ params }: { params: { sync_error?: string } }) {
           Sync problem: {params.sync_error}
         </p>
       ) : null}
+
+      {enabled ? null : (
+        <p className="mt-3 rounded-lg border border-amber/25 bg-amber-soft px-3 py-2 text-[12.5px] text-amber">
+          Sync is off on this Mac, so nothing is being shared or received. Choose the same folder on every
+          Mac and press Turn on sync.
+        </p>
+      )}
 
       <form action={saveSyncSettingsAction} className="mt-4 flex flex-wrap items-end gap-3">
         <div className="min-w-64 flex-[2]">
@@ -80,15 +89,15 @@ export function SyncSection({ params }: { params: { sync_error?: string } }) {
           </div>
         )}
         <div className="flex gap-2">
-          <button
-            data-tip={enabled ? "Move syncing to this folder" : "Start syncing through this folder"}
-            type="submit"
+          <SyncSubmit
+            tip={enabled ? "Move syncing to this folder" : "Start syncing through this folder"}
             name="intent"
             value="save"
+            pendingLabel={enabled ? "Switching…" : "Turning on…"}
             className={primaryButtonClass}
           >
             {enabled ? "Use this folder" : "Turn on sync"}
-          </button>
+          </SyncSubmit>
           {enabled ? (
             <button
               data-tip="Stop syncing. Nothing on this Mac is deleted"
@@ -118,6 +127,12 @@ export function SyncSection({ params }: { params: { sync_error?: string } }) {
             className={cn(inputClass, "mt-1.5")}
           />
         </AutoSaveForm>
+      ) : null}
+
+      {enabled && !result ? (
+        <p className="mt-4 border-t border-line pt-3 text-[12px] text-ink-faint">
+          Sync is on but has not run yet. Press Sync now.
+        </p>
       ) : null}
 
       {enabled && result ? (

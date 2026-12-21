@@ -19,6 +19,54 @@ HTTP errors (404, 500) are not retried.
 
 **Verified.** Both adapters run live against the sites from this Mac and parse (Arts Council 3 schemes,
 Screen Skills 6 upcoming courses); `npm run check`.
+## 2026-12-21 · Turning on sync no longer freezes the app
+
+**Fixed.** Turn on sync and Sync now ran the whole first sync inside the click, copying every attached file into the shared folder (often iCloud) one after another on the app's only thread, so the button hung and every page waited behind it. **Changed.** The click now saves the folder and returns at once (buttons say "Turning on…" / "Starting…"); the other Mac's changes merge straight away and attached files are copied across a few at a time in the background, with Settings showing "Syncing now" and refreshing itself. The 5-minute job does the same. **Checked.** Typecheck, `npm run check sync`.
+## 2026-12-21 · Pages no longer stall while looking for shared-folder invitations
+
+**Fixed.** Every few minutes, one page (Settings, Projects, any tab) took 6–7 s to open, more often after the app had been running for hours. Cause: the invitation banner is in the layout of every page, and every 20 seconds it listed folders in iCloud Drive, Dropbox, Documents and each cloud drive under Library/CloudStorage, synchronously, while the page waited. A slow or stale cloud mount made that listing last seconds. Now the pages answer from the last scan at once and the scan runs in the background, folder by folder, with an 8-second limit. A new invitation can show one page later than before; joining by pasted link still looks straight away.
+
+**Verified.** `npm run check shared`, typecheck; the call that used to cost about 100 ms per cold page here (6–7 s on the installed app) now returns in about 1 ms.
+## 2026-12-21 · Tabs remember where you were
+
+**Added.** Each tab remembers its place while the app is open: its filters, status button, search, an opened item and how far down you had scrolled. Pressing a tab key (or ⌘1–⌘7) returns there instead of to the top. Pressing the key of the tab you are already on goes to its front page. The place is kept in a session cookie (`ts-tabs`, one JSON object, section to address; only same-section paths are accepted back) and the scroll in `sessionStorage`; one-off messages such as error banners are not remembered. Quitting the app forgets it all, so Projects starts on **All** each launch (the Projects filter cookie is now a session cookie too, and also keeps the status button).
+
+**Changed.** Going back to a tab within 30 seconds shows it from the browser-side cache at once (`staleTimes.dynamic`); any save clears it, so edits show straight away. The chosen type and status cards under Projects, and the status cards, show their choice with a light tint instead of the solid colour of the row above (loud, calm, light and dark); in the calm look the chosen status card was not marked at all before. No migration, no stored setting changed.
+
+**Verified.** `npm run check`; production build against 3,000 projects and 5,000 calls: a bare tab key sends to the remembered address, an address from another site or section in the cookie is ignored, Screen → Drafting → Research → back restores both filters and the scroll; the four looks (loud/calm, light/dark) checked in the browser pane. Not measured: the Mac window itself (WKWebView). The server render of Projects is about 30 ms on the installed copy and a tab change took about 90 ms in the browser pane, so a multi-second wait was not reproduced; see the PR.
+
+---
+
+## 2026-12-21 · Projects tab loads quickly with thousands of projects
+
+**Fixed.** With 3,000 invented projects the Projects tab took 1.0–1.5 s to render and sent a 19 MB page. Now it takes about 0.06 s and 380 KB. Causes: every card and row carried its own delete dialog, with five count queries run per project (one of them scanning research notes, which have no project index); the page read every column, including long synopses, for every project; the list view's counts were worked out even in Cards view; and every card was drawn at once.
+
+**Changed.** Cards and List show 60 at a time with a **Show more** link that keeps the filters, kind of work, type, stage and search. The delete dialog is built when you press the bin, and it asks what goes with the project then ("Checking what goes with it…" for a moment). The category, type and stage counts are tallied once. The "only a number as a title" box lists the first 24, with their latest sends fetched in one query, and says so. The remembered category and view and the Screen types are unchanged. No migration and no stored value changed.
+
+**Verified.** `npm run check`; 3,000 projects with ~7,000 submissions, files and applications (`scripts/perf-seed.ts`), production build, before and after timings in the PR; opened the delete dialog and Show more in the running app.
+
+---
+
+## 2026-12-21 · Screen, with types under each kind of work
+
+**Changed.** On Projects the **Film** toggle is now **Screen**. Choosing any kind of work (Screen, Writing, Stage, …) adds a row of its types underneath with counts, for example Screen → Feature film, Short film, Documentary, Animation, TV series, TV drama, TV unscripted, Web series, Comedy. Picking one narrows the cards, list and stage counts; picking another kind of work clears it. The choice is remembered with the view.
+
+**Added.** Three project types: **Comedy**, **TV series** and **Web series** (also in the project form, sharing and import). No migration: formats are plain text, existing projects keep theirs, and old `?category=film` links and saved views open as Screen. A build older than this shows the new types under Other.
+
+**Verified.** `npm run check`; in the running app, see the PR.
+---
+
+## 2026-12-21 · Planning tab first, Activity search, accepted / rejected dates, Submitted in Research, Add project in Apply
+
+**Changed.** The To do tab is now **Planning** and is tab 1 (⌘1); Focus, Research, Projects, Jobs, Apply and Activity are 2–7. The route stays `/todo`, so stored hidden-section settings and bookmarks keep working; Focus is still where the app opens. Help and tooltips use the new names and numbers. The README gains requirements (Apple Silicon, macOS 13.5) and the Mac build's minimum version is 13.5.
+
+**Added.** Activity is searched from the header like the other tabs (applications, submissions and the Changes list), with a banner and a Clear search link. Projects: a **Accepted / rejected on** box beside **Sent** (stored in the existing `responded_at`; applications use the existing `decision_at`, also on the application page next to Status). A submission opens in place to amend status, both dates, fee, reply and link; applications get an **Update** form with status and dates. Research: a **Submitted** tab; calls you have already sent leave Deadlines and Past. Apply: **+ Add project** on each column starts an application on a chosen call, for a chosen project, in that status.
+
+**Data.** No migration and no new settings: every field already existed and already syncs and shares. Dates left blank stay null.
+
+**Verified.** `npm run check` (24 checks) and a production build; in the running app on sample data: nav shows Planning as 01 and /nav/1 goes to Planning; Activity search filters rows and shows a clear link; a submission recorded with both dates, amended to rejected with a new date, and counts updated; an application updated from its project; Research Submitted tab lists a call once its application is sent; Apply + Add project created a card in the column showing its project. Not checked: the Mac menu bar ⌘1 to ⌘7 itself (it uses /nav/N, which was), the calm look and dark mode, sync and share between two Macs (no schema change, existing columns).
+
+**Found while testing.** Applications cannot exist without a call or a job (a database trigger), so Apply's + Add project asks for a call as well as a project.
 
 ---
 
@@ -308,6 +356,12 @@ between Macs can matter when two people edit within seconds of each other.
 **Verified.** `npm run smoke:shared` (two throwaway data folders and one shared folder: join, the
 other project staying private, quiet merges, a held clash on both sides, a choice both ways, a deletion,
 a web link, stopping). Typecheck.
+## 2026-12-21 · Settings says plainly when sync is off
+
+**Changed.** Settings → Sync between computers now shows a warning when no shared folder is turned on
+(the folder box is pre-filled with the iCloud suggestion, which looked like it was already in use), and a
+note when sync is on but has not run yet. **Why.** A Mac that never pressed Turn on sync silently reported
+"not set up", so projects did not move between two Macs. **Checked.** Typecheck.
 
 ---
 

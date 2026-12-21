@@ -89,7 +89,7 @@ as the code.
 ### The app (recommended)
 
 `Total Submission.app` is a self-contained Mac app: it carries its own copy of Node and the
-server, so the Mac it runs on needs nothing else installed (macOS 13 or later).
+server, so the Mac it runs on needs nothing else installed (macOS 13.5 or later).
 
 Get it in one of two ways:
 

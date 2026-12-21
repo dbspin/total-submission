@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 
 import { getDb } from "../db";
 import { filesDir } from "../db/paths";
@@ -154,6 +154,23 @@ export function listProjects() {
   return getDb().select().from(projects).orderBy(desc(projects.updatedAt)).all();
 }
 
+/** The columns a project card or row needs; skips the synopsis, credits and tags, which can be large. */
+export function listProjectCards() {
+  return getDb()
+    .select({
+      id: projects.id,
+      title: projects.title,
+      format: projects.format,
+      stage: projects.stage,
+      status: projects.status,
+      logline: projects.logline,
+      budgetTarget: projects.budgetTarget,
+    })
+    .from(projects)
+    .orderBy(desc(projects.updatedAt))
+    .all();
+}
+
 export function getProject(id: string) {
   return getDb().select().from(projects).where(eq(projects.id, id)).get() ?? null;
 }
@@ -166,6 +183,9 @@ const FORMAT_DISCIPLINES: Record<ProjectFormat, string[]> = {
   tv_drama: ["tv"],
   tv_unscripted: ["tv"],
   animation: ["animation"],
+  tv_series: ["tv"],
+  web_series: ["tv"],
+  comedy: ["film", "tv"],
   novel: ["literature", "fiction"],
   short_stories: ["literature", "fiction"],
   poetry_collection: ["poetry", "literature"],
@@ -511,6 +531,22 @@ export function addSubmission(input: SubmissionInput): string {
   return id;
 }
 
+export type SubmissionPatch = Partial<Omit<SubmissionInput, "projectId">>;
+
+/** Changes the fields given; anything left out stays as it was. null clears a date, fee or text. */
+export function updateSubmission(id: string, patch: SubmissionPatch): void {
+  const set: Partial<typeof projectSubmissions.$inferInsert> = { updatedAt: new Date() };
+  if (patch.outlet !== undefined && patch.outlet.trim()) set.outlet = patch.outlet.trim();
+  if (patch.kind !== undefined) set.kind = patch.kind;
+  if (patch.status !== undefined) set.status = patch.status;
+  if (patch.submittedAt !== undefined) set.submittedAt = patch.submittedAt;
+  if (patch.respondedAt !== undefined) set.respondedAt = patch.respondedAt;
+  if (patch.feeCents !== undefined) set.feeCents = patch.feeCents;
+  if (patch.response !== undefined) set.response = patch.response?.trim() || null;
+  if (patch.url !== undefined) set.url = patch.url?.trim() || null;
+  getDb().update(projectSubmissions).set(set).where(eq(projectSubmissions.id, id)).run();
+}
+
 export function deleteSubmission(id: string): void {
   getDb().delete(projectSubmissions).where(eq(projectSubmissions.id, id)).run();
 }
@@ -527,6 +563,28 @@ export function submissionsForProject(projectId: string) {
       desc(projectSubmissions.createdAt),
     )
     .all();
+}
+
+/** The newest send for each of several projects, in one query. */
+export function latestSubmissionsFor(projectIds: string[]) {
+  const out = new Map<string, { outlet: string; submittedAt: Date | null }>();
+  if (projectIds.length === 0) return out;
+  const rows = getDb()
+    .select({
+      projectId: projectSubmissions.projectId,
+      outlet: projectSubmissions.outlet,
+      submittedAt: projectSubmissions.submittedAt,
+    })
+    .from(projectSubmissions)
+    .where(inArray(projectSubmissions.projectId, projectIds))
+    .orderBy(
+      sql`${projectSubmissions.submittedAt} is null`,
+      desc(projectSubmissions.submittedAt),
+      desc(projectSubmissions.createdAt),
+    )
+    .all();
+  for (const row of rows) if (!out.has(row.projectId)) out.set(row.projectId, row);
+  return out;
 }
 
 export function submissionStats(projectId: string): {

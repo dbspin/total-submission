@@ -1,7 +1,7 @@
 "use client";
 
 import { Trash2 } from "lucide-react";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -23,34 +23,54 @@ export function DeleteProjectButton({
   id,
   title,
   impact,
+  loadImpact,
   action,
   variant = "icon",
   className,
 }: {
   id: string;
   title: string;
-  impact: DeleteImpact;
+  /** Pass it when it is already known; otherwise pass loadImpact and it is fetched on open. */
+  impact?: DeleteImpact;
+  loadImpact?: (id: string) => Promise<DeleteImpact>;
   action: (formData: FormData) => Promise<void>;
   variant?: "icon" | "full";
   className?: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
+  const [loaded, setLoaded] = useState<DeleteImpact | null>(impact ?? null);
 
+  // The dialog is only built once asked for, so a long list of projects stays light.
+  useEffect(() => {
+    if (open && dialog.current && !dialog.current.open) dialog.current.showModal();
+  }, [open]);
+
+  const openDialog = () => {
+    setOpen(true);
+    if (!loaded && loadImpact) {
+      loadImpact(id)
+        .then(setLoaded)
+        .catch(() => setLoaded({ submissions: 0, files: 0, links: 0, applications: 0, notes: 0 }));
+    }
+  };
+
+  const known = loaded;
   const removed = [
-    impact.submissions > 0 ? plural(impact.submissions, "submission") : null,
-    impact.files > 0 ? plural(impact.files, "file") : null,
-    impact.links > 0 ? plural(impact.links, "scheme link") : null,
+    known && known.submissions > 0 ? plural(known.submissions, "submission") : null,
+    known && known.files > 0 ? plural(known.files, "file") : null,
+    known && known.links > 0 ? plural(known.links, "scheme link") : null,
   ].filter(Boolean);
   const kept = [
-    impact.applications > 0 ? plural(impact.applications, "application") : null,
-    impact.notes > 0 ? plural(impact.notes, "research note") : null,
+    known && known.applications > 0 ? plural(known.applications, "application") : null,
+    known && known.notes > 0 ? plural(known.notes, "research note") : null,
   ].filter(Boolean);
 
   return (
     <>
       <button
         type="button"
-        onClick={() => dialog.current?.showModal()}
+        onClick={openDialog}
         data-tip={`Delete “${title}”`}
         aria-label={`Delete project ${title}`}
         className={cn(
@@ -63,8 +83,10 @@ export function DeleteProjectButton({
         <Trash2 className="size-3.5" />
         {variant === "full" ? "Delete project" : null}
       </button>
+      {open ? (
       <dialog
         ref={dialog}
+        onClose={() => setOpen(false)}
         aria-labelledby={`delete-${id}`}
         className="m-auto w-[min(92vw,26rem)] rounded-lg border border-line-strong bg-surface p-5 text-ink shadow-xl backdrop:bg-black/40"
       >
@@ -74,9 +96,11 @@ export function DeleteProjectButton({
             Delete “{title}”?
           </h2>
           <p className="mt-2 text-[13px] leading-relaxed text-ink-soft">
-            {removed.length > 0
-              ? `This permanently removes the project together with its ${removed.join(", ")}.`
-              : "This permanently removes the project. It has no submissions, files or scheme links."}
+            {!known
+              ? "Checking what goes with it…"
+              : removed.length > 0
+                ? `This permanently removes the project together with its ${removed.join(", ")}.`
+                : "This permanently removes the project. It has no submissions, files or scheme links."}
             {kept.length > 0
               ? ` Its ${kept.join(" and ")} stay, but are no longer tied to a project.`
               : ""}
@@ -95,13 +119,15 @@ export function DeleteProjectButton({
             </button>
             <button
               type="submit"
-              className="rounded-md bg-red-600 px-3 py-1.5 text-[13px] font-medium text-white hover:bg-red-700"
+              disabled={!known}
+              className="rounded-md bg-red-600 px-3 disabled:opacity-50 py-1.5 text-[13px] font-medium text-white hover:bg-red-700"
             >
               Delete project
             </button>
           </div>
         </form>
       </dialog>
+      ) : null}
     </>
   );
 }

@@ -27,12 +27,12 @@ export const HELP_TOPICS: HelpTopic[] = [
     intro:
       "Total Submission keeps your work, the calls it could go to and the applications you send in one place, on this Mac. The sections along the top run in the order you'd use them.",
     items: [
-      { term: "01 Focus", text: "The one thing most worth doing now. Start here if you don't know where to start." },
-      { term: "02 Research", text: "Funding, festivals, residencies, publishers and training, with their deadlines." },
-      { term: "03 Projects", text: "Your films, books, scripts and stories, with their files and where they've been sent." },
-      { term: "04 Jobs", text: "Paid roles from six job boards, scored against what you're looking for." },
-      { term: "05 Apply", text: "Every application you've started, with its checklist, from first step to result." },
-      { term: "06 To do", text: "Tasks with optional reminders, notes and a scratch pad, for the small things that don't belong anywhere else." },
+      { term: "01 Planning", text: "Tasks with optional reminders, notes and a scratch pad, for the small things that don't belong anywhere else." },
+      { term: "02 Focus", text: "The one thing most worth doing now. Start here if you don't know where to start." },
+      { term: "03 Research", text: "Funding, festivals, residencies, publishers and training, with their deadlines." },
+      { term: "04 Projects", text: "Your films, books, scripts and stories, with their files and where they've been sent." },
+      { term: "05 Jobs", text: "Paid roles from six job boards, scored against what you're looking for." },
+      { term: "06 Apply", text: "Every application you've started, with its checklist, from first step to result." },
       { term: "Events", text: "Cheap, art and underground things to do in Dublin and Berlin. It sits behind the calendar icon at the top right, beside Help and Notifications." },
       {
         term: "Money and dates",
@@ -109,6 +109,7 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: "Switch between dated calls, courses and mentoring schemes, and the full list of organisations the app follows.",
       },
       { term: "Auto or Manual", text: "Auto sources are read by the app on a schedule. Manual ones are links you check yourself." },
+      { term: "Submitted", text: "Schemes you have already applied to (submitted, under review, awarded or unsuccessful). They leave Deadlines and Past once sent, so those lists only show what you can still act on." },
       { term: "Past", text: "Calls that have closed or whose deadline has gone by. They stay out of Deadlines so the list starts with what you can still apply to." },
       { term: "Bin and Restore", text: "Bin hides a call that isn't for you. The Binned view lists them so you can bring one back." },
       { term: "Check now", text: "Reads every connected source straight away instead of waiting for the next scheduled check." },
@@ -146,8 +147,9 @@ export const HELP_TOPICS: HelpTopic[] = [
     title: "Projects: the work itself",
     intro: "Each film, book, script, play, radio piece or artwork you're working on, with its stage, files and history.",
     items: [
-      { term: "Kind of work", text: "The toggle at the top switches between All, Film, Writing, Stage, Audio, Fine art and Other. The stage keys and cards below follow it." },
-      { term: "Cards and List", text: "Projects open as cards by default. List shows the same projects as a table with counts of applications, submissions and schemes." },
+      { term: "Kind of work", text: "The toggle at the top switches between All, Screen, Writing, Stage, Audio, Fine art and Other. Choosing one adds a row of types under it (Screen shows Feature film, Short film, Documentary, Animation, TV series, TV drama, TV unscripted, Web series and Comedy), and the stage keys and cards below follow both. Press the same type again, or All, to widen it." },
+      { term: "Where you left off", text: "Each tab remembers where you were while the app is open: press a tab key and you return to the same filters, status button, opened item, search and scroll position. Press the key of the tab you are already on to go back to its front page. Projects starts on All each time the app opens." },
+      { term: "Cards and List", text: "Projects open as cards by default. List shows the same projects as a table with counts of applications, submissions and schemes. Both show 60 at a time; use Show more at the bottom for the next batch." },
       { term: "Card and list icons", text: "A paperclip means files are attached to the project. An hourglass means it is awaiting a reply to a submission or a submitted application. Rest the pointer on one for the count." },
       { term: "Only a number as a title", text: "Some imports (Submittable) give only a number such as 2270. Those are listed at the top with a box to type the real title; press Enter and the submissions stay with it." },
       { term: "Delete a project", text: "The bin button on a card, a table row or inside the project asks first. Deleting removes the project with its submissions, files and scheme links. Applications and research notes stay, no longer tied to a project. It can't be undone, and importing from Submittable or FilmFreeway again won't bring it back. Adding a project with the same title yourself clears that." },
@@ -159,7 +161,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       { term: "Files", text: "Attach drafts, treatments and budgets. Pick the kind first, then choose the file: it is added straight away. Each upload keeps earlier versions." },
       {
         term: "Applications & submissions",
-        text: "One list of everywhere this piece has gone or is going. Applications open their checklist on Apply. Submissions are sends you record here (festivals, magazines, competitions); Submittable and FilmFreeway imports land here too. The counts include applications you have sent.",
+        text: "Click a submission to amend it: mark it accepted or rejected, set the Sent and Accepted / rejected dates, the fee, the reply and the link. On an application, Update changes its status and dates without leaving the project; the title still opens its checklist. One list of everywhere this piece has gone or is going. Applications open their checklist on Apply. Submissions are sends you record here (festivals, magazines, competitions); Submittable and FilmFreeway imports land here too. The counts include applications you have sent.",
       },
       {
         term: "Fits these schemes",
@@ -196,6 +198,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       "Every application you've started, from Jobs, Research or Focus, laid out as columns from first steps to result.",
     items: [
       { term: "Columns", text: "Each card sits in the column for its status. Choose a new status under a card and press Move." },
+      { term: "Add project", text: "Open + Add project on any column, pick one of your projects and the call it is for, and press Add. It starts an application on that call, tied to the project, in that column, with its checklist. The card shows its project. Every application belongs to a call or a job, so a call is always needed." },
       { term: "Delete", text: "The bin beside Move, on the application's page, and on its row in Activity removes the application with its checklist, snapshots and attached files, after asking. The funding call or job it came from stays. It can't be undone. If it was shared, sharing stops on this Mac and the others keep their copy." },
       { term: "Celebration", text: "Moving something to Submitted (here or inside the application) gives a small tick burst and two soft bell notes. It only happens when you do it yourself, never when the app loads or syncs. Settings → Celebration switches the sound or the animation off; with Reduce Motion on in macOS you get a calm tick." },
       {
@@ -242,12 +245,12 @@ export const HELP_TOPICS: HelpTopic[] = [
   },
   {
     id: "todo",
-    label: "To do",
+    label: "Planning",
     section: "todo",
-    title: "To do: tasks, notes and a scratch pad",
+    title: "Planning: tasks, notes and a scratch pad",
     intro: "A small place for what doesn't belong on a project or an application. It stays on this Mac and is never sent anywhere.",
     items: [
-      { term: "Add a task", text: "Type it and press Add. Give it a time under Remind me if you want a nudge; leave that empty for a plain to-do." },
+      { term: "Add a task", text: "Type it and press Add. Give it a time under Remind me if you want a nudge; leave that empty for a plain task." },
       { term: "Reminders", text: "When a time arrives, a reminder appears in Notifications (the bell), and as a Mac notification if you turned those on in Settings → Notifications. The Mac checks once a minute while the app is running, so a reminder missed while the Mac slept arrives when it wakes." },
       { term: "Snooze", text: "1 hour, Tomorrow or Next week move the reminder later and it fires again at the new time. Changing the time on the task does the same." },
       { term: "Tick off", text: "The square on the left marks a task done. Done lists the finished ones: Restore puts one back, Clear hides it." },
@@ -284,7 +287,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     title: "Search and notifications",
     intro: "Two buttons at the top right help you find things and keep up.",
     items: [
-      { term: "Search (⌘K)", text: "Searches only the tab you are on, never the whole app. Research: calls and sources. Focus: the suggestions waiting for you, by title, organisation, kind and notes, and the one-at-a-time flow carries on with the matches. Settings: hides every section that doesn't match, looking at titles, labels, descriptions and tooltips (try “sync”, “backup”, “dark”, “currency”). Also projects, jobs, applications and events. Clear it from the banner it shows." },
+      { term: "Search (⌘K)", text: "Searches only the tab you are on, never the whole app. Research: calls and sources. Focus: the suggestions waiting for you, by title, organisation, kind and notes, and the one-at-a-time flow carries on with the matches. Settings: hides every section that doesn't match, looking at titles, labels, descriptions and tooltips (try “sync”, “backup”, “dark”, “currency”). Activity: applications, submissions and the Changes list, by title, outlet, status and who changed it. Also projects, jobs, applications and events. Clear it from the banner it shows." },
       {
         term: "Notifications (the bell)",
         text: "Deadlines coming up, new rounds, new matching jobs and your daily Focus nudge. The number shows how many are unread.",
@@ -435,7 +438,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     title: "The Mac app",
     intro: "The app runs in its own window and keeps going in the background when the window is closed, like most Mac apps. Click its Dock icon to bring the window back.",
     items: [
-      { term: "⌘1 – ⌘7", text: "Jump between the sections, numbered as on the keys at the top. If you hide Jobs, the rest are renumbered. Events has no number: it is the calendar icon at the top right." },
+      { term: "⌘1 – ⌘7", text: "Jump between the sections, numbered as on the keys at the top, so Planning is ⌘1. If you hide Jobs, the rest are renumbered. Events has no number: it is the calendar icon at the top right." },
       { term: "⌘[ and ⌘]", text: "Go back and forward." },
       { term: "⌘,", text: "Open Settings." },
       { term: "⌘K", text: "Search the current tab (Focus and Settings too)." },

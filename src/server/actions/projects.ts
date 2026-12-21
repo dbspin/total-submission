@@ -10,8 +10,10 @@ import {
   addSubmission,
   createProject,
   deleteProject,
+  projectDeletionImpact,
   deleteFile,
   deleteSubmission,
+  updateSubmission,
   getProject,
   linkProjectToOpportunity,
   saveFile,
@@ -73,6 +75,11 @@ export async function updateProjectAction(formData: FormData): Promise<void> {
 
   revalidatePath(`/projects/${id}`);
   revalidatePath("/projects");
+}
+
+/** What deleting a project takes with it. Asked when the dialog opens, not for every card. */
+export async function projectDeletionImpactAction(id: string) {
+  return projectDeletionImpact(String(id));
 }
 
 export async function deleteProjectAction(formData: FormData): Promise<void> {
@@ -175,6 +182,7 @@ export async function addSubmissionAction(formData: FormData): Promise<void> {
   const kindRaw = String(formData.get("kind") ?? "publication");
   const statusRaw = String(formData.get("status") ?? "sent");
   const dateRaw = String(formData.get("submittedAt") ?? "").trim();
+  const respondedRaw = String(formData.get("respondedAt") ?? "").trim();
   const feeRaw = String(formData.get("fee") ?? "").trim();
   const fee = Number(feeRaw);
 
@@ -188,6 +196,7 @@ export async function addSubmissionAction(formData: FormData): Promise<void> {
       ? (statusRaw as (typeof SUBMISSION_STATUSES)[number])
       : "sent",
     submittedAt: dateRaw ? new Date(`${dateRaw}T12:00:00`) : null,
+    respondedAt: respondedRaw ? new Date(`${respondedRaw}T12:00:00`) : null,
     feeCents: feeRaw && Number.isFinite(fee) && fee > 0 ? Math.round(fee * 100) : null,
     response: String(formData.get("response") ?? ""),
     url: String(formData.get("url") ?? ""),
@@ -196,6 +205,37 @@ export async function addSubmissionAction(formData: FormData): Promise<void> {
 
   revalidatePath(`/projects/${projectId}`);
   revalidatePath("/projects");
+}
+
+/** Amends a recorded submission: status, both dates, fee, reply and link. */
+export async function updateSubmissionAction(formData: FormData): Promise<void> {
+  const id = String(formData.get("id") ?? "");
+  const projectId = String(formData.get("projectId") ?? "");
+  if (!id) return;
+
+  const date = (name: string) => {
+    const raw = String(formData.get(name) ?? "").trim();
+    return /^\d{4}-\d{2}-\d{2}$/.test(raw) ? new Date(`${raw}T12:00:00`) : null;
+  };
+  const kindRaw = String(formData.get("kind") ?? "");
+  const statusRaw = String(formData.get("status") ?? "");
+  const feeRaw = String(formData.get("fee") ?? "").trim();
+  const fee = Number(feeRaw);
+
+  updateSubmission(id, {
+    outlet: String(formData.get("outlet") ?? ""),
+    kind: (SUBMISSION_KINDS as readonly string[]).includes(kindRaw) ? (kindRaw as (typeof SUBMISSION_KINDS)[number]) : undefined,
+    status: (SUBMISSION_STATUSES as readonly string[]).includes(statusRaw) ? (statusRaw as (typeof SUBMISSION_STATUSES)[number]) : undefined,
+    submittedAt: date("submittedAt"),
+    respondedAt: date("respondedAt"),
+    feeCents: feeRaw && Number.isFinite(fee) && fee > 0 ? Math.round(fee * 100) : null,
+    response: String(formData.get("response") ?? ""),
+    url: String(formData.get("url") ?? ""),
+  });
+
+  if (projectId) revalidatePath(`/projects/${projectId}`);
+  revalidatePath("/projects");
+  revalidatePath("/activity");
 }
 
 export async function deleteSubmissionAction(formData: FormData): Promise<void> {
