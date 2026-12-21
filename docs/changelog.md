@@ -8,6 +8,12 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-21 · Share code box sits above Cards / List
+
+**Changed.** On Projects, the **Have a share code** box moved from the top of the page to just above the kind
+filters and the Cards / List switch, where people look when they start to share.
+
+**Verified.** `npm run check`; in the running app (loud and calm, light and dark, 1280px).
 ## 2026-12-21 · Full backup and restore
 
 **Added.** Settings → Backup now makes one dated archive (`total-submission-backup-….tar.gz`) holding a
