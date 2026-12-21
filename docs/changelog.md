@@ -8,6 +8,17 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-21 · Source checks retry when the network blinks
+
+**Fixed.** The Screen Skills Ireland and Arts Council of Ireland checks were reported as failed. The sites and
+parsers are fine: the app's own run history shows both parsing on every recent run (3 schemes, 6 courses), and the
+failures were all `fetch failed` or `The operation was aborted due to timeout`, some after 15 minutes, which is
+the Mac sleeping or Wi-Fi reconnecting mid-check. A check now retries a failed request twice (after 4 s and 15 s)
+before it counts as failed, for every source, so waking from sleep no longer raises a "check failed" alert. Real
+HTTP errors (404, 500) are not retried.
+
+**Verified.** Both adapters run live against the sites from this Mac and parse (Arts Council 3 schemes,
+Screen Skills 6 upcoming courses); `npm run check`.
 ## 2026-12-21 · Turning on sync no longer freezes the app
 
 **Fixed.** Turn on sync and Sync now ran the whole first sync inside the click, copying every attached file into the shared folder (often iCloud) one after another on the app's only thread, so the button hung and every page waited behind it. **Changed.** The click now saves the folder and returns at once (buttons say "Turning on…" / "Starting…"); the other Mac's changes merge straight away and attached files are copied across a few at a time in the background, with Settings showing "Syncing now" and refreshing itself. The 5-minute job does the same. **Checked.** Typecheck, `npm run check sync`.
