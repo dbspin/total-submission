@@ -69,6 +69,9 @@ export const PROJECT_FORMATS = [
   "tv_drama",
   "tv_unscripted",
   "animation",
+  "tv_series",
+  "web_series",
+  "comedy",
   "novel",
   "short_stories",
   "poetry_collection",
@@ -417,6 +420,8 @@ export const events = sqliteTable(
       .default([]),
     starred: integer("starred", { mode: "boolean" }).notNull().default(false),
     archived: integer("archived", { mode: "boolean" }).notNull().default(false),
+    /** "Not for me": hidden from the lists on this computer, restorable. Listing runs never touch it. */
+    dismissed: integer("dismissed", { mode: "boolean" }).notNull().default(false),
     firstSeenAt: integer("first_seen_at", { mode: "timestamp_ms" }).notNull().default(now),
     lastSeenAt: integer("last_seen_at", { mode: "timestamp_ms" }).notNull().default(now),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().default(now),
@@ -529,11 +534,11 @@ export const files = sqliteTable(
   {
     id: text("id").primaryKey(),
     ownerType: text("owner_type")
-      .$type<"project" | "application" | "opportunity" | "note">()
+      .$type<"project" | "application" | "opportunity" | "note" | "bank">()
       .notNull(),
     ownerId: text("owner_id").notNull(),
     kind: text("kind")
-      .$type<"script" | "treatment" | "budget" | "letter" | "proof" | "image" | "link" | "other">()
+      .$type<"script" | "treatment" | "budget" | "letter" | "proof" | "image" | "link" | "cv" | "other">()
       .notNull()
       .default("other"),
     title: text("title").notNull(),
@@ -826,6 +831,38 @@ export const focusLog = sqliteTable(
 );
 
 /* ------------------------------------------------------------------ */
+/* To do                                                               */
+/* ------------------------------------------------------------------ */
+
+export const TODO_KINDS = ["task", "note"] as const;
+export type TodoKind = (typeof TODO_KINDS)[number];
+
+/**
+ * The To do tab: small tasks with an optional reminder time, and free notes.
+ * A reminder that falls due becomes an ordinary notification (see notify.ts),
+ * once: `remindedAt` records it. Nothing is deleted behind the person's back;
+ * `archived` hides a finished one and the page offers Restore.
+ */
+export const todoItems = sqliteTable(
+  "todo_items",
+  {
+    id: text("id").primaryKey(),
+    kind: text("kind").$type<TodoKind>().notNull().default("task"),
+    title: text("title").notNull(),
+    body: text("body").notNull().default(""),
+    /** When to raise a notification. Null: no reminder. */
+    remindAt: integer("remind_at", { mode: "timestamp_ms" }),
+    remindedAt: integer("reminded_at", { mode: "timestamp_ms" }),
+    doneAt: integer("done_at", { mode: "timestamp_ms" }),
+    archived: integer("archived", { mode: "boolean" }).notNull().default(false),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().default(now),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull().default(now),
+  },
+  (t) => [index("todo_items_remind_idx").on(t.remindAt)],
+);
+export type TodoItem = typeof todoItems.$inferSelect;
+
+/* ------------------------------------------------------------------ */
 /* Sync between computers                                              */
 /* ------------------------------------------------------------------ */
 
@@ -858,6 +895,107 @@ export const syncAliases = sqliteTable(
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().default(now),
   },
   (t) => [uniqueIndex("sync_aliases_remote_idx").on(t.tableName, t.remoteId)],
+);
+
+/**
+ * A project shared with another person through its own folder. One row per
+ * project on this computer; `id` is the same on every member's computer (it is
+ * written into the folder's space.json). The live database is never in the folder.
+ */
+export const sharedSpaces = sqliteTable(
+  "shared_spaces",
+  {
+    id: text("id").primaryKey(),
+    /** "project" or "application". */
+    kind: text("kind").notNull().default("project"),
+    /** The project's or the application's id. */
+    projectId: text("project_id").notNull(),
+    name: text("name").notNull(),
+    folder: text("folder").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().default(now),
+    lastSyncAt: integer("last_sync_at", { mode: "timestamp_ms" }),
+    lastMessage: text("last_message"),
+  },
+  (t) => [uniqueIndex("shared_spaces_project_idx").on(t.projectId)],
+);
+
+/**
+ * The edit time of each shared row at the last sync. A change since then, on
+ * both sides, is a clash. Rows stay here after deletion so the deletion can
+ * still be passed on.
+ */
+export const sharedBase = sqliteTable(
+  "shared_base",
+  {
+    spaceId: text("space_id").notNull(),
+    tableName: text("table_name").notNull(),
+    rowId: text("row_id").notNull(),
+    updatedAt: integer("updated_at").notNull().default(0),
+  },
+  (t) => [uniqueIndex("shared_base_row_idx").on(t.spaceId, t.tableName, t.rowId)],
+);
+
+/** Same row edited on two computers between syncs: held here until someone chooses. */
+export const sharedConflicts = sqliteTable(
+  "shared_conflicts",
+  {
+    id: text("id").primaryKey(),
+    spaceId: text("space_id").notNull(),
+    tableName: text("table_name").notNull(),
+    rowId: text("row_id").notNull(),
+    label: text("label").notNull(),
+    localJson: text("local_json").notNull(),
+    remoteJson: text("remote_json").notNull(),
+    remoteMember: text("remote_member").notNull(),
+    remoteUpdatedAt: integer("remote_updated_at").notNull().default(0),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().default(now),
+    /** Set when someone chose; also the edit time written to the row, so the others follow it. */
+    resolvedAt: integer("resolved_at"),
+    choice: text("choice"),
+  },
+  (t) => [uniqueIndex("shared_conflicts_row_idx").on(t.spaceId, t.tableName, t.rowId)],
+);
+
+/**
+ * What changed in a shared project or application, as this computer saw it:
+ * who, when, which fields, and the values before and after (so a change can be
+ * put back). Kept locally; each person's copy is built from their own syncs.
+ */
+export const activityLog = sqliteTable(
+  "activity_log",
+  {
+    id: text("id").primaryKey(),
+    spaceId: text("space_id").notNull(),
+    tableName: text("table_name").notNull(),
+    rowId: text("row_id").notNull(),
+    /** The item's own name (a checklist label, an outlet, a title). */
+    label: text("label").notNull(),
+    /** What it belongs to (the application's or project's title). */
+    context: text("context"),
+    /** added · edited · deleted · resolved · restored · started · joined */
+    action: text("action").notNull(),
+    member: text("member").notNull(),
+    mine: integer("mine", { mode: "boolean" }).notNull().default(false),
+    at: integer("at").notNull(),
+    fields: text("fields").notNull().default("[]"),
+    beforeJson: text("before_json"),
+    afterJson: text("after_json"),
+    note: text("note"),
+    restoredAt: integer("restored_at"),
+  },
+  (t) => [index("activity_log_at_idx").on(t.at), index("activity_log_space_idx").on(t.spaceId)],
+);
+
+/** What each shared row looked like the last time it was logged, to see what changed since. */
+export const sharedLogged = sqliteTable(
+  "shared_logged",
+  {
+    spaceId: text("space_id").notNull(),
+    tableName: text("table_name").notNull(),
+    rowId: text("row_id").notNull(),
+    content: text("content").notNull(),
+  },
+  (t) => [uniqueIndex("shared_logged_row_idx").on(t.spaceId, t.tableName, t.rowId)],
 );
 
 /* ------------------------------------------------------------------ */

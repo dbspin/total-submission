@@ -853,6 +853,30 @@ export const SEED_EVENT_LISTINGS: SeedEventListing[] = [
     city: "berlin",
     description: "Concerts, festivals and markets at Arena Berlin in Treptow, from its calendar feed.",
   },
+  {
+    id: "events-ifi",
+    name: "Irish Film Institute — films showing",
+    url: "https://ifi.ie/whats-on",
+    adapterKey: "ifi_whats_on",
+    city: "dublin",
+    description: "Films at the IFI over the next fortnight. Title, days, times and the link only; the rest stays on its site.",
+  },
+  {
+    id: "events-lighthouse-cinema",
+    name: "Light House Cinema — new releases",
+    url: "https://www.lighthousecinema.ie/films/new-release-movies",
+    adapterKey: "lighthouse_cinema",
+    city: "dublin",
+    description: "New and coming-soon films at the Light House. Title, days, times and the link only; the rest stays on its site.",
+  },
+  {
+    id: "events-yorck",
+    name: "Yorck Kinogruppe — new releases",
+    url: "https://www.yorck.de/en/films",
+    adapterKey: "yorck_kinos",
+    city: "berlin",
+    description: "New releases across the Yorck cinemas. Title, release date and the link only; the rest stays on its site.",
+  },
 ];
 
 /** Where to browse by hand: shown as links on the Events tab, never fetched. */
@@ -1416,6 +1440,8 @@ export const DEFAULT_SETTINGS: Record<string, string> = {
   // The Mac app looks for a newer version about once a week and only tells you; it never installs by itself.
   "updates.auto_check": "true",
   "deadline.reminder_days": "30,14,7,3,1",
+  // To do tab: the free-text scratch pad. Never synced, never sent anywhere.
+  "todo.scratch": "",
 
   // Events tab: listings for Dublin and Berlin are read twice a day.
   "events.enabled": "true",

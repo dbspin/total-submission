@@ -8,7 +8,7 @@ import { FORMAT_KEYS } from "../format";
 import { THEME_KEY, normalizeTheme } from "@/lib/theme";
 import { CELEBRATION_KEY, SOUND_KEY } from "@/lib/celebrate";
 import { CURRENCY_CHOICES } from "@/lib/locale";
-import { runSync, syncFolder } from "../sync/engine";
+import { runSyncInBackground, syncFolder } from "../sync/engine";
 import { DISCLAIMER_SETTING } from "@/lib/disclaimer";
 import { setSetting } from "../settings";
 
@@ -76,8 +76,8 @@ export async function saveSyncSettingsAction(formData: FormData): Promise<void> 
     setSetting("sync.folder", folder);
     try {
       mkdirSync(syncFolder()!, { recursive: true });
-      const result = runSync();
-      if (!result.ok) failure = result.message;
+      // Saved; the first sync (it may copy many files) carries on behind the page.
+      void runSyncInBackground().catch(() => undefined);
     } catch (error) {
       failure = error instanceof Error ? error.message : String(error);
     }
@@ -90,11 +90,8 @@ export async function saveSyncSettingsAction(formData: FormData): Promise<void> 
 }
 
 export async function syncNowAction(): Promise<void> {
-  const result = runSync();
+  void runSyncInBackground().catch(() => undefined);
   revalidatePath("/settings");
-  revalidatePath("/projects");
-  revalidatePath("/apply");
-  if (!result.ok) redirect(`/settings?sync_error=${encodeURIComponent(result.message.slice(0, 240))}`);
 }
 
 /** Settings → Updates. The Mac app reads this from /api/health and never installs on its own. */

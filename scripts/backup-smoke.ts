@@ -45,6 +45,8 @@ check("automatic backup is off by default", getSetting("backup.auto", "x") === "
 setSetting("test.marker", "before");
 writeFileSync(path.join(filesDir(), "one.txt"), "attached file, version one");
 writeFileSync(path.join(rawDir(), "page.html"), "<p>saved page</p>");
+mkdirSync(path.join(dir, "shared", "space1"), { recursive: true });
+writeFileSync(path.join(dir, "shared", "space1", "member-a.json"), "{}");
 setSetting("backup.folder", out);
 
 // Refused folders.
@@ -62,7 +64,7 @@ check("backup finishes", result.state === "done", result.message);
 const archive = result.archive!;
 check("one dated archive exists", existsSync(archive) && /total-submission-backup-\d{4}-\d{2}-\d{2}-\d{6}\.tar\.gz$/.test(archive));
 const listing = spawnSync("tar", ["-tzf", archive], { encoding: "utf8" }).stdout;
-check("archive holds database, manifest and files", /app\.db/.test(listing) && /manifest\.json/.test(listing) && /files\/one\.txt/.test(listing) && /raw\/page\.html/.test(listing));
+check("archive holds database, manifest and files", /app\.db/.test(listing) && /manifest\.json/.test(listing) && /files\/one\.txt/.test(listing) && /raw\/page\.html/.test(listing) && /shared\/space1\/member-a\.json/.test(listing));
 check("archive does not hold the live -wal file or other backups", !/-wal|backups\//.test(listing));
 check("no partial files left behind", readdirSync(out).every((name) => !name.endsWith(".partial")));
 check("the last result survives in the status file", full.backupStatus().state === "done");

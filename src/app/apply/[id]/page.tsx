@@ -5,10 +5,13 @@ import { ArrowLeft, Camera, Trash2 } from "lucide-react";
 import { CheckHelp, DraftHelp } from "@/components/ai-apply";
 import { AnswerField } from "@/components/answer-field";
 import { FilePanel } from "@/components/file-panel";
+import { DeleteApplicationButton } from "@/components/delete-application-button";
+import { SharedProjectPanel } from "@/components/shared-project-panel";
 import { OriginalPreview } from "@/components/original-preview";
 import { cn } from "@/lib/utils";
 import { formatDate } from "@/server/format";
 import {
+  deleteApplicationAction,
   deleteRequirementAction,
   insertAnswerAction,
   setApplicationStatusAction,
@@ -16,11 +19,19 @@ import {
   updateRequirementAction,
 } from "@/server/actions";
 import { listAnswers } from "@/server/applications/answers";
+import { applicationDeletionImpact } from "@/server/applications/service";
 import { aiReady } from "@/server/llm/client";
 import { getApplication } from "@/server/queries";
-import { listFiles } from "@/server/projects/service";
+import { BANK_OWNER_ID, listFiles } from "@/server/projects/service";
 
 export const dynamic = "force-dynamic";
+
+/** YYYY-MM-DD for a date box, from a stored date (kept at local noon). */
+function dateInput(value: Date | null | undefined): string {
+  if (!value) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
+}
 
 const STATUS_OPTIONS = [
   { value: "draft", label: "Draft" },
@@ -40,13 +51,21 @@ const REQUIREMENT_STATUSES = [
   { value: "not_applicable", label: "Not needed" },
 ];
 
-export default async function ApplicationPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ApplicationPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ shared?: string }>;
+}) {
   const { id } = await params;
+  const { shared } = await searchParams;
   const detail = getApplication(id);
   if (!detail) notFound();
 
   const { application, requirements, snapshots, job, opportunity } = detail;
   const attached = listFiles("application", id);
+  const bankFiles = listFiles("bank", BANK_OWNER_ID);
   const answers = listAnswers();
   const ai = aiReady();
   const done = requirements.filter((row) => row.status === "done").length;
@@ -100,6 +119,15 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
               </Link>
             ) : null}
           </div>
+          <div className="pt-1">
+            <DeleteApplicationButton
+              id={application.id}
+              title={application.title}
+              impact={applicationDeletionImpact(application.id)}
+              action={deleteApplicationAction}
+              variant="full"
+            />
+          </div>
           {application.sourceUrl ? (
             <OriginalPreview
               kind="application"
@@ -127,6 +155,18 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
                 </option>
               ))}
             </select>
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-[10px] uppercase tracking-wide text-ink-faint">
+              Decision date
+            </span>
+            <input
+              type="date"
+              name="decisionAt"
+              defaultValue={dateInput(application.decisionAt)}
+              data-tip="When you heard back, for an award or a rejection. Leave empty if unknown"
+              className="rounded-md border border-line bg-surface px-2 py-1.5 text-[13px] text-ink focus:border-line-strong focus:outline-none"
+            />
           </label>
           <button
             data-tip="Save the new status. Choosing submitted keeps a snapshot of what went out"
@@ -268,6 +308,8 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
         <aside className="space-y-4">
           {ai ? <CheckHelp to={ai} applicationId={application.id} /> : null}
 
+          <SharedProjectPanel projectId={application.id} title={application.title} message={shared} kind="application" />
+
           <section className="card p-4">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-serif text-sm font-semibold text-ink">Snapshots</h2>
@@ -318,6 +360,7 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
             ownerType="application"
             ownerId={application.id}
             files={attached}
+            bankFiles={bankFiles}
             heading="Attached files"
           />
 

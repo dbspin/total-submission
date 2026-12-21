@@ -12,6 +12,9 @@ export const PROJECT_FORMATS = [
   "tv_drama",
   "tv_unscripted",
   "animation",
+  "tv_series",
+  "web_series",
+  "comedy",
   "novel",
   "short_stories",
   "poetry_collection",
@@ -74,6 +77,9 @@ export const PROJECT_FORMAT_LABELS: Record<ProjectFormatValue, string> = {
   tv_drama: "TV drama",
   tv_unscripted: "TV unscripted",
   animation: "Animation",
+  tv_series: "TV series",
+  web_series: "Web series",
+  comedy: "Comedy",
   screenplay: "Screenplay",
   novel: "Novel",
   short_stories: "Short stories",
@@ -93,11 +99,22 @@ export const PROJECT_FORMAT_LABELS: Record<ProjectFormatValue, string> = {
   other: "Other",
 };
 
-/** Formats gathered the way people talk about them: films, writing, stage, audio and fine art. */
+/** Formats gathered the way people talk about them: screen, writing, stage, audio and fine art. */
 export const PROJECT_FORMAT_GROUPS: Array<{ label: string; formats: ProjectFormatValue[] }> = [
   {
-    label: "Films and screen",
-    formats: ["feature", "short", "documentary", "animation", "tv_drama", "tv_unscripted", "screenplay"],
+    label: "Screen",
+    formats: [
+      "feature",
+      "short",
+      "documentary",
+      "animation",
+      "tv_series",
+      "tv_drama",
+      "tv_unscripted",
+      "web_series",
+      "comedy",
+      "screenplay",
+    ],
   },
   { label: "Stories and writing", formats: ["novel", "short_stories", "nonfiction_book", "poetry_collection", "poem"] },
   { label: "Stage", formats: ["play"] },
@@ -111,7 +128,7 @@ export const PROJECT_FORMAT_GROUPS: Array<{ label: string; formats: ProjectForma
 
 /** The short toggle on the Projects page: one key per group above. */
 export const PROJECT_CATEGORIES = [
-  { key: "film", label: "Film", group: "Films and screen" },
+  { key: "screen", label: "Screen", group: "Screen" },
   { key: "writing", label: "Writing", group: "Stories and writing" },
   { key: "stage", label: "Stage", group: "Stage" },
   { key: "audio", label: "Audio", group: "Audio" },
@@ -120,6 +137,18 @@ export const PROJECT_CATEGORIES = [
 ] as const;
 
 export type ProjectCategoryKey = (typeof PROJECT_CATEGORIES)[number]["key"];
+
+/** "film" was the key before Screen replaced it; saved views and old links still carry it. */
+export function normalizeCategoryKey(key: string | null | undefined): string | null {
+  if (key === "film") return "screen";
+  return key ?? null;
+}
+
+/** The formats listed under one toggle, in menu order: the second row of the Projects filter. */
+export function formatsInCategory(key: string): ProjectFormatValue[] {
+  const category = PROJECT_CATEGORIES.find((c) => c.key === key);
+  return PROJECT_FORMAT_GROUPS.find((g) => g.label === category?.group)?.formats ?? [];
+}
 
 /** Which toggle a format sits under. */
 export function categoryOfFormat(format: string): ProjectCategoryKey {

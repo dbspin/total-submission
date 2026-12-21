@@ -11,7 +11,10 @@ import { backupDatabase } from "./backup";
 import { isBackupBusy, lastBackupAt, startBackup } from "../backup/full";
 import { archivePastEvents, refreshAllEventSources } from "../events/run";
 import { sweepDeadlines, sweepApplications } from "./deadline-sweep";
-import { runSync } from "../sync/engine";
+import { runSyncInBackground } from "../sync/engine";
+import { syncAllSpaces } from "../shared/space";
+import { peerTick } from "../shared/peer";
+import { sweepTodoReminders } from "../todo/service";
 import { sendDailyNudge } from "../focus/service";
 import { flushDesktopNotifications, notify } from "../notify";
 
@@ -49,6 +52,12 @@ export const JOBS: JobDefinition[] = [
     },
   },
   {
+    name: "todo-reminders",
+    label: "Raise due Planning reminders",
+    everyMs: MINUTE,
+    run: async () => `${sweepTodoReminders().created} reminders raised`,
+  },
+  {
     name: "jobs",
     label: "Check job boards",
     everyMs: 3 * HOUR,
@@ -80,7 +89,26 @@ export const JOBS: JobDefinition[] = [
     label: "Sync with other computers",
     everyMs: 5 * MINUTE,
     run: async () => {
-      const result = runSync();
+      const result = await runSyncInBackground();
+      if (!result.ok) throw new Error(result.message);
+      return result.message;
+    },
+  },
+  {
+    name: "shared-direct",
+    label: "Keep direct connections to shared projects up",
+    everyMs: MINUTE,
+    run: async () => {
+      peerTick();
+      return "ok";
+    },
+  },
+  {
+    name: "shared-sync",
+    label: "Sync shared projects",
+    everyMs: 2 * MINUTE,
+    run: async () => {
+      const result = syncAllSpaces();
       if (!result.ok) throw new Error(result.message);
       return result.message;
     },

@@ -89,7 +89,7 @@ as the code.
 ### The app (recommended)
 
 `Total Submission.app` is a self-contained Mac app: it carries its own copy of Node and the
-server, so the Mac it runs on needs nothing else installed (macOS 13 or later).
+server, so the Mac it runs on needs nothing else installed (macOS 13.5 or later).
 
 Get it in one of two ways:
 
@@ -99,7 +99,7 @@ Get it in one of two ways:
   next to it. Needs Node 20+ and the Xcode Command Line Tools on the building Mac only.
 
 Drag the app into Applications and open it. It starts its server on `127.0.0.1:4317` and shows
-the app in its own window, with a Dock icon and the usual Mac menus (⌘1–6 jump between sections,
+the app in its own window, with a Dock icon and the usual Mac menus (⌘1–7 jump between sections,
 ⌘[ and ⌘] go back and forward, ⌘, opens Settings). Downloads go to your Downloads folder; links to
 websites open in your browser. Closing the window keeps the app (and its server and scheduled checks) running, as in most Mac apps; click the
 Dock icon to bring the window back. There is no menu-bar icon: **Open at Login**, **Check for Updates…** and

@@ -8,7 +8,9 @@ import {
   isNotNull,
   isNull,
   like,
+  lt,
   ne,
+  not,
   notInArray,
   or,
   sql,
@@ -219,6 +221,9 @@ export function searchOpportunities(query: string): OpportunityWithSource[] {
   return ids.map((id) => byId.get(id)).filter((row): row is OpportunityWithSource => !!row);
 }
 
+/** Application statuses that mean the call has gone out. */
+const SENT_STATUSES = sql`('submitted','under_review','awarded','rejected')`;
+
 export function listOpportunities(options: {
   withDeadlinesOnly?: boolean;
   status?: "open" | "all";
@@ -229,6 +234,10 @@ export function listOpportunities(options: {
   kind?: OpportunityKind;
   /** Leave out rows whose call has closed. */
   hideClosed?: boolean;
+  /** "only": calls already closed or past their deadline; "hide": everything still live. */
+  past?: "only" | "hide";
+  /** "only": calls you have already sent an application to; "hide": leave those out. */
+  submitted?: "only" | "hide";
   /** Art forms and countries to keep; defaults to the person's profile. */
   scope?: Scope;
 } = {}): OpportunityWithSource[] {
@@ -237,13 +246,25 @@ export function listOpportunities(options: {
   if ((options.status ?? "all") === "open") clauses.push(eq(opportunities.status, "open"));
   if (options.kind) clauses.push(eq(opportunities.kind, options.kind));
   if (options.hideClosed) clauses.push(ne(opportunities.status, "closed"));
+  const isPast = or(eq(opportunities.status, "closed"), lt(opportunities.closesAt, new Date()));
+  if (options.past === "only" && isPast) clauses.push(isPast);
+  if (options.past === "hide" && isPast) clauses.push(not(isPast));
+  if (options.submitted) {
+    const sent = sql`exists (select 1 from applications a where a.opportunity_id = ${opportunities.id} and a.status in ${SENT_STATUSES})`;
+    clauses.push(options.submitted === "only" ? sent : not(sent));
+  }
 
   const rows = getDb()
     .select(opportunitySelection)
     .from(opportunities)
     .leftJoin(sources, eq(opportunities.sourceId, sources.id))
     .where(and(...clauses))
-    .orderBy(sql`${opportunities.closesAt} is null`, opportunities.closesAt, opportunities.title)
+    .orderBy(
+      ...(options.past === "only"
+        ? [sql`${opportunities.closesAt} is null`, desc(opportunities.closesAt)]
+        : [sql`${opportunities.closesAt} is null`, opportunities.closesAt]),
+      opportunities.title,
+    )
     .all();
 
   return scopeOpportunities(shape(rows), options.scope).slice(0, options.limit ?? 200);
@@ -271,7 +292,7 @@ export function listPlaceOpportunities(placeId: string | null, limit = 12): Oppo
   return shape(rows);
 }
 
-/** Rising deadlines for the radar — soonest first. */
+/** Rising deadlines for the radar — soonest first. Calls with a submitted application are left out. */
 export function upcomingDeadlines(limit = 8, now = new Date(), scope: Scope = profileScope()): OpportunityWithSource[] {
   const rows = getDb()
     .select(opportunitySelection)
@@ -283,6 +304,8 @@ export function upcomingDeadlines(limit = 8, now = new Date(), scope: Scope = pr
         gte(opportunities.closesAt, now),
         eq(opportunities.status, "open"),
         eq(opportunities.archived, false),
+        // Already sent in: nothing left to be reminded of.
+        sql`not exists (select 1 from applications a where a.opportunity_id = ${opportunities.id} and a.status in ${SENT_STATUSES})`,
       ),
     )
     .orderBy(opportunities.closesAt)
@@ -896,6 +919,8 @@ export type EventFilters = {
   /** Free, or priced at or below this many euro. */
   cheapUnder?: number;
   starredOnly?: boolean;
+  /** Show the events dismissed on this computer instead of the rest. */
+  dismissedOnly?: boolean;
   /** Kinds never shown (Settings → Events). */
   hiddenKinds?: string[];
   /** Only events scoring at least this; undefined shows everything. */
@@ -969,7 +994,7 @@ export function eventWindow(when: EventWhen, now = new Date()): { from: Date; to
 export function listEvents(filters: EventFilters = {}, now = new Date()): EventListRow[] {
   const db = getDb();
   const { from, to } = eventWindow(filters.when ?? "month", now);
-  const clauses: SQL[] = [eq(events.archived, false)];
+  const clauses: SQL[] = [eq(events.archived, false), eq(events.dismissed, !!filters.dismissedOnly)];
 
   if (filters.city && filters.city !== "all") clauses.push(eq(events.city, filters.city));
   if (filters.kind && filters.kind !== "all") clauses.push(eq(events.kind, filters.kind));
@@ -1008,6 +1033,23 @@ export function listEvents(filters: EventFilters = {}, now = new Date()): EventL
     .map(({ event, sourceName }) => ({ ...event, sourceName }));
 }
 
+/** How many upcoming events are dismissed on this computer, for the "Dismissed" chip. */
+export function dismissedEventCount(now = new Date()): number {
+  return (
+    getDb()
+      .select({ total: count() })
+      .from(events)
+      .where(
+        and(
+          eq(events.archived, false),
+          eq(events.dismissed, true),
+          sql`(${events.startsAt} is null or coalesce(${events.endsAt}, ${events.startsAt} + ${EVENT_DAY}) >= ${now.getTime()})`,
+        ),
+      )
+      .get()?.total ?? 0
+  );
+}
+
 export function eventCityCounts(
   now = new Date(),
   filters: { hiddenKinds?: string[]; minScore?: number } = {},
@@ -1018,6 +1060,7 @@ export function eventCityCounts(
     .where(
       and(
         eq(events.archived, false),
+        eq(events.dismissed, false),
         filters.hiddenKinds && filters.hiddenKinds.length > 0
           ? notInArray(events.kind, filters.hiddenKinds as EventKind[])
           : undefined,

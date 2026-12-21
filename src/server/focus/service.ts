@@ -475,7 +475,7 @@ export function focusQueue(now = new Date(), kinds: FocusKind[] = focusKinds()):
     const starredEvents = db
       .select()
       .from(events)
-      .where(and(eq(events.starred, true), eq(events.archived, false)))
+      .where(and(eq(events.starred, true), eq(events.archived, false), eq(events.dismissed, false)))
       .all();
     for (const event of starredEvents) {
       const key = `event:${event.id}`;

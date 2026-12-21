@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { ArrowLeft, Plus, Trash2 } from "lucide-react";
 
+import { CopyButton } from "@/components/copy-button";
+import { FilePanel } from "@/components/file-panel";
 import { AnswerField } from "@/components/answer-field";
 import { cn } from "@/lib/utils";
 import { deleteAnswerAction, saveAnswerAction } from "@/server/actions";
 import { ANSWER_VARIANTS, LANGUAGES, listAnswers } from "@/server/applications/answers";
+import { BANK_OWNER_ID, listFiles } from "@/server/projects/service";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +16,7 @@ const fieldClass =
 
 export default function AnswerBankPage() {
   const answers = listAnswers();
+  const documents = listFiles("bank", BANK_OWNER_ID);
   const grouped = ANSWER_VARIANTS.map((variant) => ({
     ...variant,
     entries: answers.filter((answer) => answer.variant === variant.value),
@@ -34,9 +38,19 @@ export default function AnswerBankPage() {
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-ink-soft">
           Bios, synopses and statements at the lengths funders actually ask for. Keep a 100-word and a
-          300-word version of the same text, then drop the right one into any checklist field.
+          300-word version of the same text, then drop the right one into any checklist field. Documents
+          such as your CV live here too, ready to add to any application.
         </p>
       </header>
+
+      <FilePanel
+        ownerType="bank"
+        ownerId={BANK_OWNER_ID}
+        files={documents}
+        heading="Documents"
+        defaultKind="cv"
+        emptyText="No documents yet. Add your CV, portfolio or anything else you send more than once."
+      />
 
       <section className="card p-4">
         <h2 className="flex items-center gap-1.5 font-serif text-sm font-semibold text-ink">
@@ -90,9 +104,19 @@ export default function AnswerBankPage() {
             <h2 className="text-[11px] font-medium uppercase tracking-[0.14em] text-ink-faint">
               {group.label}
             </h2>
-            <ul className="space-y-2">
+            <ul className="space-y-1.5">
               {group.entries.map((answer) => (
-                <li key={answer.id} className="card p-3.5">
+                <li key={answer.id} className="card">
+                  <details className="group">
+                    <summary className="flex cursor-pointer list-none items-center gap-3 px-3.5 py-2 text-[13px] text-ink [&::-webkit-details-marker]:hidden">
+                      <span className="min-w-0 flex-1 truncate font-medium">{answer.label}</span>
+                      <span className="shrink-0 text-[11px] text-ink-faint">
+                        {answer.language === "ga" ? "Gaeilge · " : ""}
+                        {answer.words}
+                        {answer.wordLimit ? ` / ${answer.wordLimit}` : ""} words
+                      </span>
+                    </summary>
+                    <div className="border-t border-line p-3.5">
                   <form action={saveAnswerAction} className="space-y-2">
                     <input type="hidden" name="id" value={answer.id} />
                     <div className="grid gap-2 md:grid-cols-[2fr_1fr_1fr_7rem]">
@@ -135,7 +159,8 @@ export default function AnswerBankPage() {
                       defaultValue={answer.bodyMd}
                       wordLimit={answer.wordLimit}
                     />
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <CopyButton text={answer.bodyMd} />
                       <button
                         type="submit"
                         className="rounded-md bg-accent px-3 py-1.5 text-[12.5px] font-medium text-ink transition-colors hover:bg-accent-strong"
@@ -163,6 +188,8 @@ export default function AnswerBankPage() {
                       <Trash2 className="size-3" /> Delete
                     </button>
                   </form>
+                    </div>
+                  </details>
                 </li>
               ))}
             </ul>

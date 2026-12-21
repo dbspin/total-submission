@@ -6,6 +6,14 @@ const USER_AGENT =
 /** Minimum gap between requests to the same host. Being a polite guest matters. */
 const HOST_INTERVAL_MS = 1100;
 
+/** Waits before the second and third try when the network itself failed (not the site). */
+const RETRY_DELAYS_MS = [4000, 15000];
+
+function isNetworkBlip(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  return error.name === "TimeoutError" || error.name === "AbortError" || /fetch failed/i.test(error.message);
+}
+
 const lastRequestByHost = new Map<string, number>();
 
 async function pace(url: string): Promise<void> {
@@ -41,11 +49,22 @@ export async function fetchDocument(
   if (ctx.lastModified) headers["if-modified-since"] = ctx.lastModified;
 
   const doFetch = ctx.fetchImpl ?? fetch;
-  const response = await doFetch(url, {
-    headers,
-    redirect: "follow",
-    signal: AbortSignal.timeout(25_000),
-  });
+  // A Mac that wakes from sleep, or a Wi-Fi that is still reconnecting, fails the first
+  // request with "fetch failed" or a timeout. Try again twice before calling it a failure.
+  let response: Response | undefined;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      response = await doFetch(url, {
+        headers,
+        redirect: "follow",
+        signal: AbortSignal.timeout(25_000),
+      });
+      break;
+    } catch (error) {
+      if (attempt >= RETRY_DELAYS_MS.length || !isNetworkBlip(error)) throw error;
+      await new Promise((resolve) => setTimeout(resolve, RETRY_DELAYS_MS[attempt]));
+    }
+  }
 
   if (response.status === 304) {
     return {

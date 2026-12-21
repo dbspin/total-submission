@@ -10,14 +10,19 @@ import {
   addSubmission,
   createProject,
   deleteProject,
+  projectDeletionImpact,
   deleteFile,
   deleteSubmission,
+  updateSubmission,
   getProject,
   linkProjectToOpportunity,
   saveFile,
   unlinkProjectFromOpportunity,
   updateProject,
   type FileKind,
+  BANK_OWNER_ID,
+  copyFileTo,
+  getFile,
   type FileOwnerType,
 } from "../projects/service";
 import { PROJECT_FORMATS, PROJECT_STAGES } from "../projects/constants";
@@ -72,6 +77,11 @@ export async function updateProjectAction(formData: FormData): Promise<void> {
   revalidatePath("/projects");
 }
 
+/** What deleting a project takes with it. Asked when the dialog opens, not for every card. */
+export async function projectDeletionImpactAction(id: string) {
+  return projectDeletionImpact(String(id));
+}
+
 export async function deleteProjectAction(formData: FormData): Promise<void> {
   const id = String(formData.get("id") ?? "");
   if (!id) return;
@@ -91,15 +101,17 @@ const FILE_KINDS = [
   "proof",
   "image",
   "link",
+  "cv",
   "other",
 ] as const;
 
-const FILE_OWNERS = ["project", "application", "opportunity", "note"] as const;
+const FILE_OWNERS = ["project", "application", "opportunity", "note", "bank"] as const;
 
 /** Upload target depends on the owner, so the right page is revalidated. */
 function revalidateOwner(ownerType: string, ownerId: string): void {
   if (ownerType === "project") revalidatePath(`/projects/${ownerId}`);
   if (ownerType === "application") revalidatePath(`/apply/${ownerId}`);
+  if (ownerType === "bank") revalidatePath("/apply/answers");
   revalidatePath("/projects");
   revalidatePath("/apply");
 }
@@ -111,6 +123,7 @@ export async function uploadFileAction(formData: FormData): Promise<void> {
   const file = formData.get("file");
 
   if (!(FILE_OWNERS as readonly string[]).includes(ownerType) || !ownerId) return;
+  if (ownerType === "bank" && ownerId !== BANK_OWNER_ID) return;
   if (!(file instanceof File) || file.size === 0) return;
 
   await saveFile(
@@ -121,6 +134,30 @@ export async function uploadFileAction(formData: FormData): Promise<void> {
   );
 
   revalidateOwner(ownerType, ownerId);
+}
+
+/** Re-uses a document from the answer bank on an application: a copy lands in its attached files. */
+export async function attachBankFileAction(formData: FormData): Promise<void> {
+  const fileId = String(formData.get("fileId") ?? "");
+  const applicationId = String(formData.get("applicationId") ?? "");
+  if (!fileId || !applicationId) return;
+  const source = getFile(fileId);
+  if (!source || source.ownerType !== "bank") return;
+
+  copyFileTo(fileId, "application", applicationId);
+  revalidateOwner("application", applicationId);
+}
+
+/** Keeps an attached file in the answer bank so the next application can re-use it. */
+export async function keepInBankAction(formData: FormData): Promise<void> {
+  const fileId = String(formData.get("fileId") ?? "");
+  const source = fileId ? getFile(fileId) : null;
+  if (!source || source.ownerType === "bank") return;
+
+  copyFileTo(fileId, "bank", BANK_OWNER_ID);
+  revalidatePath("/apply/answers");
+  if (source.ownerType === "application") revalidatePath(`/apply/${source.ownerId}`);
+  if (source.ownerType === "project") revalidatePath(`/projects/${source.ownerId}`);
 }
 
 export async function deleteFileAction(formData: FormData): Promise<void> {
@@ -145,6 +182,7 @@ export async function addSubmissionAction(formData: FormData): Promise<void> {
   const kindRaw = String(formData.get("kind") ?? "publication");
   const statusRaw = String(formData.get("status") ?? "sent");
   const dateRaw = String(formData.get("submittedAt") ?? "").trim();
+  const respondedRaw = String(formData.get("respondedAt") ?? "").trim();
   const feeRaw = String(formData.get("fee") ?? "").trim();
   const fee = Number(feeRaw);
 
@@ -158,6 +196,7 @@ export async function addSubmissionAction(formData: FormData): Promise<void> {
       ? (statusRaw as (typeof SUBMISSION_STATUSES)[number])
       : "sent",
     submittedAt: dateRaw ? new Date(`${dateRaw}T12:00:00`) : null,
+    respondedAt: respondedRaw ? new Date(`${respondedRaw}T12:00:00`) : null,
     feeCents: feeRaw && Number.isFinite(fee) && fee > 0 ? Math.round(fee * 100) : null,
     response: String(formData.get("response") ?? ""),
     url: String(formData.get("url") ?? ""),
@@ -166,6 +205,37 @@ export async function addSubmissionAction(formData: FormData): Promise<void> {
 
   revalidatePath(`/projects/${projectId}`);
   revalidatePath("/projects");
+}
+
+/** Amends a recorded submission: status, both dates, fee, reply and link. */
+export async function updateSubmissionAction(formData: FormData): Promise<void> {
+  const id = String(formData.get("id") ?? "");
+  const projectId = String(formData.get("projectId") ?? "");
+  if (!id) return;
+
+  const date = (name: string) => {
+    const raw = String(formData.get(name) ?? "").trim();
+    return /^\d{4}-\d{2}-\d{2}$/.test(raw) ? new Date(`${raw}T12:00:00`) : null;
+  };
+  const kindRaw = String(formData.get("kind") ?? "");
+  const statusRaw = String(formData.get("status") ?? "");
+  const feeRaw = String(formData.get("fee") ?? "").trim();
+  const fee = Number(feeRaw);
+
+  updateSubmission(id, {
+    outlet: String(formData.get("outlet") ?? ""),
+    kind: (SUBMISSION_KINDS as readonly string[]).includes(kindRaw) ? (kindRaw as (typeof SUBMISSION_KINDS)[number]) : undefined,
+    status: (SUBMISSION_STATUSES as readonly string[]).includes(statusRaw) ? (statusRaw as (typeof SUBMISSION_STATUSES)[number]) : undefined,
+    submittedAt: date("submittedAt"),
+    respondedAt: date("respondedAt"),
+    feeCents: feeRaw && Number.isFinite(fee) && fee > 0 ? Math.round(fee * 100) : null,
+    response: String(formData.get("response") ?? ""),
+    url: String(formData.get("url") ?? ""),
+  });
+
+  if (projectId) revalidatePath(`/projects/${projectId}`);
+  revalidatePath("/projects");
+  revalidatePath("/activity");
 }
 
 export async function deleteSubmissionAction(formData: FormData): Promise<void> {

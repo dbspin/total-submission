@@ -166,9 +166,10 @@ scores from the board alone → upsert / merge duplicates by fingerprint → uns
 For each page of a listing: robots.txt check (`scrapers/robots.ts`) → polite fetch → adapter parse.
 Every HTML adapter tries schema.org JSON-LD first and falls back to reading cards by link shape.
 Dates resolve in the event's city (Europe/Dublin or Europe/Berlin). Finished events are dropped →
-kind and free flag → upsert by URL, or merged into a twin by fingerprint (title + city + day) →
+kind and free flag → rows with the same URL folded (earliest start, latest end: a film on several day pages) → upsert by URL, or merged into a twin by fingerprint (title + city + day) →
 unseen rows archived, except when the run found nothing at all (a changed layout must not wipe the
-list; the source's `last_error` says so instead).
+list; the source's `last_error` says so instead). `events.dismissed` (the × on a row) is never written by a
+run, so a dismissed event stays dismissed; it is local, since events never sync.
 
 **C · Deadline sweep** (`jobs/deadline-sweep.ts`, hourly)
 Opportunities closing inside the reminder windows (`deadline.reminder_days`) and applications with
@@ -220,6 +221,40 @@ changed).
 - **iCloud:** evicted files (`.device-….json.icloud`) are asked for with `brctl download` and picked
   up on the next pass.
 - Covered by `npm run smoke:sync` (two throwaway data folders, one shared folder).
+
+## 6b. Shared projects
+
+`src/server/shared/space.ts`. One folder per shared project: `space.json`, `member-<id>.json` (one per
+computer, written only by it) and `files/<sha256>`. It reuses `mergeSnapshot` with a scoped snapshot
+(the project and its submissions, applications, checklists, notes, files) and two options: `holdBack`
+and `matchByNaturalKey: false`. Clash rule: `shared_base` stores each row's `updated_at` as of the last
+time the other side's copy matched; changed on both sides and different means a row in
+`shared_conflicts`, untouched until chosen. A choice writes the row with a fresh `updated_at` and the
+member file lists it under `resolutions`, so the other side applies it instead of asking. Tombstones
+travel only for rows in `shared_base`. Not covered: answer bank (global), activity log (next).
+A space's folder need not be a synced one: a **mailbox** is a folder the app owns at
+`<data>/shared/<space id>` with the same layout (`startSharingMailbox`, `adoptSpace`, `isMailbox`). Anything
+that carries `space.json`, `member-<id>.json` and `files/` to the other Mac is a transport; merge, clashes and
+Activity run on the mailbox unchanged. The **update file** (`shared/update-file.ts`, `.tsshare`, gzipped JSON
+of `space.json`, one member file and the attached files) is the first transport: `buildUpdate` makes this
+Mac's, `acceptUpdate` writes the other side into the mailbox (creating it and joining if the space is new)
+and runs `syncSpace`. `/api/share/update` serves both ends. The **direct connection**
+(`shared/peer.ts`, Hyperswarm) is the second: both apps join a topic derived from a secret on the public
+Hyperswarm DHT, hole-punch, and swap update files over an encrypted stream ("send mine, take yours in, send
+mine again if that changed it"). Nobody is let in on the topic alone: each side proves it knows a secret
+(an HMAC over two fresh nonces). Two secrets: the **invite code** (`TS-` + 20 characters of a 32-letter
+alphabet, 100 bits, single use, a day), whose proof earns a **pair secret** (32 random bytes, kept per space in
+the setting `shared.peer_secret.<space id>`, never synced because of "secret" in the name) that is the only way
+back in afterwards. `createInvite`, `joinByCode`, `peerTick` (the `shared-direct` job runs it every minute:
+joins the topics of every pair secret and open invite, leaves gone ones, pushes new changes, and leaves the
+network entirely when nothing is shared this way) and `peerStatus` are the API. A file for a space the proven
+secret doesn't cover is refused before it is opened. Stopping sharing forgets both secrets. State lives on
+`globalThis` because the scheduler and the route handlers are separate module graphs. `npm run peer:check`
+runs two processes through the real network (so it is not part of `npm run check`). Native code: `hyperswarm` and its
+native packages are in `serverExternalPackages`, and `build-macos-app.sh` copies the `udx-native` and
+`sodium-native` prebuilds for the build's architecture into the app, because the build's file tracing misses
+them (without that the server fails with "Cannot find addon").
+Covered by `npm run smoke:shared` and `npm run smoke:mailbox`.
 
 ## 7. Scheduling
 

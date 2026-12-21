@@ -1,4 +1,4 @@
-import { Bell } from "lucide-react";
+import { Bell, CalendarDays } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -6,6 +6,7 @@ import { CelebrationHost } from "@/components/celebration-host";
 import { HelpButton } from "@/components/help-panel";
 import { NavTabs } from "@/components/nav-tabs";
 import { SearchField } from "@/components/search-field";
+import { TabMemory } from "@/components/tab-memory";
 import { TooltipLayer } from "@/components/tooltip-layer";
 import { CELEBRATION_KEY, SOUND_KEY, settingOn } from "@/lib/celebrate";
 import { aiKeyAdded } from "@/server/llm/client";
@@ -15,7 +16,7 @@ import { sampleDataLoaded } from "@/server/sample/sample-data";
 import { hiddenSections, type SectionId } from "@/server/profile";
 import { unreadNotificationCount } from "@/server/queries";
 
-const SECTION_ORDER: SectionId[] = ["focus", "research", "projects", "jobs", "apply", "events"];
+const SECTION_ORDER: (SectionId | "todo")[] = ["todo", "focus", "research", "projects", "jobs", "apply", "activity"];
 
 export function AppShell({
   children,
@@ -44,6 +45,9 @@ export function AppShell({
 
           <div className="order-last flex w-full min-w-0 overflow-x-auto min-[1180px]:order-none min-[1180px]:w-auto min-[1180px]:shrink-0 min-[1180px]:overflow-visible">
             <NavTabs hidden={hidden} />
+            <Suspense fallback={null}>
+              <TabMemory />
+            </Suspense>
           </div>
 
           <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-2">
@@ -52,6 +56,19 @@ export function AppShell({
             <Suspense fallback={<div className="h-9 w-56 min-w-0" />}>
               <SearchField />
             </Suspense>
+
+            {hidden.includes("events") ? null : (
+              <Link
+                href="/events"
+                data-section="events"
+                aria-label="Events"
+                data-tip="Events: things to do in Dublin, Berlin and your places"
+                aria-current={undefined}
+                className="grid size-9 shrink-0 place-items-center rounded-full border border-ink bg-surface text-ink transition-transform active:translate-y-0.5"
+              >
+                <CalendarDays className="size-4" />
+              </Link>
+            )}
 
             <HelpButton ai={aiKeyAdded()} />
 
@@ -119,7 +136,7 @@ export function AppShell({
             <span aria-hidden className="led bg-mint" />
             unit ts-01 · online
           </span>
-          <span>{SECTION_ORDER.filter((section) => !hidden.includes(section)).join(" → ")}</span>
+          <span>{SECTION_ORDER.filter((section) => !(hidden as string[]).includes(section)).join(" → ")}</span>
           <span className="ml-auto">press ? for help · keep sending things out</span>
         </div>
       </footer>

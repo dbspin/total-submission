@@ -26,7 +26,8 @@ import { getSetting, setSetting } from "../settings";
  * One dated archive (.tar.gz) holds everything the app keeps: a consistent
  * snapshot of the database (made with SQLite's backup API, never a raw copy of
  * the live file), the attached files, saved raw pages and the imports folder.
- * Settings, the answer bank and notes live in the database, so they are in it.
+ * Shared-project folders the app owns (shared/) are in it too. Settings, the
+ * answer bank and notes live in the database, so they are in it.
  * API keys live in the Mac keychain and are deliberately not copied.
  *
  * The live database is only ever written in the data folder. Archives may go
@@ -41,7 +42,7 @@ export const SAFETY_PREFIX = "before-restore-";
 const FORMAT = "total-submission-backup";
 const FORMAT_VERSION = 1;
 /** Folders under the data folder that travel in the archive, besides the database. */
-const DATA_FOLDERS = ["files", "raw", "imports"] as const;
+const DATA_FOLDERS = ["files", "raw", "imports", "shared"] as const;
 const STATUS_FILE = "backup-status.json";
 
 export type BackupStatus = {
@@ -149,7 +150,7 @@ export function backupKeep(): number {
 export function checkBackupFolder(folder: string): string | null {
   if (!folder.startsWith("/")) return "Give the full path of a folder, starting with / or ~.";
   const resolved = path.resolve(folder);
-  for (const inside of [filesDir(), rawDir(), path.join(dataRoot(), "imports")]) {
+  for (const inside of [filesDir(), rawDir(), path.join(dataRoot(), "imports"), path.join(dataRoot(), "shared")]) {
     if (resolved === inside || resolved.startsWith(inside + path.sep)) {
       return "Choose a folder outside the app's own files, raw and imports folders.";
     }

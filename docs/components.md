@@ -23,7 +23,8 @@ All pages are server components and `force-dynamic` (they show live state). Muta
 | `/jobs/[id]` | `getJob`, `notesForJob`, `applicationForJob` | `addJobNoteAction`, `deleteJobNoteAction`, `toggleJobStarAction`, `startApplicationFromJobAction` | advert, score reasons, apply button |
 | `/apply` | `listApplications`, `applicationStatusCounts`, `applicationAnalytics` | `setApplicationStatusAction` | five columns: Draft · Gathering docs · Ready · Submitted · Decided |
 | `/apply/[id]` | `getApplication` (application, requirements, snapshots, subject) | `updateRequirementAction`, `addRequirementAction`, `deleteRequirementAction`, `takeSnapshotAction` | checklist, files, pack download |
-| `/apply/answers` | `listAnswers` | `saveAnswerAction`, `deleteAnswerAction` | answer bank + insert |
+| `/apply/answers` | `listAnswers`, `listFiles("bank")` | `saveAnswerAction`, `deleteAnswerAction`, `uploadFileAction`, `deleteFileAction` | answer bank + insert, plus a Documents shelf (CVs) |
+| `/activity` | `listPipeline`, `listSharedSummaries`, `recentActivity`, `seenAt` | `markActivitySeenAction`, `restoreChangeAction`, `syncSharedAllAction`, `saveActivityNameAction` | Filter chips (everything · preparing · submitted · decided · shared); applications and project submissions in one list; Shared with others; Changes feed with New highlight and Restore |
 | `/events` | `listEvents`, `eventCityCounts`, `eventListingHealth`, `loadEventPrefs` | `refreshEventsAction`, `toggleEventStarAction` | Picks / Every event, Dublin/Berlin chips, when chips (today · weekend · 7 days · 30 days · everything), kind chips, free, starred; grouped by day with an "on now" block for runs already under way; rows link out to the event's own page |
 | `/notifications` | notification list | `markAllReadAction` | rows link internally, open in a new tab |
 | `/settings` | settings map, `spendSummary`, `jobBoardHealth`, `jobStats`, `schedulerStatus`, `secretSource` | `saveJobSettingsAction`, `setAiSettingsAction`, `saveAiKeyAction`, `startBackupAction`, `saveBackupSettingsAction`, `startRestoreAction` | control panel |
@@ -200,6 +201,8 @@ feature breaks silently — nothing type-checks across the form boundary. Change
 | `startApplicationFromJobAction` / `…FromOpportunityAction` | `id` | creates from template, redirects `/apply/<id>` |
 | `updateRequirementAction` | `id`, `status` | one checklist item |
 | `uploadFileAction` | `file`, `id`, `kind`, `title`, `label` | stores bytes, bumps version |
+| `attachBankFileAction` | `fileId` (a bank document), `applicationId` | copies it into the application's attached files |
+| `keepInBankAction` | `fileId` | copies an attached file into the answer bank shelf (`files.owner_type = 'bank'`, owner `library`) |
 | `saveAnswerAction` | `variant`, `language`, `title`, `body` | upserts an answer |
 | `insertAnswerAction` | `variant`, `language` | returns text for client-side insertion |
 | `createProjectAction` / `updateProjectAction` | `title`, `format`, `stage`, `logline`, `synopsis`, `budget` | project CRUD |

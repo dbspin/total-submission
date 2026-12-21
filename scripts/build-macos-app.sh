@@ -23,7 +23,7 @@ set -euo pipefail
 APP_NAME="Total Submission"
 BUNDLE_ID="ie.totalsubmission.app"
 EXEC_NAME="TotalSubmission"
-MIN_MACOS="13.0"
+MIN_MACOS="13.5"
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DIST="$ROOT/dist"
@@ -108,6 +108,19 @@ cp -R "$ROOT/.next/static" "$RESOURCES/app/.next/static"
 if [ -d "$ROOT/public" ]; then
   cp -R "$ROOT/public" "$RESOURCES/app/public"
 fi
+# Direct sync (hyperswarm) loads prebuilt native code by a run-time lookup that
+# the build's file tracing cannot see, so copy this Mac's prebuilds in by hand.
+# Only the one architecture: the other platforms' files are dead weight and
+# would be signed for nothing.
+for pkg in udx-native sodium-native; do
+  src="$ROOT/node_modules/$pkg/prebuilds/darwin-$NODE_ARCH"
+  if [ ! -d "$src" ]; then
+    echo "Missing $pkg prebuild for darwin-$NODE_ARCH" >&2
+    exit 1
+  fi
+  mkdir -p "$RESOURCES/app/node_modules/$pkg/prebuilds"
+  cp -R "$src" "$RESOURCES/app/node_modules/$pkg/prebuilds/"
+done
 # Migrations are read from disk at startup; make sure they are there even if
 # the build's file tracing ever stops picking them up.
 rm -rf "$RESOURCES/app/drizzle"
@@ -153,6 +166,21 @@ cat > "$CONTENTS/Info.plist" <<PLIST
   <dict><key>NSAllowsLocalNetworking</key><true/></dict>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSHumanReadableCopyright</key><string>Total Submission</string>
+  <key>CFBundleDocumentTypes</key>
+  <array><dict>
+    <key>CFBundleTypeName</key><string>Total Submission update</string>
+    <key>CFBundleTypeRole</key><string>Editor</string>
+    <key>LSHandlerRank</key><string>Owner</string>
+    <key>LSItemContentTypes</key><array><string>$BUNDLE_ID.update</string></array>
+  </dict></array>
+  <key>UTExportedTypeDeclarations</key>
+  <array><dict>
+    <key>UTTypeIdentifier</key><string>$BUNDLE_ID.update</string>
+    <key>UTTypeDescription</key><string>Total Submission update</string>
+    <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+    <key>UTTypeTagSpecification</key>
+    <dict><key>public.filename-extension</key><array><string>tsshare</string></array></dict>
+  </dict></array>
 </dict>
 </plist>
 PLIST
