@@ -5,9 +5,11 @@ import { ArrowUpRight } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { DeleteApplicationButton } from "@/components/delete-application-button";
-import { deleteApplicationAction, setApplicationStatusAction } from "@/server/actions";
+import { addProjectApplicationAction, deleteApplicationAction, setApplicationStatusAction } from "@/server/actions";
+import { listProjects } from "@/server/projects/service";
 import { applicationDeletionImpact } from "@/server/applications/service";
-import { applicationAnalytics, listApplications, type ApplicationRow } from "@/server/queries";
+import { EVERYTHING } from "@/server/profile";
+import { applicationAnalytics, listApplications, listOpportunities, type ApplicationRow } from "@/server/queries";
 
 export const dynamic = "force-dynamic";
 
@@ -45,6 +47,10 @@ export default async function ApplyPage({
       )
     : allApplications;
   const analytics = applicationAnalytics();
+  const projects = listProjects();
+  // Every application belongs to a call or a job, so the box asks for a call as well as a project.
+  const callOptions = listOpportunities({ status: "open", limit: 300, scope: EVERYTHING });
+  const projectTitle = new Map(projects.map((project) => [project.id, project.title]));
   const byStatuses = (statuses: string[]) =>
     applications.filter((application) => statuses.includes(application.status));
 
@@ -71,14 +77,16 @@ export default async function ApplyPage({
       </header>
 
       {applications.length === 0 ? (
-        <div className="card px-6 py-14 text-center">
+        <div className="card px-6 py-8 text-center">
           <p className="font-serif text-lg text-ink">{q ? `Nothing matches “${q}”` : "No applications yet"}</p>
           <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ink-soft">
             Open a role in <span className="font-medium text-ink">Jobs</span> and press Apply, or
-            start one from a scheme in Research.
+            start one from a scheme in Research, or use <span className="font-medium text-ink">+ Add project</span> on a box below.
           </p>
         </div>
-      ) : (
+      ) : null}
+
+      {q && applications.length === 0 ? null : (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
           {COLUMNS.map((column) => {
             const cards = byStatuses(column.statuses);
@@ -94,10 +102,63 @@ export default async function ApplyPage({
                   </span>
                 </div>
 
+                <details className="mt-2">
+                  <summary
+                    data-tip={`Add one of your projects, on a call from Research, to ${column.label}`}
+                    className="cursor-pointer text-[11.5px] text-ink-soft hover:text-ink"
+                  >
+                    + Add project
+                  </summary>
+                  {projects.length === 0 || callOptions.length === 0 ? (
+                    <p className="mt-2 text-[11.5px] leading-relaxed text-ink-faint">
+                      {projects.length === 0 ? "Add a project in " : "Find a call in "}
+                      <Link href={projects.length === 0 ? "/projects" : "/research"} className="underline underline-offset-2">
+                        {projects.length === 0 ? "Projects" : "Research"}
+                      </Link>{" "}
+                      first.
+                    </p>
+                  ) : (
+                    <form action={addProjectApplicationAction} className="mt-2 space-y-1.5">
+                      <input type="hidden" name="status" value={column.statuses[0]} />
+                      <select
+                        name="projectId"
+                        required
+                        aria-label={`Project to add to ${column.label}`}
+                        className="w-full rounded border border-line bg-surface px-1.5 py-1 text-[11.5px] text-ink focus:border-line-strong focus:outline-none"
+                      >
+                        {projects.map((project) => (
+                          <option key={project.id} value={project.id}>
+                            {project.title}
+                          </option>
+                        ))}
+                      </select>
+                      <select
+                        name="opportunityId"
+                        required
+                        aria-label={`Scheme or call for ${column.label}`}
+                        className="w-full rounded border border-line bg-surface px-1.5 py-1 text-[11.5px] text-ink focus:border-line-strong focus:outline-none"
+                      >
+                        {callOptions.map((call) => (
+                          <option key={call.id} value={call.id}>
+                            {call.title}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        data-tip={`Start an application for this project in ${column.label}`}
+                        type="submit"
+                        className="rounded border border-line bg-surface px-2 py-0.5 text-[11.5px] text-ink-soft transition-colors hover:border-line-strong hover:text-ink"
+                      >
+                        Add
+                      </button>
+                    </form>
+                  )}
+                </details>
+
                 <ul className="mt-2 space-y-2">
                   {cards.map((application) => (
                     <li key={application.id}>
-                      <ApplicationCard application={application} />
+                      <ApplicationCard application={application} project={application.projectId ? projectTitle.get(application.projectId) ?? null : null} />
                     </li>
                   ))}
                 </ul>
@@ -177,7 +238,7 @@ function Figure({ label, value }: { label: string; value: string }) {
   );
 }
 
-function ApplicationCard({ application }: { application: ApplicationRow }) {
+function ApplicationCard({ application, project }: { application: ApplicationRow; project: string | null }) {
   return (
     <div className="rounded-md border border-line bg-surface-muted p-2.5">
       <Link href={`/apply/${application.id}`} className="block">
@@ -197,6 +258,7 @@ function ApplicationCard({ application }: { application: ApplicationRow }) {
         <span className="mt-0.5 block truncate text-[11px] text-ink-soft">
           {application.organisation ?? "—"}
         </span>
+        {project ? <span className="mt-0.5 block truncate text-[10.5px] text-ink-soft">Project: {project}</span> : null}
         <span className="mt-1 block text-[10.5px] text-ink-faint">
           {application.doneCount}/{application.requirementCount} done
         </span>

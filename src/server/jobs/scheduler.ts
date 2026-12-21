@@ -52,7 +52,7 @@ export const JOBS: JobDefinition[] = [
   },
   {
     name: "todo-reminders",
-    label: "Raise due To do reminders",
+    label: "Raise due Planning reminders",
     everyMs: MINUTE,
     run: async () => `${sweepTodoReminders().created} reminders raised`,
   },

@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import {
+  createApplicationForProject,
   createApplicationFromJob,
   deleteApplication,
   createApplicationFromOpportunity,
@@ -19,6 +20,7 @@ import {
   type AnswerVariant,
 } from "../applications/answers";
 import { getDb } from "../db";
+import { getProject } from "../projects/service";
 import { applicationRequirements, applications } from "../db/schema";
 
 /** "Apply" on a job advert — creates the application and opens its checklist. */
@@ -44,6 +46,21 @@ export async function startApplicationFromOpportunityAction(formData: FormData):
 const REQUIREMENT_STATUSES = ["pending", "in_progress", "done", "not_applicable"] as const;
 
 type RequirementStatusValue = (typeof REQUIREMENT_STATUSES)[number];
+
+/** The "+ Add project" box on an Apply column: starts an application on a call for one of your projects, in that column. */
+export async function addProjectApplicationAction(formData: FormData): Promise<void> {
+  const projectId = String(formData.get("projectId") ?? "");
+  const opportunityId = String(formData.get("opportunityId") ?? "");
+  const status = String(formData.get("status") ?? "draft");
+  if (!projectId || !opportunityId || !getProject(projectId)) return;
+  if (!(APPLICATION_STATUSES as readonly string[]).includes(status)) return;
+
+  createApplicationForProject({ projectId, opportunityId, status: status as (typeof APPLICATION_STATUSES)[number] });
+
+  revalidatePath("/apply");
+  revalidatePath("/activity");
+  revalidatePath(`/projects/${projectId}`);
+}
 
 export async function updateRequirementAction(formData: FormData): Promise<void> {
   const id = String(formData.get("id") ?? "");
@@ -90,20 +107,37 @@ export async function setApplicationStatusAction(formData: FormData): Promise<vo
   const patch: {
     status: (typeof APPLICATION_STATUSES)[number];
     updatedAt: Date;
-    submittedAt?: Date;
+    submittedAt?: Date | null;
+    decisionAt?: Date | null;
   } = { status: status as (typeof APPLICATION_STATUSES)[number], updatedAt: now };
 
-  if (status === "submitted") patch.submittedAt = now;
+  // Dates come from the project page's quick-amend form. When a date box is on the form,
+  // its value wins (empty clears it); otherwise only "submitted" stamps today.
+  const date = (name: string) => {
+    const raw = formData.get(name);
+    if (raw === null) return undefined;
+    const text = String(raw).trim();
+    return /^\d{4}-\d{2}-\d{2}$/.test(text) ? new Date(`${text}T12:00:00`) : null;
+  };
+  const sent = date("submittedAt");
+  const decided = date("decisionAt");
+  if (sent !== undefined) patch.submittedAt = sent;
+  else if (status === "submitted") patch.submittedAt = now;
+  if (decided !== undefined) patch.decisionAt = decided;
 
+  const before = getDb().select({ status: applications.status }).from(applications).where(eq(applications.id, id)).get();
   getDb().update(applications).set(patch).where(eq(applications.id, id)).run();
 
   // Marking something submitted freezes proof of exactly what went out.
-  if (status === "submitted") {
+  if (status === "submitted" && before?.status !== "submitted") {
     takeSnapshot(id, "Taken automatically when marked submitted");
   }
 
   revalidatePath(`/apply/${id}`);
   revalidatePath("/apply");
+  revalidatePath("/activity");
+  const projectId = String(formData.get("projectId") ?? "");
+  if (projectId) revalidatePath(`/projects/${projectId}`);
 }
 
 export async function takeSnapshotAction(formData: FormData): Promise<void> {

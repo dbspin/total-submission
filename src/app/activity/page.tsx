@@ -33,15 +33,18 @@ const STAGE_TITLE: Record<Stage, string> = {
 export default async function ActivityPage({
   searchParams,
 }: {
-  searchParams: Promise<{ show?: string; note?: string }>;
+  searchParams: Promise<{ show?: string; note?: string; q?: string }>;
 }) {
-  const { show: rawShow, note } = await searchParams;
+  const { show: rawShow, note, q: rawQ } = await searchParams;
+  const q = (rawQ ?? "").trim();
+  const needle = q.toLowerCase();
   const show = FILTERS.some((f) => f.key === rawShow) ? (rawShow as (typeof FILTERS)[number]["key"]) : "all";
   const fmt = getFormatPrefs();
   const when = (ms: number, withTime = false) =>
     fmtDate(new Date(ms), fmt, withTime ? { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" } : { day: "numeric", month: "short" });
 
-  const all = listPipeline();
+  const everything = listPipeline();
+  const all = needle ? everything.filter((item) => pipelineText(item).includes(needle)) : everything;
   const items = all.filter((item) => (show === "all" ? true : show === "shared" ? item.sharedWith !== null : item.stage === show));
   const counts = {
     all: all.length,
@@ -51,7 +54,8 @@ export default async function ActivityPage({
     shared: all.filter((i) => i.sharedWith !== null).length,
   };
   const spaces = listSharedSummaries();
-  const entries = recentActivity(60);
+  const allEntries = recentActivity(60);
+  const entries = needle ? allEntries.filter((entry) => sentence(entry).toLowerCase().includes(needle)) : allEntries;
   const seen = seenAt();
   const fresh = entries.filter((entry) => !entry.mine && entry.at > seen).length;
   const me = deviceIdentity();
@@ -64,7 +68,7 @@ export default async function ActivityPage({
           <h1 className="font-serif text-3xl leading-tight text-ink">Activity</h1>
           <p className="tagline mt-1 font-serif text-lg leading-snug text-ink">Out the door</p>
           <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-            {all.length === 0
+            {everything.length === 0
               ? "Applications you prepare and work you send out show up here, with who changed what on anything you share."
               : `${counts.preparing} being prepared · ${counts.submitted} waiting to hear · ${counts.decided} decided · ${spaces.length} shared.`}
           </p>
@@ -81,6 +85,17 @@ export default async function ActivityPage({
         </form>
       </header>
 
+      {q ? (
+        <p className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-[12.5px] text-ink-soft">
+          <span>
+            Showing activity matching “{q}”: {all.length} {all.length === 1 ? "application or submission" : "applications and submissions"}, {entries.length} {entries.length === 1 ? "change" : "changes"}.
+          </span>
+          <Link href="/activity" className="ml-auto text-ink underline underline-offset-2">
+            Clear search
+          </Link>
+        </p>
+      ) : null}
+
       {note ? <p className="rounded-lg border border-line bg-surface px-3 py-2 text-[12.5px] text-ink-soft">{note}</p> : null}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
@@ -89,7 +104,7 @@ export default async function ActivityPage({
             {FILTERS.map((filter) => (
               <Link
                 key={filter.key}
-                href={filter.key === "all" ? "/activity" : `/activity?show=${filter.key}`}
+                href={activityHref(filter.key, q)}
                 data-tip={filter.tip}
                 aria-current={show === filter.key ? "true" : undefined}
                 className={cn(
@@ -107,9 +122,11 @@ export default async function ActivityPage({
 
           {items.length === 0 ? (
             <div className="card px-6 py-12 text-center">
-              <p className="font-serif text-lg text-ink">{show === "all" ? "Nothing in flight yet" : "Nothing here"}</p>
+              <p className="font-serif text-lg text-ink">{q ? "Nothing matches" : show === "all" ? "Nothing in flight yet" : "Nothing here"}</p>
               <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ink-soft">
-                {show === "shared"
+                {q
+                  ? "Try a different word, or clear the search."
+                  : show === "shared"
                   ? "Share a project or an application from its page, or join one in Settings, and it shows here."
                   : "Start an application from Research or Jobs, or log a submission on a project, and it lands here."}
               </p>
@@ -216,7 +233,9 @@ export default async function ActivityPage({
               ) : null}
               </div>
             </div>
-            {entries.length === 0 ? (
+            {q && allEntries.length > 0 && entries.length === 0 ? (
+              <p className="mt-2 text-[12px] leading-relaxed text-ink-faint">No changes match “{q}”.</p>
+            ) : entries.length === 0 ? (
               <p className="mt-2 text-[12px] leading-relaxed text-ink-faint">
                 Who changed what, and when, appears here once you share something. It starts from the moment you
                 start sharing or join.
@@ -233,6 +252,26 @@ export default async function ActivityPage({
       </div>
     </div>
   );
+}
+
+function activityHref(show: string, q: string): string {
+  const parts = [show === "all" ? "" : `show=${show}`, q ? `q=${encodeURIComponent(q)}` : ""].filter(Boolean);
+  return parts.length ? `/activity?${parts.join("&")}` : "/activity";
+}
+
+/** Everything a row shows, lower-cased, for the Activity search. */
+function pipelineText(item: PipelineItem): string {
+  return [
+    item.title,
+    item.detail,
+    item.kind === "submission" ? "submission" : "application",
+    STATUS_WORDS[item.status] ?? item.status,
+    item.stage,
+    ...(item.sharedWith ?? []),
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
 }
 
 function PipelineRow({ item, when }: { item: PipelineItem; when: (ms: number) => string }) {

@@ -8,6 +8,20 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-21 · Planning tab first, Activity search, accepted / rejected dates, Submitted in Research, Add project in Apply
+
+**Changed.** The To do tab is now **Planning** and is tab 1 (⌘1); Focus, Research, Projects, Jobs, Apply and Activity are 2–7. The route stays `/todo`, so stored hidden-section settings and bookmarks keep working; Focus is still where the app opens. Help and tooltips use the new names and numbers. The README gains requirements (Apple Silicon, macOS 13.5) and the Mac build's minimum version is 13.5.
+
+**Added.** Activity is searched from the header like the other tabs (applications, submissions and the Changes list), with a banner and a Clear search link. Projects: a **Accepted / rejected on** box beside **Sent** (stored in the existing `responded_at`; applications use the existing `decision_at`, also on the application page next to Status). A submission opens in place to amend status, both dates, fee, reply and link; applications get an **Update** form with status and dates. Research: a **Submitted** tab; calls you have already sent leave Deadlines and Past. Apply: **+ Add project** on each column starts an application on a chosen call, for a chosen project, in that status.
+
+**Data.** No migration and no new settings: every field already existed and already syncs and shares. Dates left blank stay null.
+
+**Verified.** `npm run check` (24 checks) and a production build; in the running app on sample data: nav shows Planning as 01 and /nav/1 goes to Planning; Activity search filters rows and shows a clear link; a submission recorded with both dates, amended to rejected with a new date, and counts updated; an application updated from its project; Research Submitted tab lists a call once its application is sent; Apply + Add project created a card in the column showing its project. Not checked: the Mac menu bar ⌘1 to ⌘7 itself (it uses /nav/N, which was), the calm look and dark mode, sync and share between two Macs (no schema change, existing columns).
+
+**Found while testing.** Applications cannot exist without a call or a job (a database trigger), so Apply's + Add project asks for a call as well as a project.
+
+---
+
 ## 2026-12-20 · "Not now" on a shared-with-you banner
 
 **Added.** The Projects banner "… was shared with you" has a **Not now** button beside Join. The dismissal is remembered on this Mac only (setting `shared.dismissed_invites_last`, which the `_last` rule keeps out of sync) and nothing is deleted. Dismissed folders stay listed under Settings → Join a shared project with **Show again** and **Join this one**.

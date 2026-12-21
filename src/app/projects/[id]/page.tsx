@@ -15,6 +15,8 @@ import {
   addSubmissionAction,
   deleteProjectAction,
   deleteSubmissionAction,
+  setApplicationStatusAction,
+  updateSubmissionAction,
   fetchProjectFilmDetailsAction,
   importImdbCreditsAction,
   saveCastCrewAction,
@@ -38,7 +40,27 @@ import {
   submissionsForProject,
   suggestOpportunitiesForProject,
 } from "@/server/projects/service";
-import { SUBMISSION_KINDS, SUBMISSION_STATUSES } from "@/server/db/schema";
+import { APPLICATION_STATUSES, SUBMISSION_KINDS, SUBMISSION_STATUSES } from "@/server/db/schema";
+
+/** YYYY-MM-DD for a date box, from a stored date (kept at local noon). */
+function dateInput(value: Date | null | undefined): string {
+  if (!value) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
+}
+
+const APPLICATION_STATUS_WORDS: Record<string, string> = {
+  draft: "Draft",
+  gathering_docs: "Gathering documents",
+  ready: "Ready to send",
+  submitted: "Submitted",
+  under_review: "Under review",
+  awarded: "Awarded",
+  rejected: "Unsuccessful",
+  withdrawn: "Withdrawn",
+};
+
+const labelCaps = "mb-1 block text-[10.5px] uppercase tracking-wide text-ink-faint";
 
 export const dynamic = "force-dynamic";
 
@@ -291,51 +313,178 @@ export default async function ProjectPage({
                           {entry.application.submittedAt
                             ? formatDate(entry.application.submittedAt)
                             : "not sent yet"}
+                          {entry.application.decisionAt ? ` · decided ${formatDate(entry.application.decisionAt)}` : ""}
                           {` · checklist ${entry.application.doneCount}/${entry.application.requirementCount}`}
                         </div>
                       </Link>
+                      <details className="mt-1">
+                        <summary
+                          data-tip="Change the status or the dates here, for example mark it awarded or unsuccessful"
+                          className="cursor-pointer text-[11.5px] text-ink-soft hover:text-ink"
+                        >
+                          Update
+                        </summary>
+                        <form
+                          // React resets a form after its action; keying on what is stored makes the boxes show the saved values.
+                          key={`${entry.application.status}|${dateInput(entry.application.submittedAt)}|${dateInput(entry.application.decisionAt)}`}
+                          action={setApplicationStatusAction}
+                          className="mt-2 grid gap-2 sm:grid-cols-3"
+                        >
+                          <input type="hidden" name="id" value={entry.application.id} />
+                          <input type="hidden" name="projectId" value={project.id} />
+                          <label className="block">
+                            <span className={labelCaps}>Status</span>
+                            <select name="status" defaultValue={entry.application.status} className={fieldClass}>
+                              {APPLICATION_STATUSES.map((status) => (
+                                <option key={status} value={status}>
+                                  {APPLICATION_STATUS_WORDS[status] ?? status}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                          <label className="block">
+                            <span className={labelCaps}>Sent</span>
+                            <input type="date" name="submittedAt" defaultValue={dateInput(entry.application.submittedAt)} className={fieldClass} />
+                          </label>
+                          <label className="block">
+                            <span className={labelCaps}>Accepted / rejected on</span>
+                            <input type="date" name="decisionAt" defaultValue={dateInput(entry.application.decisionAt)} className={fieldClass} />
+                          </label>
+                          <div className="sm:col-span-3">
+                            <button
+                              data-tip="Save these changes to the application"
+                              type="submit"
+                              className="rounded-md border border-line bg-surface px-2.5 py-1 text-[12px] text-ink-soft hover:border-line-strong hover:text-ink"
+                            >
+                              Save
+                            </button>
+                          </div>
+                        </form>
+                      </details>
                     </li>
                   ) : (
-                    <li key={entry.submission.id} className="flex items-start gap-2 py-2">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-baseline gap-x-2">
-                          <span className="truncate text-[12.5px] font-medium text-ink">
-                            {entry.submission.outlet}
-                          </span>
-                          <span className="text-[10.5px] uppercase tracking-wide text-ink-faint">
-                            {entry.submission.kind}
-                          </span>
-                          <span className={statusClass(entry.submission.status)}>
-                            {entry.submission.status.replace("_", " ")}
-                          </span>
-                          {entry.submission.feeCents ? (
-                            <span className="text-[10.5px] text-ink-faint">
-                              {fmtMoney(entry.submission.feeCents / 100, fmt, { decimals: true })}
-                            </span>
-                          ) : null}
-                        </div>
-                        <div className="mt-0.5 text-[11.5px] text-ink-faint">
-                          {entry.submission.submittedAt
-                            ? formatDate(entry.submission.submittedAt)
-                            : "date not recorded"}
-                          {entry.submission.respondedAt
-                            ? ` · replied ${formatDate(entry.submission.respondedAt)}`
-                            : ""}
-                          {entry.submission.response ? ` · ${entry.submission.response}` : ""}
-                        </div>
-                      </div>
-                      <form action={deleteSubmissionAction}>
-                        <input type="hidden" name="id" value={entry.submission.id} />
-                        <input type="hidden" name="projectId" value={project.id} />
-                        <button
-                          data-tip="Delete this submission record"
-                          type="submit"
-                          aria-label={`Delete submission to ${entry.submission.outlet}`}
-                          className="grid size-5 place-items-center rounded text-ink-faint hover:bg-danger-soft hover:text-danger"
+                    <li key={entry.submission.id} className="py-2">
+                      <details className="group">
+                        <summary
+                          data-tip="Open to amend this submission: mark it accepted or rejected, change dates or the reply"
+                          className="flex cursor-pointer list-none items-start gap-2"
                         >
-                          <X className="size-3" />
-                        </button>
-                      </form>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-baseline gap-x-2">
+                              <span className="truncate text-[12.5px] font-medium text-ink group-hover:underline">
+                                {entry.submission.outlet}
+                              </span>
+                              <span className="text-[10.5px] uppercase tracking-wide text-ink-faint">
+                                {entry.submission.kind}
+                              </span>
+                              <span className={statusClass(entry.submission.status)}>
+                                {entry.submission.status.replace("_", " ")}
+                              </span>
+                              {entry.submission.feeCents ? (
+                                <span className="text-[10.5px] text-ink-faint">
+                                  {fmtMoney(entry.submission.feeCents / 100, fmt, { decimals: true })}
+                                </span>
+                              ) : null}
+                            </div>
+                            <div className="mt-0.5 text-[11.5px] text-ink-faint">
+                              {entry.submission.submittedAt
+                                ? formatDate(entry.submission.submittedAt)
+                                : "date not recorded"}
+                              {entry.submission.respondedAt
+                                ? ` · ${entry.submission.status === "accepted" ? "accepted" : entry.submission.status === "rejected" ? "rejected" : "replied"} ${formatDate(entry.submission.respondedAt)}`
+                                : ""}
+                              {entry.submission.response ? ` · ${entry.submission.response}` : ""}
+                            </div>
+                          </div>
+                        </summary>
+                        <form
+                          key={`${entry.submission.status}|${dateInput(entry.submission.submittedAt)}|${dateInput(entry.submission.respondedAt)}|${entry.submission.updatedAt.getTime()}`}
+                          action={updateSubmissionAction}
+                          className="mt-2 space-y-2"
+                        >
+                          <input type="hidden" name="id" value={entry.submission.id} />
+                          <input type="hidden" name="projectId" value={project.id} />
+                          <label className="block">
+                            <span className={labelCaps}>Outlet</span>
+                            <input name="outlet" required defaultValue={entry.submission.outlet} className={fieldClass} />
+                          </label>
+                          <div className="grid gap-2 sm:grid-cols-2">
+                            <label className="block">
+                              <span className={labelCaps}>Kind</span>
+                              <select name="kind" defaultValue={entry.submission.kind} className={fieldClass}>
+                                {SUBMISSION_KINDS.map((kind) => (
+                                  <option key={kind} value={kind}>
+                                    {kind}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                            <label className="block">
+                              <span className={labelCaps}>Status</span>
+                              <select name="status" defaultValue={entry.submission.status} className={fieldClass}>
+                                {SUBMISSION_STATUSES.map((status) => (
+                                  <option key={status} value={status}>
+                                    {status.replace("_", " ")}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                            <label className="block">
+                              <span className={labelCaps}>Sent</span>
+                              <input type="date" name="submittedAt" defaultValue={dateInput(entry.submission.submittedAt)} className={fieldClass} />
+                            </label>
+                            <label className="block">
+                              <span className={labelCaps}>Accepted / rejected on</span>
+                              <input type="date" name="respondedAt" defaultValue={dateInput(entry.submission.respondedAt)} className={fieldClass} />
+                            </label>
+                            <label className="block">
+                              <span className={labelCaps}>Fee ({fmt.symbol}, optional)</span>
+                              <input
+                                type="number"
+                                name="fee"
+                                min="0"
+                                step="0.01"
+                                defaultValue={entry.submission.feeCents ? (entry.submission.feeCents / 100).toFixed(2) : ""}
+                                className={fieldClass}
+                              />
+                            </label>
+                          </div>
+                          <input name="response" defaultValue={entry.submission.response ?? ""} placeholder="Response, if any" className={fieldClass} />
+                          <input spellCheck={false} autoCorrect="off" autoCapitalize="off" name="url" defaultValue={entry.submission.url ?? ""} placeholder="Link (optional)" className={fieldClass} />
+                          <div className="flex items-center gap-2">
+                            <button
+                              data-tip="Save the changes to this submission"
+                              type="submit"
+                              className="rounded-md bg-accent px-3 py-1.5 text-[12.5px] font-medium text-ink hover:bg-accent-strong"
+                            >
+                              Save changes
+                            </button>
+                            {entry.submission.url ? (
+                              <a
+                                href={entry.submission.url}
+                                target="_blank"
+                                rel="noreferrer"
+                                data-tip="Open the link in your browser"
+                                className="text-[12px] text-ink-soft underline underline-offset-2 hover:text-ink"
+                              >
+                                Open link
+                              </a>
+                            ) : null}
+                          </div>
+                        </form>
+                        <form action={deleteSubmissionAction} className="mt-1">
+                          <input type="hidden" name="id" value={entry.submission.id} />
+                          <input type="hidden" name="projectId" value={project.id} />
+                          <button
+                            data-tip="Delete this submission record"
+                            type="submit"
+                            aria-label={`Delete submission to ${entry.submission.outlet}`}
+                            className="flex items-center gap-1 text-[11.5px] text-ink-faint hover:text-danger"
+                          >
+                            <X className="size-3" /> Delete this record
+                          </button>
+                        </form>
+                      </details>
                     </li>
                   ),
                 )}
@@ -389,6 +538,12 @@ export default async function ProjectPage({
                       Sent
                     </span>
                     <input type="date" name="submittedAt" className={fieldClass} />
+                  </label>
+                  <label className="block">
+                    <span className="mb-1 block text-[10.5px] uppercase tracking-wide text-ink-faint">
+                      Accepted / rejected on
+                    </span>
+                    <input type="date" name="respondedAt" className={fieldClass} />
                   </label>
                   <label className="block">
                     <span className="mb-1 block text-[10.5px] uppercase tracking-wide text-ink-faint">

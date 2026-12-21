@@ -5,6 +5,7 @@ import { and, asc, eq } from "drizzle-orm";
 import { countWords } from "@/lib/utils";
 import { getDb, getSqlite } from "../db";
 import {
+  APPLICATION_STATUSES,
   applicationRequirements,
   applications,
   files,
@@ -197,6 +198,25 @@ function createApplication(input: {
       .run();
   });
 
+  return id;
+}
+
+/**
+ * Starts an application on a Research call for one of the person's own projects and puts it
+ * straight into a status. Every application belongs to a call or a job, so a call is required.
+ */
+export function createApplicationForProject(input: {
+  projectId: string;
+  opportunityId: string;
+  status: (typeof APPLICATION_STATUSES)[number];
+}): string | null {
+  const id = createApplicationFromOpportunity(input.opportunityId);
+  if (!id) return null;
+  getDb()
+    .update(applications)
+    .set({ projectId: input.projectId, status: input.status, updatedAt: new Date() })
+    .where(eq(applications.id, id))
+    .run();
   return id;
 }
 
