@@ -22,6 +22,8 @@ import {
   PROJECT_STAGES,
   PROJECT_STAGE_LABELS,
   categoryOfFormat,
+  formatsInCategory,
+  normalizeCategoryKey,
   isBareNumberTitle,
   hasBudgetTarget,
 } from "@/server/projects/constants";
@@ -44,7 +46,7 @@ const fieldClass =
 export default async function ProjectsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ stage?: string; category?: string; view?: string; q?: string; shared?: string }>;
+  searchParams: Promise<{ stage?: string; category?: string; format?: string; view?: string; q?: string; shared?: string }>;
 }) {
   const fmt = getFormatPrefs();
   const params = await searchParams;
@@ -53,26 +55,34 @@ export default async function ProjectsPage({
     const saved = (await cookies()).get(PROJECTS_VIEW_COOKIE)?.value;
     if (saved) {
       const parts = new URLSearchParams(decodeURIComponent(saved));
-      const savedCategory = parts.get("category");
+      const savedCategory = normalizeCategoryKey(parts.get("category"));
+      const savedFormat = parts.get("format");
       const savedView = parts.get("view");
       const keepCategory = PROJECT_CATEGORIES.some((c) => c.key === savedCategory) ? savedCategory : null;
       const keepList = savedView === "list";
       if (keepCategory || keepList) {
         const next = new URLSearchParams();
         if (keepCategory) next.set("category", keepCategory);
+        if (keepCategory && savedFormat && formatsInCategory(keepCategory).includes(savedFormat as never)) {
+          next.set("format", savedFormat);
+        }
         if (keepList) next.set("view", "list");
         redirect(`/projects?${next.toString()}`);
       }
     }
   }
   const stageFilter = STAGES.find((stage) => stage.value === params.stage) ?? null;
-  const category = PROJECT_CATEGORIES.find((c) => c.key === params.category) ?? null;
+  const categoryKey = normalizeCategoryKey(params.category);
+  const category = PROJECT_CATEGORIES.find((c) => c.key === categoryKey) ?? null;
+  const subFormats = category ? formatsInCategory(category.key) : [];
+  const formatFilter = subFormats.find((f) => f === params.format) ?? null;
   const listView = params.view === "list";
   const allProjects = listProjects();
   const marks = projectMarks();
   const q = params.q?.trim() ?? "";
   const needle = q.toLowerCase();
-  const inCategory = (format: string) => !category || categoryOfFormat(format) === category.key;
+  const inCategory = (format: string) =>
+    (!category || categoryOfFormat(format) === category.key) && (!formatFilter || format === formatFilter);
   const matches = (title: string, format: string, stage: string) =>
     !needle || `${title} ${format} ${PROJECT_STAGE_LABELS[stage as keyof typeof PROJECT_STAGE_LABELS] ?? stage}`.toLowerCase().includes(needle);
   // The stage counts and cards follow the category toggle.
@@ -87,13 +97,16 @@ export default async function ProjectsPage({
   const active = projects.filter((project) => project.status === "active");
   const needTitle = allProjects.filter((project) => isBareNumberTitle(project.title));
 
-  const href = (next: { stage?: string | null; category?: string | null; view?: string | null }) => {
+  const href = (next: { stage?: string | null; category?: string | null; format?: string | null; view?: string | null }) => {
     const q = new URLSearchParams();
     const stage = next.stage === undefined ? stageFilter?.value : next.stage;
     const cat = next.category === undefined ? category?.key : next.category;
     const view = next.view === undefined ? (listView ? "list" : null) : next.view;
     if (stage) q.set("stage", stage);
     q.set("category", cat ?? "all");
+    // Picking another kind of work drops the subcategory; otherwise keep it.
+    const sub = next.format !== undefined ? next.format : next.category !== undefined ? null : formatFilter;
+    if (cat && sub) q.set("format", sub);
     q.set("view", view ?? "cards");
     if (needle) q.set("q", params.q?.trim() ?? "");
     const text = q.toString();
@@ -106,7 +119,7 @@ export default async function ProjectsPage({
     <div className="space-y-8">
       <SharedInvites message={params.shared} back="/projects" />
       <JoinByCodeForm back="/projects" compact />
-      <RememberProjectsView category={category?.key ?? "all"} view={listView ? "list" : "cards"} />
+      <RememberProjectsView category={category?.key ?? "all"} format={formatFilter ?? ""} view={listView ? "list" : "cards"} />
       <header className="max-w-2xl">
         <p className="eyebrow" data-section="projects" />
         <h1 className="font-serif text-3xl leading-tight text-ink">Projects</h1>
@@ -158,6 +171,29 @@ export default async function ProjectsPage({
           ))}
         </nav>
       </div>
+
+        {category && subFormats.length > 1 ? (
+          <nav aria-label={`Filter ${category.label.toLowerCase()} by type`} className="-mt-4 flex flex-wrap gap-1.5">
+            {[{ key: null, label: `All ${category.label.toLowerCase()}` }, ...subFormats.map((f) => ({ key: f as string, label: PROJECT_FORMAT_LABELS[f] }))].map((item) => {
+              const selected = formatFilter === item.key;
+              const count = allProjects.filter((project) => (item.key ? project.format === item.key : categoryOfFormat(project.format) === category.key)).length;
+              return (
+                <Link
+                  key={item.key ?? "all"}
+                  href={href({ format: item.key })}
+                  aria-current={selected ? "true" : undefined}
+                  data-tip={item.key ? `Show only ${item.label.toLowerCase()} projects` : `Show every kind of ${category.label.toLowerCase()} project`}
+                  className={cn(
+                    "rounded-md border px-2.5 py-1 text-[12px] transition-colors",
+                    selected ? "border-ink bg-ink text-paper" : "border-line bg-surface text-ink-soft hover:border-ink hover:text-ink",
+                  )}
+                >
+                  {item.label} <span className="readout ml-1 text-[11px] opacity-70">{count}</span>
+                </Link>
+              );
+            })}
+          </nav>
+        ) : null}
 
       {needTitle.length > 0 ? (
         <section className="card border-dashed p-4" aria-label="Projects that need a title">

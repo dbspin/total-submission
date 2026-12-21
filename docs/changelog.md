@@ -8,6 +8,15 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-21 · Screen, with types under each kind of work
+
+**Changed.** On Projects the **Film** toggle is now **Screen**. Choosing any kind of work (Screen, Writing, Stage, …) adds a row of its types underneath with counts, for example Screen → Feature film, Short film, Documentary, Animation, TV series, TV drama, TV unscripted, Web series, Comedy. Picking one narrows the cards, list and stage counts; picking another kind of work clears it. The choice is remembered with the view.
+
+**Added.** Three project types: **Comedy**, **TV series** and **Web series** (also in the project form, sharing and import). No migration: formats are plain text, existing projects keep theirs, and old `?category=film` links and saved views open as Screen. A build older than this shows the new types under Other.
+
+**Verified.** `npm run check`; in the running app, see the PR.
+---
+
 ## 2026-12-21 · Planning tab first, Activity search, accepted / rejected dates, Submitted in Research, Add project in Apply
 
 **Changed.** The To do tab is now **Planning** and is tab 1 (⌘1); Focus, Research, Projects, Jobs, Apply and Activity are 2–7. The route stays `/todo`, so stored hidden-section settings and bookmarks keep working; Focus is still where the app opens. Help and tooltips use the new names and numbers. The README gains requirements (Apple Silicon, macOS 13.5) and the Mac build's minimum version is 13.5.

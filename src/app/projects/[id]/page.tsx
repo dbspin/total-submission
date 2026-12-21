@@ -202,7 +202,7 @@ export default async function ProjectPage({
             </form>
           </section>
 
-          {categoryOfFormat(project.format) === "film" ? (
+          {categoryOfFormat(project.format) === "screen" ? (
             <section className="card p-4">
               <h2 className="font-serif text-sm font-semibold text-ink">FilmFreeway details</h2>
               <p className="mt-1 text-[12px] leading-relaxed text-ink-soft">
@@ -229,7 +229,7 @@ export default async function ProjectPage({
             </section>
           ) : null}
 
-          {categoryOfFormat(project.format) === "film" ? (
+          {categoryOfFormat(project.format) === "screen" ? (
             <section className="card p-4">
               <h2 className="font-serif text-sm font-semibold text-ink">Cast &amp; crew</h2>
               <p className="mt-1 text-[12px] leading-relaxed text-ink-soft">
