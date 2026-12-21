@@ -26,7 +26,7 @@ All pages are server components and `force-dynamic` (they show live state). Muta
 | `/apply/answers` | `listAnswers` | `saveAnswerAction`, `deleteAnswerAction` | answer bank + insert |
 | `/events` | `listEvents`, `eventCityCounts`, `eventListingHealth`, `loadEventPrefs` | `refreshEventsAction`, `toggleEventStarAction` | Picks / Every event, Dublin/Berlin chips, when chips (today · weekend · 7 days · 30 days · everything), kind chips, free, starred; grouped by day with an "on now" block for runs already under way; rows link out to the event's own page |
 | `/notifications` | notification list | `markAllReadAction` | rows link internally, open in a new tab |
-| `/settings` | settings map, `spendSummary`, `jobBoardHealth`, `jobStats`, `schedulerStatus`, `secretSource` | `saveJobSettingsAction`, `setAiSettingsAction`, `saveAiKeyAction`, `backupNowAction` | control panel |
+| `/settings` | settings map, `spendSummary`, `jobBoardHealth`, `jobStats`, `schedulerStatus`, `secretSource` | `saveJobSettingsAction`, `setAiSettingsAction`, `saveAiKeyAction`, `startBackupAction`, `saveBackupSettingsAction`, `startRestoreAction` | control panel |
 
 ### HTTP routes
 
@@ -81,7 +81,8 @@ the next change — add a function instead.
 | `jobs/run.ts` | board run, gates, dedupe, archive, `scrape_runs` |
 | `jobs/maintenance.ts` | `archiveStaleJobs`, `sendJobDigest` |
 | `jobs/deadline-sweep.ts` | `sweepDeadlines`, `sweepApplications` |
-| `jobs/backup.ts` | `VACUUM INTO` + 14-day prune |
+| `jobs/backup.ts` | nightly `VACUUM INTO` + 14-day prune |
+| `backup/full.ts` | full backup and restore: `startBackup`, `startRestore`, `backupStatus`, `listBackups`; both run in the background |
 | `jobs/scheduler.ts` | `JOBS`, `runJob`, `startScheduler`, `schedulerStatus` |
 | `scrapers/robots.ts` | `robotsAllows(url)`: RFC 9309 robots.txt check, cached per host for a day; unreachable robots.txt blocks, a 404 allows |
 | `events/registry.ts` | `EVENT_ADAPTERS`, `getEventAdapter` |
@@ -110,7 +111,8 @@ Only three components are client-side; the rest are server components that recei
 | `research-actions.tsx` | client | refresh + calendar buttons with pending state | `useTransition` |
 | `job-search-section.tsx` | server | Settings → job categories, locations, exclusions | none (form posts) |
 | `ai-spend-section.tsx` | server | spend, cap, provider, per-provider keys | none (forms post) |
-| `backup-section.tsx` | server | list backups + back up now | none |
+| `backup-section.tsx` | server | reads settings, status and archive list | none |
+| `backup-panel.tsx` | client | Back up now, progress (polls `/api/backup`), folder/weekly/keep form (`folder`, `auto`, `keep`), restore with confirmation | `startBackupAction`, `saveBackupSettingsAction`, `startRestoreAction` |
 | `file-panel.tsx` | server | upload/list/download/delete files | none |
 | `focus-timer.tsx` | client | Focus sprint timer (5/15/25 min), survives a reload, shows in the tab title | end time in `localStorage` (`focus.timer`) |
 

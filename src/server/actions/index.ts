@@ -58,7 +58,6 @@ export {
   saveCelebrationAction,
   saveFormatSettingsAction,
   acknowledgeDisclaimerAction,
-  backupNowAction,
   saveDeviceNameAction,
   saveSyncSettingsAction,
   syncNowAction,
@@ -97,3 +96,10 @@ export {
   loadSampleDataAction,
   clearSampleDataAction,
 } from "./profile";
+
+export {
+  startBackupAction,
+  saveBackupSettingsAction,
+  startRestoreAction,
+  openBackupFolderAction,
+} from "./backup";

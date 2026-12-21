@@ -1406,6 +1406,10 @@ export const DEFAULT_SETTINGS: Record<string, string> = {
   "llm.enabled": "true",
   "notifications.desktop": "false",
   "notifications.frequency": "hourly",
+  // Settings → Backup. Per Mac: none of these sync. Empty folder means the default one.
+  "backup.folder": "",
+  "backup.auto": "false",
+  "backup.keep": "8",
   // The tick and bell when you mark an application submitted (Settings → Celebration).
   "ui.sound": "true",
   "ui.celebration": "true",

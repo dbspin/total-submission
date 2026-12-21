@@ -95,7 +95,7 @@ export default async function SettingsPage({
               <code className="break-all font-mono text-[12px] text-ink-soft">{dbPath()}</code>
             </Row>
             <Row label="Backups">
-              <span className="text-ink-faint">Nightly, kept 14 days</span>
+              <span className="text-ink-faint">Full backups to a folder you choose; see “Backup” below</span>
             </Row>
             <Row label="Your documents">
               <code className="break-all font-mono text-[12px] text-ink-soft">{documentsDir()}</code>

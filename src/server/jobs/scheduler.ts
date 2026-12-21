@@ -8,6 +8,7 @@ import { rescoreAllJobs } from "./match";
 import { refreshAllJobBoards } from "./run";
 import { getSetting } from "../settings";
 import { backupDatabase } from "./backup";
+import { isBackupBusy, lastBackupAt, startBackup } from "../backup/full";
 import { archivePastEvents, refreshAllEventSources } from "../events/run";
 import { sweepDeadlines, sweepApplications } from "./deadline-sweep";
 import { runSync } from "../sync/engine";
@@ -103,6 +104,21 @@ export const JOBS: JobDefinition[] = [
       return `snapshot ${file.split("/").pop()}`;
     },
   },
+  {
+    name: "full-backup",
+    label: "Weekly full backup",
+    everyMs: 6 * HOUR,
+    run: async () => {
+      if (getSetting("backup.auto", "false") !== "true") return "off in settings";
+      const last = lastBackupAt();
+      if (last && Date.now() - last.getTime() < 7 * 24 * HOUR - HOUR) return "not due yet";
+      const { started, done } = startBackup({ automatic: true });
+      if (!started) return "already running";
+      const result = await done;
+      if (result.state === "error") throw new Error(result.message);
+      return result.message;
+    },
+  },
 ];
 
 /** The job-check interval is configurable, so it is read at decision time. */
@@ -173,6 +189,7 @@ export function startScheduler(): void {
   globalForScheduler.__totalSubmissionScheduler = true;
 
   const tick = () => {
+    if (isBackupBusy()) return; // a restore swaps the database; wait for it
     const now = new Date();
     for (const job of JOBS) {
       if (!isDue(job, now)) continue;
