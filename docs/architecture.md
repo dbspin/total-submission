@@ -71,7 +71,10 @@ calls they trigger, and (c) the Mac app's check for a new release.
 | `data/app.db`, or `~/Library/Application Support/Total Submission/data/app.db` | SQLite database (`-wal`, `-shm` beside it) |
 | `data/files/` | uploaded scripts, treatments, proofs — bytes, not blobs |
 | `data/raw/` | untouched page snapshots from scraping runs |
-| `data/backups/app-YYYY-MM-DD-HHMM.db` | `VACUUM INTO` snapshots, 14-day retention |
+| `data/backups/app-YYYY-MM-DD-HHMM.db` | nightly `VACUUM INTO` snapshots, 14-day retention |
+| `<backup folder>/total-submission-backup-<stamp>.tar.gz` | full backup (see below); default `~/Documents/Total Submission/Backups` |
+| `data/backups/before-restore-<stamp>.tar.gz` | safety copy of the current data, made before every restore |
+| `data/backup-status.json` | result of the last backup or restore, outside the database so a restore cannot erase it |
 | `~/Documents/Total Submission/` | the person's own material: `Imports/` JSON lists, `Writing/`, their tools. Created on boot, never in the repo (`TOTAL_SUBMISSION_DOCUMENTS_DIR` overrides) |
 | login keychain | `ie.totalsubmission.opencode`, `.openrouter`, `.anthropic`, `.custom`, `.google_token_key` |
 
@@ -267,6 +270,7 @@ change takes effect without a restart.
 | `sync` | 5 min | sync with other computers through the shared folder; "not set up" until a folder is chosen |
 | `focus-nudge` | 10 min | sends the daily "your one thing today" reminder once, at or after `focus.nudge_time`; `off` disables it |
 | `backup` | 24 h | `VACUUM INTO` snapshot, prunes older than 14 days |
+| `full-backup` | 6 h check | if `backup.auto` is `true` and the newest archive is over a week old, runs a full backup |
 
 Rules for anything added here: it must be idempotent (safe to run twice), bounded (finish or time out),
 and it must record its outcome. Scheduler bookkeeping lives in the **`job_state`** table
@@ -334,4 +338,19 @@ callJson({feature, system, user, schema})
 | What changed, when, and why? | [changelog.md](./changelog.md) |
 | What was asked for in the last interface pass? | `docs/PLAN-*.md` |
 
+## Full backup and restore
 
+`src/server/backup/full.ts`. A backup: `better-sqlite3`'s `backup()` copies the live database page by
+page (consistent, non-blocking) into a temp folder, `integrity_check` runs on the copy, `tar -czf`
+packs it with `manifest.json` and the data folder's `files/`, `raw/` and `imports/`, the archive is
+read back, then renamed from a `.partial` name to `total-submission-backup-YYYY-MM-DD-HHMMSS.tar.gz`
+in the chosen folder (`backup.folder`; default `~/Documents/Total Submission/Backups`). Older archives
+beyond `backup.keep` are removed; only files with our prefix are ever touched. The live database is
+never written outside the data folder. API keys (keychain) are not included. Status is in memory while
+it runs (`GET /api/backup`) and in `data/backup-status.json` afterwards.
+
+A restore refuses anything that is not a backup (entry names are allow-listed, links rejected, schema
+newer than the app rejected), unpacks into `data/.restore-*`, checks the database, saves a safety copy
+into `data/backups/`, then closes the connection and swaps files with renames (rolled back on
+failure) and reopens, which migrates an older database. `backup.*` settings of this Mac are kept.
+Settings keys `backup.folder`, `backup.auto` (default off), `backup.keep` (default 8) never sync.

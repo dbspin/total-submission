@@ -21,7 +21,7 @@ export const DISCLAIMER_POINTS: { term: string; text: string }[] = [
   },
   {
     term: "Back up your data",
-    text: "Software can fail. Keep your own copies of everything you enter. Settings \u2192 Share exports your projects, and Settings \u2192 Backups keeps nightly snapshots. Those snapshots sit in the same data folder as the database, so they won\u2019t help if that disk fails: copy the data folder somewhere else now and then. Settings \u2192 Data folder shows where it is.",
+    text: "Software can fail. Keep your own copies of everything you enter. Settings \u2192 Share exports your projects, and Settings \u2192 Backup saves everything (files included) as one dated archive in a folder you choose, such as iCloud Drive, and can do it weekly. The nightly snapshots sit in the same data folder as the database, so they won\u2019t help if that disk fails: keep your backups somewhere else too. Settings \u2192 Data folder shows where it is.",
   },
   {
     term: "Other sites\u2019 rules",

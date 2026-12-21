@@ -7,6 +7,7 @@ import {
 } from "node:fs";
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
+import { promises as fsp } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -272,17 +273,34 @@ export function invitationText(name: string, mine: string): string {
   ].join("\n");
 }
 
-let inviteCache: { at: number; found: Array<{ folder: string; name: string }> } | null = null;
+type Found = Array<{ folder: string; name: string }>;
+let inviteCache: { at: number; found: Found } | null = null;
+let inviteScan: Promise<void> | null = null;
 
-/** Shared folders already on this Mac that this copy hasn't joined. Looked for at most every 20 seconds. */
-export function pendingInvites(): Array<{ folder: string; name: string }> {
-  if (inviteCache && Date.now() - inviteCache.at < 20_000) {
-    const joined = new Set(listSpaces().map((space) => space.folder));
-    return inviteCache.found.filter((item) => !joined.has(item.folder));
+/**
+ * Shared folders already on this Mac that this copy hasn't joined.
+ *
+ * This runs in the layout of every page, so it must never touch the disk on the
+ * request path: iCloud, Dropbox and cloud-drive folders can take seconds to
+ * list (a mounted drive that has gone stale can hang), and every page waited for
+ * that. It answers from the last scan at once and refreshes it in the background
+ * at most every 20 seconds, so a new invitation shows up on a following page.
+ */
+export function pendingInvites(): Found {
+  if (!inviteScan && (!inviteCache || Date.now() - inviteCache.at >= 20_000)) {
+    inviteScan = scanSpaceFolders()
+      .then((found) => {
+        inviteCache = { at: Date.now(), found };
+      })
+      .catch(() => {
+        inviteCache = { at: Date.now(), found: inviteCache?.found ?? [] };
+      })
+      .finally(() => {
+        inviteScan = null;
+      });
   }
-  const found = findSpaceFolders();
-  inviteCache = { at: Date.now(), found };
-  return found;
+  const joined = new Set(listSpaces().map((space) => space.folder));
+  return (inviteCache?.found ?? []).filter((item) => !joined.has(item.folder));
 }
 
 /*
@@ -319,8 +337,7 @@ export function restoreInvite(folder: string): void {
   setSetting(DISMISSED_KEY, JSON.stringify(dismissedFolders().filter((item) => item !== folder)));
 }
 
-/** Folders on this Mac that already hold a shared project, so a pasted web link can be matched to its folder. */
-export function findSpaceFolders(): Array<{ folder: string; name: string }> {
+function spaceFolderRoots(): string[] {
   const roots = [
     path.dirname(suggestedSyncFolder()),
     path.join(os.homedir(), "Dropbox"),
@@ -332,6 +349,57 @@ export function findSpaceFolders(): Array<{ folder: string; name: string }> {
   } catch {
     // no cloud storage folder
   }
+  return roots;
+}
+
+/**
+ * The same search as findSpaceFolders, without blocking the server: each folder
+ * is read asynchronously, the roots are searched side by side, and the whole
+ * scan gives up after a time budget so one unresponsive drive cannot hold it.
+ */
+async function scanSpaceFolders(budgetMs = 8_000): Promise<Found> {
+  const joined = new Set(listSpaces().map((space) => space.id));
+  const found: Found = [];
+  const deadline = Date.now() + budgetMs;
+  let looked = 0;
+  const exists = (file: string) => fsp.access(file).then(() => true, () => false);
+  const look = async (dir: string, depth: number): Promise<void> => {
+    if (looked++ > 600 || Date.now() > deadline) return;
+    const marker = path.join(dir, "space.json");
+    try {
+      const hasMarker = await exists(marker);
+      if (hasMarker || (await exists(path.join(dir, ".space.json.icloud")))) {
+        const info = hasMarker ? (JSON.parse(await fsp.readFile(marker, "utf8")) as { id?: string; name?: string }) : {};
+        if (!info.id || !joined.has(info.id)) found.push({ folder: dir, name: info.name ?? path.basename(dir) });
+        return;
+      }
+      if (depth >= 2) return;
+      for (const entry of await fsp.readdir(dir, { withFileTypes: true })) {
+        if (entry.isDirectory() && !entry.name.startsWith(".") && entry.name !== "Library" && entry.name !== "node_modules") {
+          await look(path.join(dir, entry.name), depth + 1);
+        }
+      }
+    } catch {
+      // unreadable: skip
+    }
+  };
+  let roots: string[] = [];
+  try {
+    roots = spaceFolderRoots();
+  } catch {
+    // none
+  }
+  // One slow root must not stop the others, nor the scan wait past the budget.
+  await Promise.race([
+    Promise.all(roots.map((root) => look(root, 0))),
+    new Promise<void>((resolve) => setTimeout(resolve, budgetMs).unref?.()),
+  ]);
+  return found;
+}
+
+/** Folders on this Mac that already hold a shared project, so a pasted web link can be matched to its folder. */
+export function findSpaceFolders(): Array<{ folder: string; name: string }> {
+  const roots = spaceFolderRoots();
   const joined = new Set(listSpaces().map((space) => space.id));
   const found: Array<{ folder: string; name: string }> = [];
   let looked = 0;

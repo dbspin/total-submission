@@ -221,6 +221,9 @@ export function searchOpportunities(query: string): OpportunityWithSource[] {
   return ids.map((id) => byId.get(id)).filter((row): row is OpportunityWithSource => !!row);
 }
 
+/** Application statuses that mean the call has gone out. */
+const SENT_STATUSES = sql`('submitted','under_review','awarded','rejected')`;
+
 export function listOpportunities(options: {
   withDeadlinesOnly?: boolean;
   status?: "open" | "all";
@@ -233,6 +236,8 @@ export function listOpportunities(options: {
   hideClosed?: boolean;
   /** "only": calls already closed or past their deadline; "hide": everything still live. */
   past?: "only" | "hide";
+  /** "only": calls you have already sent an application to; "hide": leave those out. */
+  submitted?: "only" | "hide";
   /** Art forms and countries to keep; defaults to the person's profile. */
   scope?: Scope;
 } = {}): OpportunityWithSource[] {
@@ -244,6 +249,10 @@ export function listOpportunities(options: {
   const isPast = or(eq(opportunities.status, "closed"), lt(opportunities.closesAt, new Date()));
   if (options.past === "only" && isPast) clauses.push(isPast);
   if (options.past === "hide" && isPast) clauses.push(not(isPast));
+  if (options.submitted) {
+    const sent = sql`exists (select 1 from applications a where a.opportunity_id = ${opportunities.id} and a.status in ${SENT_STATUSES})`;
+    clauses.push(options.submitted === "only" ? sent : not(sent));
+  }
 
   const rows = getDb()
     .select(opportunitySelection)
@@ -296,7 +305,7 @@ export function upcomingDeadlines(limit = 8, now = new Date(), scope: Scope = pr
         eq(opportunities.status, "open"),
         eq(opportunities.archived, false),
         // Already sent in: nothing left to be reminded of.
-        sql`not exists (select 1 from applications a where a.opportunity_id = ${opportunities.id} and a.status in ('submitted','under_review','awarded','rejected'))`,
+        sql`not exists (select 1 from applications a where a.opportunity_id = ${opportunities.id} and a.status in ${SENT_STATUSES})`,
       ),
     )
     .orderBy(opportunities.closesAt)

@@ -40,6 +40,7 @@ export {
   startApplicationFromOpportunityAction,
   updateRequirementAction,
   setApplicationStatusAction,
+  addProjectApplicationAction,
   takeSnapshotAction,
   addRequirementAction,
   deleteRequirementAction,
@@ -52,12 +53,14 @@ export {
   createProjectAction,
   updateProjectAction,
   deleteProjectAction,
+  projectDeletionImpactAction,
   uploadFileAction,
   deleteFileAction,
   attachBankFileAction,
   keepInBankAction,
   addSubmissionAction,
   deleteSubmissionAction,
+  updateSubmissionAction,
   linkOpportunityAction,
   unlinkOpportunityAction,
   fetchProjectFilmDetailsAction,
@@ -71,7 +74,6 @@ export {
   saveCelebrationAction,
   saveFormatSettingsAction,
   acknowledgeDisclaimerAction,
-  backupNowAction,
   saveDeviceNameAction,
   saveSyncSettingsAction,
   syncNowAction,
@@ -110,6 +112,13 @@ export {
   loadSampleDataAction,
   clearSampleDataAction,
 } from "./profile";
+
+export {
+  startBackupAction,
+  saveBackupSettingsAction,
+  startRestoreAction,
+  openBackupFolderAction,
+} from "./backup";
 export {
   startSharingAction,
   startSharingMailboxAction,

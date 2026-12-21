@@ -61,6 +61,7 @@ export default async function ResearchPage({
     view?: string;
     binned?: string;
     past?: string;
+    submitted?: string;
     capture_error?: string;
     add_error?: string;
     all?: string;
@@ -76,7 +77,8 @@ export default async function ResearchPage({
   const view =
     params.view === "sources" ? "sources" : params.view === "training" ? "training" : "deadlines";
   const binnedView = params.binned === "1";
-  const pastView = !binnedView && params.past === "1";
+  const submittedView = !binnedView && params.submitted === "1";
+  const pastView = !binnedView && !submittedView && params.past === "1";
   const captureError = params.capture_error ?? null;
   const addError = params.add_error ?? null;
 
@@ -96,10 +98,11 @@ export default async function ResearchPage({
   const radar = upcomingDeadlines(6, new Date(), scope);
   const counts = sourceCounts(scope);
   const totalSources = counts.reduce((sum, row) => sum + row.total, 0);
-  const datedCount = listOpportunities({ withDeadlinesOnly: true, past: "hide", limit: 500, scope }).length;
-  const pastCount = listOpportunities({ withDeadlinesOnly: true, past: "only", limit: 500, scope }).length;
+  const datedCount = listOpportunities({ withDeadlinesOnly: true, past: "hide", submitted: "hide", limit: 500, scope }).length;
+  const pastCount = listOpportunities({ withDeadlinesOnly: true, past: "only", submitted: "hide", limit: 500, scope }).length;
+  const submittedCount = listOpportunities({ submitted: "only", limit: 500, scope: EVERYTHING }).length;
   const allDatedCount = narrowed
-    ? listOpportunities({ withDeadlinesOnly: true, past: "hide", limit: 500, scope: EVERYTHING }).length
+    ? listOpportunities({ withDeadlinesOnly: true, past: "hide", submitted: "hide", limit: 500, scope: EVERYTHING }).length
     : datedCount;
 
   const trainingCount = listOpportunities({ kind: "training", hideClosed: true, limit: 500, scope }).length;
@@ -108,13 +111,16 @@ export default async function ResearchPage({
   const opportunities = q
     ? searchOpportunities(q)
     : view === "deadlines"
-      ? listOpportunities({
-          withDeadlinesOnly: true,
-          limit: 200,
-          binnedOnly: binnedView,
-          past: binnedView ? undefined : pastView ? "only" : "hide",
-          scope,
-        })
+      ? submittedView
+        ? listOpportunities({ submitted: "only", limit: 200, scope: EVERYTHING })
+        : listOpportunities({
+            withDeadlinesOnly: true,
+            limit: 200,
+            binnedOnly: binnedView,
+            past: binnedView ? undefined : pastView ? "only" : "hide",
+            submitted: binnedView ? undefined : "hide",
+            scope,
+          })
       : view === "training"
         ? listOpportunities({ kind: "training", hideClosed: true, limit: 200, scope })
         : [];
@@ -129,6 +135,7 @@ export default async function ResearchPage({
     kind?: string;
     binned?: string | null;
     past?: string | null;
+    submitted?: string | null;
     all?: boolean;
     place?: string | null;
   }) => {
@@ -145,6 +152,8 @@ export default async function ResearchPage({
     if ((next.view ?? view) === "deadlines" && nextBinned === "1") search.set("binned", "1");
     const nextPast = next.past === undefined ? (pastView ? "1" : null) : next.past;
     if ((next.view ?? view) === "deadlines" && nextPast === "1" && nextBinned !== "1") search.set("past", "1");
+    const nextSubmitted = next.submitted === undefined ? (submittedView ? "1" : null) : next.submitted;
+    if ((next.view ?? view) === "deadlines" && nextSubmitted === "1" && nextBinned !== "1") search.set("submitted", "1");
     const suffix = search.toString();
     return suffix ? `/research?${suffix}` : "/research";
   };
@@ -331,7 +340,7 @@ export default async function ResearchPage({
       ) : null}
 
       <div className="flex items-center gap-1 border-b border-line pb-2">
-        <ViewTab data-tip="Calls with a closing date, soonest first" href={href({ view: "deadlines", past: null, binned: null })} active={view === "deadlines" && !pastView}>
+        <ViewTab data-tip="Calls with a closing date, soonest first" href={href({ view: "deadlines", past: null, binned: null, submitted: null })} active={view === "deadlines" && !pastView && !submittedView && !binnedView}>
           Deadlines <span className="text-ink-faint">{datedCount}</span>
         </ViewTab>
         <ViewTab data-tip="Courses, mentoring and skills schemes" href={href({ view: "training" })} active={view === "training"}>
@@ -343,16 +352,25 @@ export default async function ResearchPage({
         {pastCount > 0 || pastView ? (
           <ViewTab
             data-tip={pastView ? "Back to open calls" : "Calls that have closed or whose deadline has passed"}
-            href={href({ view: "deadlines", past: pastView ? null : "1", binned: null })}
+            href={href({ view: "deadlines", past: pastView ? null : "1", binned: null, submitted: null })}
             active={pastView}
           >
             Past <span className="text-ink-faint">{pastCount}</span>
           </ViewTab>
         ) : null}
+        {submittedCount > 0 || submittedView ? (
+          <ViewTab
+            data-tip={submittedView ? "Back to open calls" : "Schemes you have already applied to. They leave Deadlines once sent"}
+            href={href({ view: "deadlines", submitted: submittedView ? null : "1", past: null, binned: null })}
+            active={submittedView}
+          >
+            Submitted <span className="text-ink-faint">{submittedCount}</span>
+          </ViewTab>
+        ) : null}
         {binnedCount > 0 || binnedView ? (
           <ViewTab
             data-tip={binnedView ? "Back to the full list" : "Calls you binned. Restore any of them from here"}
-            href={href({ view: "deadlines", binned: binnedView ? null : "1", past: null })}
+            href={href({ view: "deadlines", binned: binnedView ? null : "1", past: null, submitted: null })}
             active={binnedView}
           >
             Binned <span className="text-ink-faint">{binnedCount}</span>

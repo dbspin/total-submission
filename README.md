@@ -29,7 +29,7 @@ Georgia, the US and more) and the app filters to match.
 - **Sync is a folder you choose.** To use two Macs, point both at a folder that iCloud Drive or
   Dropbox keeps in step. The database file itself is never put there; rows are exchanged instead.
 - **Share without a server.** Export projects to a file and import them into someone else's copy.
-- **Backups are plain files.** Nightly `VACUUM INTO` snapshots, pruned after 14 days.
+- **Backups are plain files.** Settings → Backup writes one dated `.tar.gz` (database snapshot, attached files, saved pages) to a folder you choose, weekly if you like, and restores from it after a confirmation. A nightly database-only snapshot is kept 14 days as well.
 
 ## Features
 
@@ -85,7 +85,11 @@ Screenshots are from a real install and show only public listings.
 
 ## Install
 
-Apple Silicon Macs, macOS 13 or later. Download the `.dmg` from the
+**Requirements.** An Apple Silicon Mac (M1 or later; Intel Macs are not supported) running macOS 13.5
+or later. It was developed and tested on a MacBook Air (M1, 16 GB, macOS 27); the app has no hard
+memory or disk minimum beyond what the app and your own files need. No account or server is involved.
+
+Download the `.dmg` from the
 [latest release](https://github.com/dbspin/total-submission/releases/latest), drag the app to
 Applications and open it. The app is not signed with an Apple Developer ID, so macOS will refuse it the
 first time: open System Settings, Privacy & Security, and click **Open Anyway** (or run

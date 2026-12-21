@@ -1,17 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 
+import { rememberScrollNow } from "@/components/tab-memory";
+import { TAB_MEMORY_COOKIE, parseTabMemory, type TabSection } from "@/lib/tab-memory";
 import { cn } from "@/lib/utils";
 
 const TABS = [
+  { href: "/todo", label: "Planning", section: "todo", hint: "Tasks, reminders, notes and a scratch pad" },
   { href: "/focus", label: "Focus", section: "focus", hint: "One thing at a time: the most timely next step" },
   { href: "/research", label: "Research", section: "research", hint: "Funding, publication and residency leads" },
   { href: "/projects", label: "Projects", section: "projects", hint: "The work itself" },
   { href: "/jobs", label: "Jobs", section: "jobs", hint: "Roles on arts and general job boards" },
   { href: "/apply", label: "Apply", section: "apply", hint: "Applications and submission packs" },
-  { href: "/todo", label: "To do", section: "todo", hint: "Tasks, reminders, notes and a scratch pad" },
   { href: "/activity", label: "Activity", section: "activity", hint: "Everything sent, being prepared or shared, and who changed what" },
 ] as const;
 
@@ -23,6 +25,23 @@ const TABS = [
  */
 export function NavTabs({ hidden = [] }: { hidden?: readonly string[] }) {
   const pathname = usePathname();
+  const router = useRouter();
+
+  // A key for another section goes back to where that section was left (its
+  // filters, an opened item); the key for the section you are in goes to its front page.
+  const onKey = (event: React.MouseEvent<HTMLAnchorElement>, tab: (typeof TABS)[number], active: boolean) => {
+    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    if (active) return;
+    rememberScrollNow();
+    const raw = document.cookie
+      .split("; ")
+      .find((part) => part.startsWith(`${TAB_MEMORY_COOKIE}=`))
+      ?.slice(TAB_MEMORY_COOKIE.length + 1);
+    const target = parseTabMemory(raw)[tab.section as TabSection];
+    if (!target) return;
+    event.preventDefault();
+    router.push(target);
+  };
 
   return (
     <nav
@@ -38,6 +57,7 @@ export function NavTabs({ hidden = [] }: { hidden?: readonly string[] }) {
             key={tab.href}
             href={tab.href}
             data-section={tab.section}
+            onClick={(event) => onKey(event, tab, active)}
             aria-current={active ? "page" : undefined}
             data-tip={`${tab.hint} (⌘${index + 1})`}
             className={cn(
