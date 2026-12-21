@@ -8,6 +8,20 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-21 · Source checks retry when the network blinks
+
+**Fixed.** The Screen Skills Ireland and Arts Council of Ireland checks were reported as failed. The sites and
+parsers are fine: the app's own run history shows both parsing on every recent run (3 schemes, 6 courses), and the
+failures were all `fetch failed` or `The operation was aborted due to timeout`, some after 15 minutes, which is
+the Mac sleeping or Wi-Fi reconnecting mid-check. A check now retries a failed request twice (after 4 s and 15 s)
+before it counts as failed, for every source, so waking from sleep no longer raises a "check failed" alert. Real
+HTTP errors (404, 500) are not retried.
+
+**Verified.** Both adapters run live against the sites from this Mac and parse (Arts Council 3 schemes,
+Screen Skills 6 upcoming courses); `npm run check`.
+
+---
+
 ## 2026-12-20 · "Not now" on a shared-with-you banner
 
 **Added.** The Projects banner "… was shared with you" has a **Not now** button beside Join. The dismissal is remembered on this Mac only (setting `shared.dismissed_invites_last`, which the `_last` rule keeps out of sync) and nothing is deleted. Dismissed folders stay listed under Settings → Join a shared project with **Show again** and **Join this one**.
