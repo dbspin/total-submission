@@ -337,6 +337,12 @@ between Macs can matter when two people edit within seconds of each other.
 **Verified.** `npm run smoke:shared` (two throwaway data folders and one shared folder: join, the
 other project staying private, quiet merges, a held clash on both sides, a choice both ways, a deletion,
 a web link, stopping). Typecheck.
+## 2026-12-21 · Settings says plainly when sync is off
+
+**Changed.** Settings → Sync between computers now shows a warning when no shared folder is turned on
+(the folder box is pre-filled with the iCloud suggestion, which looked like it was already in use), and a
+note when sync is on but has not run yet. **Why.** A Mac that never pressed Turn on sync silently reported
+"not set up", so projects did not move between two Macs. **Checked.** Typecheck.
 
 ---
 
