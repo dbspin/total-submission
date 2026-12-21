@@ -105,7 +105,6 @@ export default async function ProjectsPage({
   return (
     <div className="space-y-8">
       <SharedInvites message={params.shared} back="/projects" />
-      <JoinByCodeForm back="/projects" compact />
       <RememberProjectsView category={category?.key ?? "all"} view={listView ? "list" : "cards"} />
       <header className="max-w-2xl">
         <p className="eyebrow" data-section="projects" />
@@ -118,6 +117,7 @@ export default async function ProjectsPage({
         </p>
       </header>
 
+      <JoinByCodeForm back="/projects" compact />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <nav aria-label="Filter by kind of work" className="flex flex-wrap gap-1.5">
           {[{ key: null, label: "All" }, ...PROJECT_CATEGORIES].map((item) => {

@@ -8,6 +8,15 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-21 · Share code box sits above Cards / List
+
+**Changed.** On Projects, the **Have a share code** box moved from the top of the page to just above the kind
+filters and the Cards / List switch, where people look when they start to share.
+
+**Verified.** `npm run check`; in the running app (loud and calm, light and dark, 1280px).
+
+---
+
 ## 2026-12-20 · "Not now" on a shared-with-you banner
 
 **Added.** The Projects banner "… was shared with you" has a **Not now** button beside Join. The dismissal is remembered on this Mac only (setting `shared.dismissed_invites_last`, which the `_last` rule keeps out of sync) and nothing is deleted. Dismissed folders stay listed under Settings → Join a shared project with **Show again** and **Join this one**.
