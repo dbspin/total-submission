@@ -63,10 +63,12 @@ export default async function ProjectsPage({
       const savedCategory = normalizeCategoryKey(parts.get("category"));
       const savedFormat = parts.get("format");
       const savedView = parts.get("view");
+      const savedStage = STAGES.find((stage) => stage.value === parts.get("stage"))?.value ?? null;
       const keepCategory = PROJECT_CATEGORIES.some((c) => c.key === savedCategory) ? savedCategory : null;
       const keepList = savedView === "list";
-      if (keepCategory || keepList) {
+      if (keepCategory || keepList || savedStage) {
         const next = new URLSearchParams();
+        if (savedStage) next.set("stage", savedStage);
         if (keepCategory) next.set("category", keepCategory);
         if (keepCategory && savedFormat && formatsInCategory(keepCategory).includes(savedFormat as never)) {
           next.set("format", savedFormat);
@@ -140,7 +142,7 @@ export default async function ProjectsPage({
     <div className="space-y-8">
       <SharedInvites message={params.shared} back="/projects" />
       <JoinByCodeForm back="/projects" compact />
-      <RememberProjectsView category={category?.key ?? "all"} format={formatFilter ?? ""} view={listView ? "list" : "cards"} />
+      <RememberProjectsView category={category?.key ?? "all"} format={formatFilter ?? ""} stage={stageFilter?.value ?? ""} view={listView ? "list" : "cards"} />
       <header className="max-w-2xl">
         <p className="eyebrow" data-section="projects" />
         <h1 className="font-serif text-3xl leading-tight text-ink">Projects</h1>
@@ -194,7 +196,7 @@ export default async function ProjectsPage({
       </div>
 
         {category && subFormats.length > 1 ? (
-          <nav aria-label={`Filter ${category.label.toLowerCase()} by type`} className="-mt-4 flex flex-wrap gap-1.5">
+          <nav aria-label={`Filter ${category.label.toLowerCase()} by type`} className="quiet-current -mt-4 flex flex-wrap gap-1.5">
             {[{ key: null, label: `All ${category.label.toLowerCase()}` }, ...subFormats.map((f) => ({ key: f as string, label: PROJECT_FORMAT_LABELS[f] }))].map((item) => {
               const selected = formatFilter === item.key;
               const count = item.key ? (formatCounts.get(item.key) ?? 0) : countIn(category.key);
@@ -206,7 +208,7 @@ export default async function ProjectsPage({
                   data-tip={item.key ? `Show only ${item.label.toLowerCase()} projects` : `Show every kind of ${category.label.toLowerCase()} project`}
                   className={cn(
                     "rounded-md border px-2.5 py-1 text-[12px] transition-colors",
-                    selected ? "border-ink bg-ink text-paper" : "border-line bg-surface text-ink-soft hover:border-ink hover:text-ink",
+                    selected ? "border-ink bg-surface text-ink" : "border-line bg-surface text-ink-soft hover:border-ink hover:text-ink",
                   )}
                 >
                   {item.label} <span className="readout ml-1 text-[11px] opacity-70">{count}</span>
@@ -273,7 +275,7 @@ export default async function ProjectsPage({
         </section>
       ) : null}
 
-      <nav aria-label="Filter by stage" className="grid gap-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
+      <nav aria-label="Filter by stage" className="quiet-current grid gap-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
         {STAGES.map((stage) => {
           const total = stageCounts.get(stage.value) ?? 0;
           const selected = stageFilter?.value === stage.value;

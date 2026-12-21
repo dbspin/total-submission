@@ -8,6 +8,16 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-21 · Tabs remember where you were
+
+**Added.** Each tab remembers its place while the app is open: its filters, status button, search, an opened item and how far down you had scrolled. Pressing a tab key (or ⌘1–⌘7) returns there instead of to the top. Pressing the key of the tab you are already on goes to its front page. The place is kept in a session cookie (`ts-tabs`, one JSON object, section to address; only same-section paths are accepted back) and the scroll in `sessionStorage`; one-off messages such as error banners are not remembered. Quitting the app forgets it all, so Projects starts on **All** each launch (the Projects filter cookie is now a session cookie too, and also keeps the status button).
+
+**Changed.** Going back to a tab within 30 seconds shows it from the browser-side cache at once (`staleTimes.dynamic`); any save clears it, so edits show straight away. The chosen type and status cards under Projects, and the status cards, show their choice with a light tint instead of the solid colour of the row above (loud, calm, light and dark); in the calm look the chosen status card was not marked at all before. No migration, no stored setting changed.
+
+**Verified.** `npm run check`; production build against 3,000 projects and 5,000 calls: a bare tab key sends to the remembered address, an address from another site or section in the cookie is ignored, Screen → Drafting → Research → back restores both filters and the scroll; the four looks (loud/calm, light/dark) checked in the browser pane. Not measured: the Mac window itself (WKWebView). The server render of Projects is about 30 ms on the installed copy and a tab change took about 90 ms in the browser pane, so a multi-second wait was not reproduced; see the PR.
+
+---
+
 ## 2026-12-21 · Projects tab loads quickly with thousands of projects
 
 **Fixed.** With 3,000 invented projects the Projects tab took 1.0–1.5 s to render and sent a 19 MB page. Now it takes about 0.06 s and 380 KB. Causes: every card and row carried its own delete dialog, with five count queries run per project (one of them scanning research notes, which have no project index); the page read every column, including long synopses, for every project; the list view's counts were worked out even in Cards view; and every card was drawn at once.

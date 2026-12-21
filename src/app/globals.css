@@ -704,6 +704,25 @@ html {
   color: var(--color-on-signal) !important;
 }
 
+/* Second-row filters (the types under a kind of work, the status cards) show
+   their choice with a light tint, so the row above stays the loudest thing. */
+nav.quiet-current a[aria-current="true"] {
+  background: color-mix(in oklab, var(--color-accent) 20%, var(--color-surface));
+  border-color: var(--edge);
+  color: var(--color-ink);
+}
+
+[data-look="loud"] nav.quiet-current a[aria-current="true"] {
+  background: color-mix(in oklab, var(--color-accent) 20%, var(--color-surface)) !important;
+  color: var(--color-ink) !important;
+  border-color: var(--edge) !important;
+  font-weight: 600;
+}
+
+[data-look="loud"] nav.quiet-current a[aria-current="true"] span {
+  color: inherit !important;
+}
+
 /* Inputs: thick black frames. */
 [data-look="loud"]
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not(
