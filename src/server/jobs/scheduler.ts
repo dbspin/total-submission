@@ -10,7 +10,7 @@ import { getSetting } from "../settings";
 import { backupDatabase } from "./backup";
 import { archivePastEvents, refreshAllEventSources } from "../events/run";
 import { sweepDeadlines, sweepApplications } from "./deadline-sweep";
-import { runSync } from "../sync/engine";
+import { runSyncInBackground } from "../sync/engine";
 import { syncAllSpaces } from "../shared/space";
 import { peerTick } from "../shared/peer";
 import { sweepTodoReminders } from "../todo/service";
@@ -88,7 +88,7 @@ export const JOBS: JobDefinition[] = [
     label: "Sync with other computers",
     everyMs: 5 * MINUTE,
     run: async () => {
-      const result = runSync();
+      const result = await runSyncInBackground();
       if (!result.ok) throw new Error(result.message);
       return result.message;
     },

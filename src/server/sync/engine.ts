@@ -599,6 +599,34 @@ const SHA = /^[0-9a-f]{64}$/;
 
 const sha256Of = (bytes: Buffer): string => createHash("sha256").update(bytes).digest("hex");
 
+type FileRow = { sha256: string; storage_path: string };
+
+function fileRows(): FileRow[] {
+  return getSqlite()
+    .prepare(`SELECT sha256, storage_path FROM files WHERE sha256 IS NOT NULL AND storage_path IS NOT NULL`)
+    .all() as FileRow[];
+}
+
+/** Copies one attached file into the sync folder. */
+function exportOne(row: FileRow, dir: string, only?: Set<string>): "copied" | "skipped" | null {
+  if (!SHA.test(row.sha256)) return null;
+  if (only && !only.has(row.sha256)) return null;
+  const target = path.join(dir, row.sha256);
+  if (existsSync(target) || existsSync(path.join(dir, `.${row.sha256}.icloud`))) return null;
+  try {
+    if (!existsSync(row.storage_path)) return null;
+    if (statSync(row.storage_path).size > MAX_BLOB_BYTES) return "skipped";
+    const bytes = readFileSync(row.storage_path);
+    if (sha256Of(bytes) !== row.sha256) return null; // changed on disk since it was recorded: don't spread it
+    mkdirSync(dir, { recursive: true });
+    writeAtomically(target, bytes);
+    return "copied";
+  } catch {
+    // One unreadable file must not stop the sync.
+    return null;
+  }
+}
+
 /**
  * Puts a copy of every attached file into `<sync folder>/files/<sha256>`.
  * Named by content, so the same bytes are never written twice and two Macs
@@ -611,30 +639,52 @@ export function exportFileBytes(
   const dir = path.join(folder, "files");
   let copied = 0;
   let skipped = 0;
-  const rows = getSqlite()
-    .prepare(`SELECT sha256, storage_path FROM files WHERE sha256 IS NOT NULL AND storage_path IS NOT NULL`)
-    .all() as Array<{ sha256: string; storage_path: string }>;
-  for (const row of rows) {
-    if (!SHA.test(row.sha256)) continue;
-    if (only && !only.has(row.sha256)) continue;
-    const target = path.join(dir, row.sha256);
-    if (existsSync(target) || existsSync(path.join(dir, `.${row.sha256}.icloud`))) continue;
-    try {
-      if (!existsSync(row.storage_path)) continue;
-      if (statSync(row.storage_path).size > MAX_BLOB_BYTES) {
-        skipped += 1;
-        continue;
-      }
-      const bytes = readFileSync(row.storage_path);
-      if (sha256Of(bytes) !== row.sha256) continue; // changed on disk since it was recorded: don't spread it
-      mkdirSync(dir, { recursive: true });
-      writeAtomically(target, bytes);
-      copied += 1;
-    } catch {
-      // One unreadable file must not stop the sync.
-    }
+  for (const row of fileRows()) {
+    const outcome = exportOne(row, dir, only);
+    if (outcome === "copied") copied += 1;
+    if (outcome === "skipped") skipped += 1;
   }
   return { copied, skipped };
+}
+
+/** Same as exportFileBytes, but lets the app answer pages between files. */
+export async function exportFileBytesAsync(folder: string): Promise<{ copied: number; skipped: number }> {
+  const dir = path.join(folder, "files");
+  let copied = 0;
+  let skipped = 0;
+  for (const row of fileRows()) {
+    const outcome = exportOne(row, dir);
+    if (outcome === "copied") copied += 1;
+    if (outcome === "skipped") skipped += 1;
+    await yieldToApp();
+  }
+  return { copied, skipped };
+}
+
+const yieldToApp = () => new Promise<void>((resolve) => setImmediate(resolve));
+
+function importOne(row: FileRow, dir: string): "copied" | "waiting" | null {
+  if (!SHA.test(row.sha256) || existsSync(row.storage_path)) return null;
+  // Only ever write inside this app's own files folder.
+  if (!insideFilesDir(row.storage_path)) return null;
+  const source = path.join(dir, row.sha256);
+  if (!existsSync(source)) {
+    if (existsSync(path.join(dir, `.${row.sha256}.icloud`))) {
+      requestICloudDownload(source);
+      return "waiting";
+    }
+    return null;
+  }
+  try {
+    const bytes = readFileSync(source);
+    if (sha256Of(bytes) !== row.sha256) return null;
+    mkdirSync(path.dirname(row.storage_path), { recursive: true });
+    writeFileSync(row.storage_path, bytes, { flag: "wx" });
+    return "copied";
+  } catch {
+    // Appears next pass if it was a passing problem.
+    return null;
+  }
 }
 
 /**
@@ -645,35 +695,28 @@ export function importFileBytes(folder: string): { copied: number; waiting: numb
   const dir = path.join(folder, "files");
   let copied = 0;
   let waiting = 0;
-  const rows = getSqlite()
-    .prepare(`SELECT sha256, storage_path FROM files WHERE sha256 IS NOT NULL AND storage_path IS NOT NULL`)
-    .all() as Array<{ sha256: string; storage_path: string }>;
-  for (const row of rows) {
-    if (!SHA.test(row.sha256) || existsSync(row.storage_path)) continue;
-    // Only ever write inside this app's own files folder.
-    if (!insideFilesDir(row.storage_path)) continue;
-    const source = path.join(dir, row.sha256);
-    if (!existsSync(source)) {
-      if (existsSync(path.join(dir, `.${row.sha256}.icloud`))) {
-        requestICloudDownload(source);
-        waiting += 1;
-      }
-      continue;
-    }
-    try {
-      const bytes = readFileSync(source);
-      if (sha256Of(bytes) !== row.sha256) continue;
-      mkdirSync(path.dirname(row.storage_path), { recursive: true });
-      writeFileSync(row.storage_path, bytes, { flag: "wx" });
-      copied += 1;
-    } catch {
-      // Appears next pass if it was a passing problem.
-    }
+  for (const row of fileRows()) {
+    const outcome = importOne(row, dir);
+    if (outcome === "copied") copied += 1;
+    if (outcome === "waiting") waiting += 1;
   }
   return { copied, waiting };
 }
 
-export function runSync(): SyncResult {
+export async function importFileBytesAsync(folder: string): Promise<{ copied: number; waiting: number }> {
+  const dir = path.join(folder, "files");
+  let copied = 0;
+  let waiting = 0;
+  for (const row of fileRows()) {
+    const outcome = importOne(row, dir);
+    if (outcome === "copied") copied += 1;
+    if (outcome === "waiting") waiting += 1;
+    await yieldToApp();
+  }
+  return { copied, waiting };
+}
+
+export function runSync(options: { files?: boolean } = {}): SyncResult {
   const at = new Date().toISOString();
   const folder = syncFolder();
   if (!folder) {
@@ -721,19 +764,14 @@ export function runSync(): SyncResult {
   }
 
   // Attached files: take in what the others left, and leave ours for them.
+  // The app's own runs skip this here and do it afterwards without blocking pages.
   let fileNote = "";
-  try {
-    const incoming = importFileBytes(folder);
-    const outgoing = exportFileBytes(folder);
-    fileNote = [
-      incoming.copied ? `${incoming.copied} file${incoming.copied === 1 ? "" : "s"} copied in` : "",
-      incoming.waiting ? `${incoming.waiting} file${incoming.waiting === 1 ? "" : "s"} waiting for iCloud` : "",
-      outgoing.skipped ? `${outgoing.skipped} too big to share` : "",
-    ]
-      .filter(Boolean)
-      .join(" · ");
-  } catch {
-    fileNote = "";
+  if (options.files !== false) {
+    try {
+      fileNote = describeFiles(importFileBytes(folder), exportFileBytes(folder));
+    } catch {
+      fileNote = "";
+    }
   }
 
   // Write our own file last, so it carries whatever we just merged in.
@@ -772,6 +810,52 @@ export function runSync(): SyncResult {
     .join(" · ");
 
   return record({ ok: failed.length === 0, at, message, devices });
+}
+
+function describeFiles(
+  incoming: { copied: number; waiting: number },
+  outgoing: { skipped: number },
+): string {
+  return [
+    incoming.copied ? `${incoming.copied} file${incoming.copied === 1 ? "" : "s"} copied in` : "",
+    incoming.waiting ? `${incoming.waiting} file${incoming.waiting === 1 ? "" : "s"} waiting for iCloud` : "",
+    outgoing.skipped ? `${outgoing.skipped} too big to share` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+let inFlight: Promise<SyncResult> | null = null;
+
+/** True while a sync started by the app is still copying files. */
+export function syncRunning(): boolean {
+  return inFlight !== null;
+}
+
+/**
+ * What the app uses: merges the other computers' changes straight away, then
+ * copies attached files across a few at a time so pages keep answering. A run
+ * already in progress is joined, not repeated.
+ */
+export function runSyncInBackground(): Promise<SyncResult> {
+  if (inFlight) return inFlight;
+  const run = (async () => {
+    const core = runSync({ files: false });
+    const folder = syncFolder();
+    if (!folder || (!core.ok && core.devices.length === 0)) return core;
+    try {
+      const incoming = await importFileBytesAsync(folder);
+      const outgoing = await exportFileBytesAsync(folder);
+      const note = describeFiles(incoming, outgoing);
+      return record(note ? { ...core, message: `${core.message} · ${note}` } : core);
+    } catch {
+      return core;
+    }
+  })().finally(() => {
+    inFlight = null;
+  });
+  inFlight = run;
+  return run;
 }
 
 function record(result: SyncResult): SyncResult {

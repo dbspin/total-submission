@@ -8,6 +8,9 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-21 · Turning on sync no longer freezes the app
+
+**Fixed.** Turn on sync and Sync now ran the whole first sync inside the click, copying every attached file into the shared folder (often iCloud) one after another on the app's only thread, so the button hung and every page waited behind it. **Changed.** The click now saves the folder and returns at once (buttons say "Turning on…" / "Starting…"); the other Mac's changes merge straight away and attached files are copied across a few at a time in the background, with Settings showing "Syncing now" and refreshing itself. The 5-minute job does the same. **Checked.** Typecheck, `npm run check sync`.
 ## 2026-12-21 · Pages no longer stall while looking for shared-folder invitations
 
 **Fixed.** Every few minutes, one page (Settings, Projects, any tab) took 6–7 s to open, more often after the app had been running for hours. Cause: the invitation banner is in the layout of every page, and every 20 seconds it listed folders in iCloud Drive, Dropbox, Documents and each cloud drive under Library/CloudStorage, synchronously, while the page waited. A slow or stale cloud mount made that listing last seconds. Now the pages answer from the last scan at once and the scan runs in the background, folder by folder, with an 8-second limit. A new invitation can show one page later than before; joining by pasted link still looks straight away.
