@@ -26,6 +26,13 @@ import { BANK_OWNER_ID, listFiles } from "@/server/projects/service";
 
 export const dynamic = "force-dynamic";
 
+/** YYYY-MM-DD for a date box, from a stored date (kept at local noon). */
+function dateInput(value: Date | null | undefined): string {
+  if (!value) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
+}
+
 const STATUS_OPTIONS = [
   { value: "draft", label: "Draft" },
   { value: "gathering_docs", label: "Gathering documents" },
@@ -148,6 +155,18 @@ export default async function ApplicationPage({
                 </option>
               ))}
             </select>
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-[10px] uppercase tracking-wide text-ink-faint">
+              Decision date
+            </span>
+            <input
+              type="date"
+              name="decisionAt"
+              defaultValue={dateInput(application.decisionAt)}
+              data-tip="When you heard back, for an award or a rejection. Leave empty if unknown"
+              className="rounded-md border border-line bg-surface px-2 py-1.5 text-[13px] text-ink focus:border-line-strong focus:outline-none"
+            />
           </label>
           <button
             data-tip="Save the new status. Choosing submitted keeps a snapshot of what went out"

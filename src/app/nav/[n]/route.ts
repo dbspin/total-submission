@@ -3,12 +3,12 @@ import { hiddenSections } from "@/server/profile";
 export const dynamic = "force-dynamic";
 
 const ORDER = [
+  { id: "todo", href: "/todo" },
   { id: "focus", href: "/focus" },
   { id: "research", href: "/research" },
   { id: "projects", href: "/projects" },
   { id: "jobs", href: "/jobs" },
   { id: "apply", href: "/apply" },
-  { id: "todo", href: "/todo" },
   { id: "activity", href: "/activity" },
 ] as const;
 

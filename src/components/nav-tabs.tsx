@@ -6,12 +6,12 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 const TABS = [
+  { href: "/todo", label: "Planning", section: "todo", hint: "Tasks, reminders, notes and a scratch pad" },
   { href: "/focus", label: "Focus", section: "focus", hint: "One thing at a time: the most timely next step" },
   { href: "/research", label: "Research", section: "research", hint: "Funding, publication and residency leads" },
   { href: "/projects", label: "Projects", section: "projects", hint: "The work itself" },
   { href: "/jobs", label: "Jobs", section: "jobs", hint: "Roles on arts and general job boards" },
   { href: "/apply", label: "Apply", section: "apply", hint: "Applications and submission packs" },
-  { href: "/todo", label: "To do", section: "todo", hint: "Tasks, reminders, notes and a scratch pad" },
   { href: "/activity", label: "Activity", section: "activity", hint: "Everything sent, being prepared or shared, and who changed what" },
 ] as const;
 

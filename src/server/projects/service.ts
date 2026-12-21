@@ -514,6 +514,22 @@ export function addSubmission(input: SubmissionInput): string {
   return id;
 }
 
+export type SubmissionPatch = Partial<Omit<SubmissionInput, "projectId">>;
+
+/** Changes the fields given; anything left out stays as it was. null clears a date, fee or text. */
+export function updateSubmission(id: string, patch: SubmissionPatch): void {
+  const set: Partial<typeof projectSubmissions.$inferInsert> = { updatedAt: new Date() };
+  if (patch.outlet !== undefined && patch.outlet.trim()) set.outlet = patch.outlet.trim();
+  if (patch.kind !== undefined) set.kind = patch.kind;
+  if (patch.status !== undefined) set.status = patch.status;
+  if (patch.submittedAt !== undefined) set.submittedAt = patch.submittedAt;
+  if (patch.respondedAt !== undefined) set.respondedAt = patch.respondedAt;
+  if (patch.feeCents !== undefined) set.feeCents = patch.feeCents;
+  if (patch.response !== undefined) set.response = patch.response?.trim() || null;
+  if (patch.url !== undefined) set.url = patch.url?.trim() || null;
+  getDb().update(projectSubmissions).set(set).where(eq(projectSubmissions.id, id)).run();
+}
+
 export function deleteSubmission(id: string): void {
   getDb().delete(projectSubmissions).where(eq(projectSubmissions.id, id)).run();
 }
