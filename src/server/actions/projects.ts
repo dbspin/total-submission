@@ -10,6 +10,7 @@ import {
   addSubmission,
   createProject,
   deleteProject,
+  projectDeletionImpact,
   deleteFile,
   deleteSubmission,
   updateSubmission,
@@ -74,6 +75,11 @@ export async function updateProjectAction(formData: FormData): Promise<void> {
 
   revalidatePath(`/projects/${id}`);
   revalidatePath("/projects");
+}
+
+/** What deleting a project takes with it. Asked when the dialog opens, not for every card. */
+export async function projectDeletionImpactAction(id: string) {
+  return projectDeletionImpact(String(id));
 }
 
 export async function deleteProjectAction(formData: FormData): Promise<void> {
