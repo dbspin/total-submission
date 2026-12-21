@@ -17,6 +17,9 @@ const nextConfig: NextConfig = {
     "*": ["data/**", "build/cache/**"],
   },
   experimental: {
+    // Coming back to a section within half a minute shows the page at once instead of
+    // asking the server again; any save (a server action) clears it, so edits show.
+    staleTimes: { dynamic: 30 },
     serverActions: {
       // Scripts, treatments and showreels are bigger than the 1 MB default.
       bodySizeLimit: "25mb",
