@@ -8,6 +8,16 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-21 · Projects tab loads quickly with thousands of projects
+
+**Fixed.** With 3,000 invented projects the Projects tab took 1.0–1.5 s to render and sent a 19 MB page. Now it takes about 0.06 s and 380 KB. Causes: every card and row carried its own delete dialog, with five count queries run per project (one of them scanning research notes, which have no project index); the page read every column, including long synopses, for every project; the list view's counts were worked out even in Cards view; and every card was drawn at once.
+
+**Changed.** Cards and List show 60 at a time with a **Show more** link that keeps the filters, kind of work, type, stage and search. The delete dialog is built when you press the bin, and it asks what goes with the project then ("Checking what goes with it…" for a moment). The category, type and stage counts are tallied once. The "only a number as a title" box lists the first 24, with their latest sends fetched in one query, and says so. The remembered category and view and the Screen types are unchanged. No migration and no stored value changed.
+
+**Verified.** `npm run check`; 3,000 projects with ~7,000 submissions, files and applications (`scripts/perf-seed.ts`), production build, before and after timings in the PR; opened the delete dialog and Show more in the running app.
+
+---
+
 ## 2026-12-21 · Screen, with types under each kind of work
 
 **Changed.** On Projects the **Film** toggle is now **Screen**. Choosing any kind of work (Screen, Writing, Stage, …) adds a row of its types underneath with counts, for example Screen → Feature film, Short film, Documentary, Animation, TV series, TV drama, TV unscripted, Web series, Comedy. Picking one narrows the cards, list and stage counts; picking another kind of work clears it. The choice is remembered with the view.

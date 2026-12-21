@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 
 import { getDb } from "../db";
 import { filesDir } from "../db/paths";
@@ -152,6 +152,23 @@ export function updateProject(id: string, input: Partial<ProjectInput> & { statu
 
 export function listProjects() {
   return getDb().select().from(projects).orderBy(desc(projects.updatedAt)).all();
+}
+
+/** The columns a project card or row needs; skips the synopsis, credits and tags, which can be large. */
+export function listProjectCards() {
+  return getDb()
+    .select({
+      id: projects.id,
+      title: projects.title,
+      format: projects.format,
+      stage: projects.stage,
+      status: projects.status,
+      logline: projects.logline,
+      budgetTarget: projects.budgetTarget,
+    })
+    .from(projects)
+    .orderBy(desc(projects.updatedAt))
+    .all();
 }
 
 export function getProject(id: string) {
@@ -546,6 +563,28 @@ export function submissionsForProject(projectId: string) {
       desc(projectSubmissions.createdAt),
     )
     .all();
+}
+
+/** The newest send for each of several projects, in one query. */
+export function latestSubmissionsFor(projectIds: string[]) {
+  const out = new Map<string, { outlet: string; submittedAt: Date | null }>();
+  if (projectIds.length === 0) return out;
+  const rows = getDb()
+    .select({
+      projectId: projectSubmissions.projectId,
+      outlet: projectSubmissions.outlet,
+      submittedAt: projectSubmissions.submittedAt,
+    })
+    .from(projectSubmissions)
+    .where(inArray(projectSubmissions.projectId, projectIds))
+    .orderBy(
+      sql`${projectSubmissions.submittedAt} is null`,
+      desc(projectSubmissions.submittedAt),
+      desc(projectSubmissions.createdAt),
+    )
+    .all();
+  for (const row of rows) if (!out.has(row.projectId)) out.set(row.projectId, row);
+  return out;
 }
 
 export function submissionStats(projectId: string): {
