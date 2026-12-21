@@ -44,7 +44,7 @@ export default async function TodoPage() {
     <div className="space-y-6">
       <header className="max-w-2xl">
         <p className="eyebrow" data-section="todo" />
-        <h1 className="font-serif text-3xl leading-tight text-ink">To do</h1>
+        <h1 className="font-serif text-3xl leading-tight text-ink">Planning</h1>
         <p className="tagline mt-1 font-serif text-lg leading-snug text-ink">Jot it down, then forget it</p>
         <p className="mt-2 text-sm leading-relaxed text-ink-soft">
           {open.length === 0

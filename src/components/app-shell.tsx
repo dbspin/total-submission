@@ -15,7 +15,7 @@ import { sampleDataLoaded } from "@/server/sample/sample-data";
 import { hiddenSections, type SectionId } from "@/server/profile";
 import { unreadNotificationCount } from "@/server/queries";
 
-const SECTION_ORDER: (SectionId | "todo")[] = ["focus", "research", "projects", "jobs", "apply", "todo", "activity"];
+const SECTION_ORDER: (SectionId | "todo")[] = ["todo", "focus", "research", "projects", "jobs", "apply", "activity"];
 
 export function AppShell({
   children,

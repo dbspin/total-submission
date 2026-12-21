@@ -11,12 +11,13 @@ const SCOPES: Record<string, { path: string; noun: string }> = {
   apply: { path: "/apply", noun: "applications" },
   events: { path: "/events", noun: "events" },
   focus: { path: "/focus", noun: "focus" },
+  activity: { path: "/activity", noun: "activity" },
   settings: { path: "/settings", noun: "settings" },
 };
 
 /**
  * Header search, scoped to the tab you are on: Focus, Projects, Jobs, Apply,
- * Events and Settings each search their own page. Anywhere else (Notifications,
+ * Activity, Events and Settings each search their own page. Anywhere else (Notifications,
  * Welcome) it searches Research. There is no search across the whole app.
  */
 export function SearchField() {
