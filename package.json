@@ -25,6 +25,7 @@
     "smoke:submittable": "tsx scripts/submittable-smoke.ts",
     "smoke:filmfreeway": "tsx scripts/filmfreeway-smoke.ts",
     "smoke:share": "tsx scripts/share-smoke.ts",
+    "smoke:backup": "tsx scripts/backup-smoke.ts",
     "smoke:cast-crew": "tsx scripts/cast-crew-smoke.ts",
     "smoke:delete-project": "tsx scripts/delete-project-smoke.ts",
     "smoke:delete-application": "tsx scripts/delete-application-smoke.ts",

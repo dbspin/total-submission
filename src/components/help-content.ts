@@ -421,7 +421,7 @@ export const HELP_TOPICS: HelpTopic[] = [
         text: "Load sample data fills the app with clearly made-up projects, applications, calls, jobs and events, so you can look around before adding your own. A yellow banner shows while they are there. Clear sample data (on the banner or here) removes exactly those items and nothing you made. Sample items never sync to other computers, never go into a share file and are never matched by an import. An application you start from a sample call is cleared with it. You can also load it at the end of first-run setup.",
       },
       { term: "Data folder", text: "Where the database and your documents are kept on this Mac." },
-      { term: "Backups", text: "Made every night and kept for 14 days. Back up now makes one straight away." },
+      { term: "Backup", text: "Back up now makes one dated file with everything: projects, applications, notes, answers, settings, attached files and saved pages. It goes to the folder you choose (by default Documents → Total Submission → Backups; iCloud Drive is fine) and runs in the background. Turn on the weekly option to have it done for you, and choose how many to keep. Restore… replaces everything in the app with a backup after you confirm, and saves your current data first as a safety copy. API keys stay in the keychain and are not in the file. A database-only snapshot is also kept every night for 14 days inside the data folder." },
       { term: "Job search and Events", text: "What the Jobs and Events sections look for." },
       {
         term: "My places",

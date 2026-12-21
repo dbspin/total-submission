@@ -29,7 +29,7 @@ Georgia, the US and more) and the app filters to match.
 - **Sync is a folder you choose.** To use two Macs, point both at a folder that iCloud Drive or
   Dropbox keeps in step. The database file itself is never put there; rows are exchanged instead.
 - **Share without a server.** Export projects to a file and import them into someone else's copy.
-- **Backups are plain files.** Nightly `VACUUM INTO` snapshots, pruned after 14 days.
+- **Backups are plain files.** Settings → Backup writes one dated `.tar.gz` (database snapshot, attached files, saved pages) to a folder you choose, weekly if you like, and restores from it after a confirmation. A nightly database-only snapshot is kept 14 days as well.
 
 ## Features
 

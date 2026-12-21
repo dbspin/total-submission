@@ -371,7 +371,10 @@ awarded totals, with a per-organisation line. **Gap checks** flag missing `docum
 requirements on each board card — the tax-clearance problem, caught early.
 
 **Backups** run nightly at 03:00 into timestamped `VACUUM INTO` snapshots, pruned after 14 days, with
-a "Back up now" button and a size/date list in Settings.
+a "Back up now" button and a size/date list in Settings. **Full backups** (Settings → Backup) are a
+single `.tar.gz` with a consistent database copy (SQLite backup API, checked with `integrity_check`),
+`files/`, `raw/`, `imports/` and a manifest; see `docs/architecture.md`. Restoring unpacks and checks
+first, saves the current data as `before-restore-….tar.gz`, then swaps it in.
 
 ## How the deadline engine behaves
 

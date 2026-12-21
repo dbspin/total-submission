@@ -8,7 +8,6 @@ import { FORMAT_KEYS } from "../format";
 import { THEME_KEY, normalizeTheme } from "@/lib/theme";
 import { CELEBRATION_KEY, SOUND_KEY } from "@/lib/celebrate";
 import { CURRENCY_CHOICES } from "@/lib/locale";
-import { backupDatabase } from "../jobs/backup";
 import { runSyncInBackground, syncFolder } from "../sync/engine";
 import { DISCLAIMER_SETTING } from "@/lib/disclaimer";
 import { setSetting } from "../settings";
@@ -48,11 +47,6 @@ export async function saveFormatSettingsAction(formData: FormData): Promise<void
 export async function acknowledgeDisclaimerAction(): Promise<void> {
   setSetting(DISCLAIMER_SETTING, new Date().toISOString());
   revalidatePath("/", "layout");
-}
-
-export async function backupNowAction(): Promise<void> {
-  backupDatabase();
-  revalidatePath("/settings");
 }
 
 /**

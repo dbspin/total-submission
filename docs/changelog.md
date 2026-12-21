@@ -8,6 +8,26 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-21 · Full backup and restore
+
+**Added.** Settings → Backup now makes one dated archive (`total-submission-backup-….tar.gz`) holding a
+consistent copy of the database (SQLite's backup API, checked with `integrity_check`, never a raw copy of
+the live file), the attached files, saved pages, the imports folder and shared-project folders the app keeps. It goes to a folder you choose
+(default Documents → Total Submission → Backups; iCloud Drive is fine) and runs in the background with
+step-by-step progress. Optional weekly backup (off by default) and "keep the last N" (default 8).
+Restore… replaces everything after a confirmation, only from an archive that passes checks (nothing
+outside the allowed names, no links, not from a newer app), and saves the current data first as
+`before-restore-….tar.gz` so a restore can be undone the same way. A typed path restores a file from
+anywhere.
+
+**Changed.** The nightly database-only snapshot stays as it was. Help text, the disclaimer's backup point
+and the Data folder row now describe both. New settings keys `backup.folder`, `backup.auto`, `backup.keep`
+have defaults and do not sync; no existing key changed. `backupNowAction` is replaced by
+`startBackupAction`. API keys stay in the keychain and are not in the archive.
+
+**Verified.** `npm run smoke:backup` (round trip, safety copy and undo, refused archives and folders,
+pruning, defaults not synced), typecheck, and backup and restore clicked through in the running app on a
+throwaway data folder.
 ## 2026-12-21 · Source checks retry when the network blinks
 
 **Fixed.** The Screen Skills Ireland and Arts Council of Ireland checks were reported as failed. The sites and
