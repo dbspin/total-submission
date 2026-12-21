@@ -146,7 +146,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     title: "Projects: the work itself",
     intro: "Each film, book, script, play, radio piece or artwork you're working on, with its stage, files and history.",
     items: [
-      { term: "Kind of work", text: "The toggle at the top switches between All, Film, Writing, Stage, Audio, Fine art and Other. The stage keys and cards below follow it." },
+      { term: "Kind of work", text: "The toggle at the top switches between All, Screen, Writing, Stage, Audio, Fine art and Other. Choosing one adds a row of types under it (Screen shows Feature film, Short film, Documentary, Animation, TV series, TV drama, TV unscripted, Web series and Comedy), and the stage keys and cards below follow both. Press the same type again, or All, to widen it." },
       { term: "Cards and List", text: "Projects open as cards by default. List shows the same projects as a table with counts of applications, submissions and schemes." },
       { term: "Card and list icons", text: "A paperclip means files are attached to the project. An hourglass means it is awaiting a reply to a submission or a submitted application. Rest the pointer on one for the count." },
       { term: "Only a number as a title", text: "Some imports (Submittable) give only a number such as 2270. Those are listed at the top with a box to type the real title; press Enter and the submissions stay with it." },

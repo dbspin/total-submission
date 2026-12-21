@@ -37,9 +37,9 @@ const lighthouse = createProject({ title: "The Lighthouse", format: "short_stori
 addSubmission({ projectId: ferry, outlet: "Example Film Festival", kind: "festival", status: "rejected", submittedAt: new Date("2025-06-05T12:00:00"), notes: "private note", response: "Thanks but no" });
 addSubmission({ projectId: lighthouse, outlet: "Example Review", status: "accepted", submittedAt: new Date("2025-03-14T12:00:00"), feeCents: 300 });
 
-const films = share.buildShareFile({ formats: ["feature", "short", "documentary", "animation", "tv_drama", "tv_unscripted", "screenplay"], submissions: true, notes: false });
+const films = share.buildShareFile({ formats: ["feature", "short", "documentary", "animation", "tv_series", "tv_drama", "tv_unscripted", "web_series", "comedy", "screenplay"], submissions: true, notes: false });
 check("films only", films.projects.map((p) => p.title).join() === "Long Field,Night Ferry", films.projects.map((p) => p.title).join());
-check("named after the group", share.shareFileName(films).startsWith("Total Submission - Films and screen - "), share.shareFileName(films));
+check("named after the group", share.shareFileName(films).startsWith("Total Submission - Screen - "), share.shareFileName(films));
 check("submissions travel", films.projects[1].submissions?.length === 1);
 check("notes stay private unless asked", films.projects[1].submissions?.[0].notes === undefined);
 check("no database ids", !JSON.stringify(films).includes(ferry));

@@ -8,6 +8,16 @@ Sections: `Added` · `Changed` · `Fixed` · `Removed` · `Verified`.
 
 ---
 
+## 2026-12-21 · Screen, with types under each kind of work
+
+**Changed.** On Projects the **Film** toggle is now **Screen**. Choosing any kind of work (Screen, Writing, Stage, …) adds a row of its types underneath with counts, for example Screen → Feature film, Short film, Documentary, Animation, TV series, TV drama, TV unscripted, Web series, Comedy. Picking one narrows the cards, list and stage counts; picking another kind of work clears it. The choice is remembered with the view.
+
+**Added.** Three project types: **Comedy**, **TV series** and **Web series** (also in the project form, sharing and import). No migration: formats are plain text, existing projects keep theirs, and old `?category=film` links and saved views open as Screen. A build older than this shows the new types under Other.
+
+**Verified.** `npm run check`; in the running app, see the PR.
+
+---
+
 ## 2026-12-20 · "Not now" on a shared-with-you banner
 
 **Added.** The Projects banner "… was shared with you" has a **Not now** button beside Join. The dismissal is remembered on this Mac only (setting `shared.dismissed_invites_last`, which the `_last` rule keeps out of sync) and nothing is deleted. Dismissed folders stay listed under Settings → Join a shared project with **Show again** and **Join this one**.
